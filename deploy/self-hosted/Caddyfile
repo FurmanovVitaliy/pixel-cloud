@@ -1,0 +1,35 @@
+# Self-hosted PixelCloud edge proxy (Caddy).
+# Serves the built frontend and proxies API + WebSocket routes to gateway over mTLS/TLS.
+{
+	auto_https disable_redirects
+}
+
+https://{$DOMAIN:localhost}, https://127.0.0.1 {
+	tls /tls/cert.pem /tls/key.pem
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		X-Frame-Options DENY
+		-Server
+	}
+
+	@api path /auth /auth/* /games /games/* /play /play/* /stations/*
+	handle @api {
+		reverse_proxy https://gateway:8000 {
+			transport http {
+				tls_trust_pool file /tls/ca.pem
+			}
+		}
+	}
+
+	handle {
+		@page not path /assets/*
+		header @page Cache-Control no-cache
+		root * /srv/frontend
+		try_files {path} /index.html
+		file_server
+	}
+}

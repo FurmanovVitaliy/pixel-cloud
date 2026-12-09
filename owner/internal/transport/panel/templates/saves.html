@@ -1,0 +1,30 @@
+{{define "content"}}
+<h1>Saved games of user #{{.ID}}</h1>
+{{if .NoVPS}}<p class="muted">No VPS in the <a href="/settings">settings</a>.</p>{{end}}
+{{with .HubError}}<div class="note error" role="alert">The hub did not answer: {{.}}</div>{{end}}
+<p class="muted">The hub keeps the last copies a station sent. If the newest is broken, make an older one
+the newest: the player's next game starts from it. Not while they play.</p>
+<div id="result"></div>
+{{if .Versions}}
+<div class="scroll"><table>
+  <thead><tr><th>Stored</th><th class="num">Size</th><th></th></tr></thead>
+  <tbody>
+  {{range $i, $v := .Versions}}
+  <tr>
+    <td>{{$v.Stored.Local.Format "2006-01-02 15:04:05"}}{{if eq $i 0}} <span class="badge ok">newest</span>{{end}}</td>
+    <td class="num">{{$v.Size}} B</td>
+    <td class="actions">{{if ne $i 0}}
+      <form hx-post="/users/saves/restore" hx-target="#result"
+            hx-confirm="Make the copy of {{$v.Stored.Local.Format "2006-01-02 15:04:05"}} the newest? The player's next game starts from it.">
+        <input type="hidden" name="id" value="{{$.ID}}">
+        <input type="hidden" name="version" value="{{$v.Version}}">
+        <button class="plain">Make newest</button>
+      </form>{{end}}
+    </td>
+  </tr>
+  {{end}}
+  </tbody>
+</table></div>
+{{else if not .HubError}}<p class="muted">The hub has no copy of this player's data.</p>{{end}}
+<p><a href="/users">Back to the users</a></p>
+{{end}}

@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package hub.tasks;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/hub/tasks";
+
+import "hub/domain/game/game.proto";
+import "hub/domain/station/system.proto";
+
+// Task messages sent from station to hub
+message TaskMessage {
+    oneof payload {
+        hub.domain.game.GamesWithHash games_with_hash = 1;
+        hub.domain.station.SystemLoad station_load = 2;
+        SessionEnded session_ended = 3;
+    }
+}
+
+// SessionEnded tells the hub a play session is over on the station: the game exited, the
+// player did not come back in time, or the station stopped it. The hub closes the session,
+// so the player may start another game at once.
+message SessionEnded {
+    string session_id = 1;
+}

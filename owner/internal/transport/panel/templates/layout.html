@@ -1,0 +1,55 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
+<title>PixelCloud owner</title>
+<link rel="preload" href="/static/fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/panel.css">
+<script src="/static/htmx.min.js"></script>
+<script src="/static/live.js"></script>
+</head>
+<body>
+<div class="busy" aria-hidden="true"></div>
+<header class="side">
+  <a class="brand" href="/">
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="mark"><rect x="0" y="8" width="8" height="8"></rect><rect class="ember" x="8" y="4" width="8" height="8"></rect><rect x="12" y="12" width="4" height="4"></rect></svg>
+    <strong>PixelCloud</strong><span>owner</span>
+  </a>
+  <nav>
+    <h2>Circle</h2>
+    <a href="/" {{if eq .Nav "stations"}}aria-current="page"{{end}}>Stations</a>
+    <h2>People</h2>
+    <a href="/sessions" {{if eq .Nav "sessions"}}aria-current="page"{{end}}>Sessions</a>
+    <a href="/reports" {{if or (eq .Nav "reports") (eq .Nav "report")}}aria-current="page"{{end}}>Failures</a>
+    <a href="/users" {{if eq .Nav "users"}}aria-current="page"{{end}}>Users</a>
+    <a href="/logins" {{if eq .Nav "logins"}}aria-current="page"{{end}}>Logins</a>
+    <a href="/invites" {{if eq .Nav "invites"}}aria-current="page"{{end}}>Invites</a>
+    <h2>Server</h2>
+    <a href="/publish" {{if eq .Nav "publish"}}aria-current="page"{{end}}>Publish</a>
+    <a href="/services" {{if or (eq .Nav "services") (eq .Nav "config")}}aria-current="page"{{end}}>Services</a>
+    <a href="/vps" {{if eq .Nav "vps"}}aria-current="page"{{end}}>VPS</a>
+    <a href="/logs" {{if eq .Nav "logs"}}aria-current="page"{{end}}>Logs</a>
+    <a href="/backup" {{if eq .Nav "backup"}}aria-current="page"{{end}}>Backup</a>
+    <h2>Panel</h2>
+    <a href="/journal" {{if eq .Nav "journal"}}aria-current="page"{{end}}>Journal</a>
+    <a href="/settings" {{if eq .Nav "settings"}}aria-current="page"{{end}}>Settings</a>
+  </nav>
+  <div class="dir"><span>Directory</span><code title="{{.Dir}}">{{.Dir}}</code></div>
+</header>
+<main>
+{{template "content" .}}
+</main>
+<dialog id="confirm" class="confirm" aria-labelledby="confirm-text">
+  <form method="dialog">
+    <p id="confirm-text"></p>
+    <div class="confirm-bar">
+      <button value="cancel" class="plain" autofocus>Cancel</button>
+      <button value="ok" data-confirm-ok>Confirm</button>
+    </div>
+  </form>
+</dialog>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+</body>
+</html>{{end}}

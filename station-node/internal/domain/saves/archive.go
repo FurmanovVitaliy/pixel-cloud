@@ -1,0 +1,583 @@
+package saves
+
+import (
+	"archive/tar"
+	"bufio"
+	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+// versionFile records, in the player's directory, the version of the copy the station last
+// sent or received. It never leaves the station.
+const versionFile = ".pixelcloud-saves-version"
+
+// templateFile is the list of the session image's prefix template, sha256sum lines of paths
+// inside the template, that the session leaves in the player's directory. It never
+// leaves the station: the session writes it again.
+const templateFile = ".pixelcloud-prefix-template"
+
+// templatePrefix is where the template's files lie in the player's directory.
+const templatePrefix = "prefixes/default/"
+
+// maxTemplateBytes bounds the list: the game can write it, and a template is a few thousand
+// files.
+const maxTemplateBytes = 8 << 20
+
+// ErrUnsafePath means an archive entry would land outside the player's directory.
+var ErrUnsafePath = errors.New("saves: unsafe path in archive")
+
+// ErrTooLarge means the archive unpacks to more than a player's directory can be.
+var ErrTooLarge = errors.New("saves: archive unpacks too large")
+
+// Limits of an unpacked copy: a player's directory is a few gigabytes at most, and a
+// compressed copy from the hub must not fill the station's disk.
+var (
+	maxUnpackedBytes   int64 = 32 << 30
+	maxUnpackedEntries       = 2_000_000
+)
+
+// signInFiles are where Steam keeps the player's sign-in, which travels apart from their data and
+// only to a station the owner trusts; session — steamSignInFiles names them.
+var signInFiles = []string{"steam/local.vdf", "steam/local.vdf.tmp", "steam/config/loginusers.vdf", "steam/config/config.vdf"}
+
+// rebuiltDirs are left out of the copy whole: the session's logs, caches, the cache of Steam's
+// web helper, which Steam makes again, megabytes of it each session, and Steam's appcache, which
+// stays on the station. ibus's bus addresses
+// and Steam's local IPC token are made again at each start too, closed (0700, 0600): a game still
+// running in a paused session made them again after the station opened the directory, and the
+// copy failed on them.
+var rebuiltDirs = []string{"logs", ".cache", "steam/config/htmlcache", ".config/ibus", ".steam/steam.token", "steam/appcache"}
+
+// excluded reports whether rel, a slash path inside the player's directory, is left out of the
+// copy: things a session rebuilds by itself, the station's own marker and the Steam sign-in.
+func excluded(rel string) bool {
+	if rel == versionFile || rel == templateFile || slices.Contains(signInFiles, rel) {
+		return true
+	}
+
+	for _, dir := range rebuiltDirs {
+		if rel == dir || strings.HasPrefix(rel, dir+"/") {
+			return true
+		}
+	}
+
+	parts := strings.Split(rel, "/")
+
+	return protonLock(parts) || steamCloud(parts)
+}
+
+// protonLock: prefixes/<game>/pfx.lock and steam/compatdata/<app>/pfx.lock, a lock of the Proton run
+// that wrote the prefix.
+func protonLock(parts []string) bool {
+	switch len(parts) {
+	case 3:
+		return parts[0] == "prefixes" && parts[2] == "pfx.lock"
+	case 4:
+		return strings.Join(parts[:2], "/") == "steam/compatdata" && parts[3] == "pfx.lock"
+	default:
+		return false
+	}
+}
+
+// steamCloud: steam/userdata/<account>/<app>/remote and its remotecache.vdf, Steam Cloud's files,
+// which the next session's Steam downloads from Steam Cloud as on a new PC. The cache
+// goes with them: kept alone, it would tell Steam the files were deleted.
+func steamCloud(parts []string) bool {
+	if len(parts) < 5 || parts[0] != "steam" || parts[1] != "userdata" {
+		return false
+	}
+
+	return parts[4] == "remote" || (len(parts) == 5 && parts[4] == "remotecache.vdf")
+}
+
+// readTemplate reads the list of the prefix template the session left in dir: the sha256 of
+// each template file, by its slash path in the player's directory. Without a list nothing is
+// left out. The game can write the list, so a false one only costs its own player's copy.
+func readTemplate(dir string) map[string]string {
+	//nolint:gosec // G304: the path is built by the station from its config and its own directories
+	f, err := os.Open(filepath.Join(dir, templateFile))
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = f.Close() }()
+
+	sums := map[string]string{}
+
+	sc := bufio.NewScanner(io.LimitReader(f, maxTemplateBytes))
+	for sc.Scan() {
+		sum, path, ok := strings.Cut(sc.Text(), "  ")
+		if !ok || len(sum) != sha256.Size*2 || !strings.HasPrefix(path, "./") {
+			continue
+		}
+
+		sums[templatePrefix+strings.TrimPrefix(path, "./")] = sum
+	}
+
+	return sums
+}
+
+// sameAsTemplate reports whether the file at path is byte for byte the template's.
+func sameAsTemplate(path, sum string) bool {
+	//nolint:gosec // G304: the path is built by the station from its config and its own directories
+	f, err := os.Open(path)
+	if err != nil { //coverage:ignore the disk failing under the station
+		return false
+	}
+	defer func() { _ = f.Close() }()
+
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil { //coverage:ignore the disk failing under the station
+		return false
+	}
+
+	return hex.EncodeToString(h.Sum(nil)) == sum
+}
+
+// Pack writes the player's directory as a gzip-compressed tar to w. Files of the player's
+// prefix that are still the session image's template are left out: the session brings them
+// back.
+func Pack(dir string, w io.Writer) error {
+	gz := gzip.NewWriter(w)
+	tw := tar.NewWriter(gz)
+	template := readTemplate(dir)
+
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		return packEntry(tw, dir, template, path, d, err)
+	})
+	if err != nil {
+		return err
+	}
+
+	if err := tw.Close(); err != nil { //coverage:ignore the disk failing under the station
+		return err
+	}
+
+	return gz.Close()
+}
+
+// packEntry adds one entry of the walk of dir to the archive.
+func packEntry(tw *tar.Writer, dir string, template map[string]string, path string, d fs.DirEntry, err error) error {
+	if err != nil {
+		return err
+	}
+
+	rel, err := filepath.Rel(dir, path)
+	if err != nil || rel == "." {
+		return err
+	}
+
+	rel = filepath.ToSlash(rel)
+	if excluded(rel) {
+		if d.IsDir() {
+			return filepath.SkipDir
+		}
+
+		return nil
+	}
+
+	info, err := d.Info()
+	if err != nil { //coverage:ignore the disk failing under the station
+		return err
+	}
+
+	link, keep, err := entryLink(path, rel, info, template)
+	if err != nil || !keep {
+		return err
+	}
+
+	hdr, err := tar.FileInfoHeader(info, link)
+	if err != nil { //coverage:ignore the disk failing under the station
+		return err
+	}
+
+	hdr.Name = rel
+	if writeHeaderErr := tw.WriteHeader(hdr); writeHeaderErr != nil { //coverage:ignore the disk failing under the station
+		return writeHeaderErr
+	}
+
+	if !info.Mode().IsRegular() {
+		return nil
+	}
+
+	return copyFile(tw, path)
+}
+
+// entryLink is the link target of a symlink entry; keep is false for an entry that stays
+// out: a file the same as in the template, or a socket, fifo or device.
+func entryLink(path, rel string, info fs.FileInfo, template map[string]string) (link string, keep bool, err error) {
+	switch {
+	case info.Mode()&fs.ModeSymlink != 0:
+		if link, err = os.Readlink(path); err != nil { //coverage:ignore the disk failing under the station
+			return "", false, err
+		}
+	case info.Mode().IsRegular():
+		if sum, ok := template[rel]; ok && sameAsTemplate(path, sum) {
+			return "", false, nil
+		}
+	case info.IsDir():
+	default:
+		return "", false, nil // sockets, fifos and devices are not data
+	}
+
+	return link, true, nil
+}
+
+// copyFile copies the file at path into the archive.
+func copyFile(tw *tar.Writer, path string) error {
+	//nolint:gosec // G304: the path is built by the station from its config and its own directories
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+
+	_, err = io.Copy(tw, f)
+
+	return err
+}
+
+// Unpack replaces the player's directory with the copy read from r. The copy is unpacked
+// beside the directory first, so a broken copy leaves the directory as it was; then the
+// directory's own parts are swapped for the copy's, keeping only what the copy leaves out.
+func Unpack(r io.Reader, dir string) error {
+	own := ownSignIn(dir)
+
+	staging, err := os.MkdirTemp(filepath.Dir(dir), "."+filepath.Base(dir)+".restore-")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(staging) }()
+
+	if extractErr := extract(r, staging); extractErr != nil {
+		return extractErr
+	}
+
+	//nolint:gosec // G301: save directories keep the usual 0755 mode of the game's files
+	if mkdirAllErr := os.MkdirAll(dir, 0o755); mkdirAllErr != nil { //coverage:ignore the disk failing under the station
+		return mkdirAllErr
+	}
+
+	entries, err := os.ReadDir(dir)
+	if err != nil { //coverage:ignore the disk failing under the station
+		return err
+	}
+
+	for _, e := range entries {
+		if !excluded(e.Name()) {
+			if removeAllErr := os.RemoveAll(filepath.Join(dir, e.Name())); removeAllErr != nil { //coverage:ignore the disk failing under the station
+				return removeAllErr
+			}
+		}
+	}
+
+	restored, err := os.ReadDir(staging)
+	if err != nil { //coverage:ignore the disk failing under the station
+		return err
+	}
+
+	for _, e := range restored {
+		if excluded(e.Name()) { //coverage:ignore extract never makes an entry under such a name
+			continue // extract never makes one; kept as a second guard
+		}
+
+		if err := os.Rename(filepath.Join(staging, e.Name()), filepath.Join(dir, e.Name())); err != nil { //coverage:ignore the disk failing under the station
+			return err
+		}
+	}
+
+	if err := dropCopySignIn(dir); err != nil { //coverage:ignore the disk failing under the station
+		return err
+	}
+
+	return putSignIn(dir, own)
+}
+
+// dropCopySignIn takes out whatever a copy left under the sign-in's names: the names are checked
+// as the archive spells them, and a copy could still reach them through a link it made in place
+// of steam or steam/config to a directory of its own. The game never makes either a
+// link; a copy that does loses it.
+func dropCopySignIn(dir string) error {
+	for _, d := range []string{"steam", "steam/config"} {
+		path := filepath.Join(dir, filepath.FromSlash(d))
+
+		info, err := os.Lstat(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+
+		if err != nil { //coverage:ignore the disk failing under the station
+			return err
+		}
+
+		if !info.IsDir() {
+			if rmErr := os.Remove(path); rmErr != nil { //coverage:ignore the disk failing under the station
+				return rmErr
+			}
+
+			return nil
+		}
+	}
+
+	root, err := os.OpenRoot(dir)
+	if err != nil { //coverage:ignore the disk failing under the station
+		return err
+	}
+	defer func() { _ = root.Close() }()
+
+	for _, name := range signInFiles {
+		if rmErr := root.Remove(name); rmErr != nil && !errors.Is(rmErr, fs.ErrNotExist) { //coverage:ignore the disk failing under the station
+			return rmErr
+		}
+	}
+
+	return nil
+}
+
+// ownSignIn reads the Steam sign-in the station keeps in the player's directory, which no copy
+// carries; nil without local.vdf.
+// The game writes the directory: it is read through os.Root, no link leads out.
+func ownSignIn(dir string) map[string][]byte {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = root.Close() }()
+
+	files := map[string][]byte{}
+
+	for _, name := range signInFiles {
+		if data, readErr := readSmall(root, name); readErr == nil {
+			files[name] = data
+		}
+	}
+
+	if _, ok := files["steam/local.vdf"]; !ok {
+		return nil
+	}
+
+	return files
+}
+
+// putSignIn puts the station's own sign-in back over whatever a copy brought.
+func putSignIn(dir string, files map[string][]byte) error {
+	if files == nil {
+		return nil
+	}
+
+	root, err := os.OpenRoot(dir)
+	if err != nil { //coverage:ignore the disk failing under the station
+		return err
+	}
+	defer func() { _ = root.Close() }()
+
+	for _, d := range []string{"steam", "steam/config"} {
+		if mkErr := root.Mkdir(d, 0o770); mkErr != nil && !errors.Is(mkErr, fs.ErrExist) { //coverage:ignore the disk failing under the station
+			return mkErr
+		}
+	}
+
+	for _, name := range signInFiles {
+		data, ok := files[name]
+		if !ok {
+			if rmErr := root.Remove(name); rmErr != nil && !errors.Is(rmErr, fs.ErrNotExist) { //coverage:ignore the disk failing under the station
+				return rmErr
+			}
+
+			continue
+		}
+
+		f, openErr := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o660)
+		if openErr != nil { //coverage:ignore the disk failing under the station
+			return openErr
+		}
+
+		_, writeErr := f.Write(data)
+		if closeErr := f.Close(); writeErr == nil {
+			writeErr = closeErr
+		}
+
+		if writeErr != nil { //coverage:ignore the disk failing under the station
+			return writeErr
+		}
+	}
+
+	return nil
+}
+
+// maxSignInFile bounds a file of the sign-in the station keeps.
+const maxSignInFile = 1 << 20
+
+func readSmall(root *os.Root, name string) ([]byte, error) {
+	f, err := root.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+
+	if info, statErr := f.Stat(); statErr != nil || !info.Mode().IsRegular() {
+		return nil, fs.ErrInvalid
+	}
+
+	data, err := io.ReadAll(io.LimitReader(f, maxSignInFile+1))
+	if err == nil && len(data) > maxSignInFile {
+		err = fs.ErrInvalid
+	}
+
+	return data, err
+}
+
+// extract writes the archive into root, refusing any entry that would land outside it,
+// directly or through a symbolic link the archive made earlier.
+func extract(r io.Reader, root string) error {
+	gz, err := gzip.NewReader(r)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = gz.Close() }()
+
+	tr := tar.NewReader(gz)
+
+	var total int64
+
+	entries := 0
+
+	for {
+		hdr, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+
+		if err != nil { //coverage:ignore the disk failing under the station
+			return err
+		}
+
+		entries++
+		if entries > maxUnpackedEntries {
+			return ErrTooLarge
+		}
+
+		target, err := safeJoin(root, hdr.Name)
+		if err != nil {
+			return err
+		}
+		// What a copy leaves out belongs to this station: an entry under such a name, a
+		// link named like the version marker above all, is never taken from a copy. Nor is the
+		// Steam sign-in: a station the owner does not trust seals the copies of its sessions and
+		// could slip one of its own into them.
+		if excluded(filepath.ToSlash(filepath.Clean(filepath.FromSlash(hdr.Name)))) {
+			continue
+		}
+
+		//nolint:gosec // G115: Perm keeps only the permission bits
+		mode := fs.FileMode(hdr.Mode).Perm()
+		if err := writeEntry(tr, hdr, target, mode, &total); err != nil {
+			return err
+		}
+	}
+}
+
+// writeEntry writes one entry of the archive at target; total counts the bytes written so
+// far, and a file that takes it over maxUnpackedBytes is ErrTooLarge.
+func writeEntry(tr *tar.Reader, hdr *tar.Header, target string, mode fs.FileMode, total *int64) error {
+	if hdr.Typeflag == tar.TypeReg || hdr.Typeflag == tar.TypeSymlink {
+		// An entry the archive wrote under the same name before, a link above all, is
+		// replaced rather than written through.
+		if err := os.Remove(target); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+
+	switch hdr.Typeflag {
+	case tar.TypeDir:
+		if err := os.MkdirAll(target, mode|0o700); err != nil {
+			return err
+		}
+	case tar.TypeReg:
+		return writeFile(tr, target, mode, total)
+	case tar.TypeSymlink:
+		// Wine prefixes link their drives (dosdevices/z: -> /); the links are kept as
+		// they are, and nothing is ever written through one (safeJoin).
+		//nolint:gosec // G301: save directories keep the usual 0755 mode of the game's files
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil { //coverage:ignore the disk failing under the station
+			return err
+		}
+
+		if err := os.Symlink(hdr.Linkname, target); err != nil { //coverage:ignore the disk failing under the station
+			return err
+		}
+	default:
+		// other kinds of entries are not data
+	}
+
+	return nil
+}
+
+// writeFile writes the archive's current file at target; see writeEntry for total.
+func writeFile(tr *tar.Reader, target string, mode fs.FileMode, total *int64) error {
+	//nolint:gosec // G301: save directories keep the usual 0755 mode of the game's files
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil { //coverage:ignore the disk failing under the station
+		return err
+	}
+
+	//nolint:gosec // G304: the path is built by the station from its config and its own directories
+	f, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode|0o600)
+	if err != nil { //coverage:ignore the disk failing under the station
+		return err
+	}
+
+	n, copyErr := io.Copy(f, io.LimitReader(tr, maxUnpackedBytes-*total+1))
+
+	*total += n
+	if copyErr == nil && *total > maxUnpackedBytes {
+		copyErr = ErrTooLarge
+	}
+
+	closeErr := f.Close()
+
+	if copyErr != nil {
+		return copyErr
+	}
+
+	return closeErr
+}
+
+// safeJoin joins name to root and checks that it stays inside root and that no existing
+// part of the path is a symbolic link.
+func safeJoin(root, name string) (string, error) {
+	clean := filepath.Clean(filepath.FromSlash(name))
+	if filepath.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("%w: %s", ErrUnsafePath, name)
+	}
+
+	target := filepath.Join(root, clean)
+	parts := strings.Split(clean, string(filepath.Separator))
+
+	cur := root
+	for _, p := range parts[:len(parts)-1] {
+		cur = filepath.Join(cur, p)
+
+		info, err := os.Lstat(cur)
+		if errors.Is(err, fs.ErrNotExist) {
+			break
+		}
+
+		if err != nil { //coverage:ignore the disk failing under the station
+			return "", err
+		}
+
+		if info.Mode()&fs.ModeSymlink != 0 {
+			return "", fmt.Errorf("%w: %s goes through a link", ErrUnsafePath, name)
+		}
+	}
+
+	return target, nil
+}

@@ -1,0 +1,219 @@
+syntax = "proto3";
+
+package admin;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/admin";
+
+import "validate/validate.proto";
+
+// HubAdmin is the owner's view of the hub. It listens only on the VPS's loopback
+// and takes only the owner's panel certificate; it never goes through the gateway.
+service HubAdmin {
+    rpc ListStations(ListStationsRequest) returns (ListStationsResponse) {}
+    rpc ListPlaySessions(ListPlaySessionsRequest) returns (ListPlaySessionsResponse) {}
+    rpc StopPlaySession(StopPlaySessionRequest) returns (StopPlaySessionResponse) {}
+    rpc DeleteSaves(DeleteSavesRequest) returns (DeleteSavesResponse) {}
+    rpc ListSaves(ListSavesRequest) returns (ListSavesResponse) {}
+    rpc RestoreSaves(RestoreSavesRequest) returns (RestoreSavesResponse) {}
+    // The stations that came from the account pages: waiting, accepted or banned.
+    rpc ListEnrolled(ListEnrolledRequest) returns (ListEnrolledResponse) {}
+    rpc AcceptStation(AcceptStationRequest) returns (AcceptStationResponse) {}
+    rpc BanStation(BanStationRequest) returns (BanStationResponse) {}
+    // ForgetStation removes a banned station's record; only a banned one.
+    rpc ForgetStation(ForgetStationRequest) returns (ForgetStationResponse) {}
+    rpc CertifyStation(CertifyStationRequest) returns (CertifyStationResponse) {}
+    // ListSessionReports lists the reports of failed sessions the stations sent, the newest first.
+    rpc ListSessionReports(ListSessionReportsRequest) returns (ListSessionReportsResponse) {}
+    rpc GetSessionReport(GetSessionReportRequest) returns (GetSessionReportResponse) {}
+}
+
+// Station is a station registered with this hub process. Times are Unix seconds.
+message Station {
+    string name = 1;
+    // address is the station's address in the tunnel: the owner's register knows it by it.
+    string address = 2;
+    int64 connected_since = 3;
+    float cpu = 4;
+    float memory = 5;
+    float gpu = 6;
+    float network = 7;
+    uint32 player_slots = 8;
+    uint32 games = 9;
+    // 10 was circle_version: the circle key is gone.
+    reserved 10;
+    reserved "circle_version";
+    bool available = 11;
+    // connected: the station's command stream is open. A station whose stream ended is still
+    // listed for a few minutes, in case it comes back.
+    bool connected = 12;
+    // versions and problems are what the station said of itself at its registration
+    // (hub.StationHealth).
+    map<string, string> versions = 13;
+    repeated string problems = 14;
+}
+
+message ListStationsRequest {}
+
+message ListStationsResponse {
+    repeated Station stations = 1;
+}
+
+// PlaySession is an open play session. Times are Unix seconds.
+message PlaySession {
+    string id = 1;
+    int64 player_id = 2;
+    string game_id = 3;
+    string game_name = 4;
+    string station = 5;
+    bool player_connected = 6;
+    int64 started = 7;
+}
+
+message ListPlaySessionsRequest {}
+
+message ListPlaySessionsResponse {
+    repeated PlaySession sessions = 1;
+}
+
+message StopPlaySessionRequest {
+    string id = 1 [(validate.rules).string = {uuid: true}];
+}
+
+message StopPlaySessionResponse {}
+
+// DeleteSavesRequest removes every copy of the player's data the hub keeps.
+message DeleteSavesRequest {
+    int64 player_id = 1 [(validate.rules).int64 = {gt: 0}];
+}
+
+message DeleteSavesResponse {}
+
+// ListSavesRequest lists the copies of the player's data the hub keeps.
+message ListSavesRequest {
+    int64 player_id = 1 [(validate.rules).int64 = {gt: 0}];
+}
+
+// SavesVersion is one stored copy: its version, the time the hub took it in Unix nanoseconds,
+// and its size in bytes.
+message SavesVersion {
+    int64 version = 1;
+    int64 size = 2;
+}
+
+message ListSavesResponse {
+    repeated SavesVersion versions = 1; // the newest first
+}
+
+// RestoreSavesRequest makes an older copy the player's newest again.
+message RestoreSavesRequest {
+    int64 player_id = 1 [(validate.rules).int64 = {gt: 0}];
+    int64 version = 2 [(validate.rules).int64 = {gt: 0}];
+}
+
+message RestoreSavesResponse {
+    int64 version = 1; // the version the restored copy has now
+}
+
+// Enrolled is a station that came from an account page. Times are Unix seconds.
+message Enrolled {
+    string id = 1;
+    string name = 2;
+    // user_id and username are who downloaded it.
+    int64 user_id = 3;
+    string username = 4;
+    string wireguard_key = 5;
+    // ip is where it enrolled from.
+    string ip = 6;
+    int64 enrolled_at = 7;
+    // state is pending, accepted or banned.
+    string state = 8;
+    // address is its tunnel address once accepted.
+    string address = 9;
+    // identity_key and dtls_fingerprint are what the owner certifies on accept.
+    string identity_key = 10;
+    string dtls_fingerprint = 11;
+    // station_cert is the owner's certificate of an accepted station, as the owner gave it.
+    bytes station_cert = 12;
+}
+
+message ListEnrolledRequest {}
+
+message ListEnrolledResponse {
+    repeated Enrolled stations = 1;
+}
+
+// AcceptStationRequest lets the station in: the owner has added its peer on the VPS.
+message AcceptStationRequest {
+    string id = 1 [(validate.rules).string = {min_len: 1}];
+    string address = 2 [(validate.rules).string = {ipv4: true}];
+    string endpoint = 3 [(validate.rules).string = {min_len: 1}];
+    string server_key = 4 [(validate.rules).string = {len: 44}];
+    string hub_target = 5 [(validate.rules).string = {min_len: 1}];
+    string hub_ca = 6;
+    string image = 7 [(validate.rules).string = {min_len: 1}];
+    // station_cert is the owner-signed StationCert (trust.Signed JSON), handed to the players'
+    // browsers so they can tell the station is the one the owner accepted.
+    bytes station_cert = 8 [(validate.rules).bytes = {min_len: 1}];
+}
+
+message AcceptStationResponse {}
+
+// BanStationRequest bans the station; the owner removes its peer from the VPS.
+message BanStationRequest {
+    string id = 1 [(validate.rules).string = {min_len: 1}];
+}
+
+message BanStationResponse {}
+
+// ForgetStationRequest removes the record of a banned station: the owner no longer wants it
+// listed. Its key may come again with a new install code, as a waiting station.
+message ForgetStationRequest {
+    string id = 1 [(validate.rules).string = {min_len: 1}];
+}
+
+message ForgetStationResponse {}
+
+// CertifyStationRequest replaces the certificate of an accepted station: the owner signs it again
+// to trust the station with the players' Steam sign-in, or to stop.
+message CertifyStationRequest {
+    string id = 1 [(validate.rules).string = {min_len: 1}];
+    bytes station_cert = 2 [(validate.rules).bytes = {min_len: 1}];
+}
+
+message CertifyStationResponse {}
+
+// SessionReportEntry is a station's report of a failed session (hub.SessionReport) as the hub
+// keeps it; id is the hub's.
+message SessionReportEntry {
+    string id = 1;
+    string station = 2;
+    string session_id = 3;
+    string game = 4;
+    string reason = 5;
+    int32 exit_code = 6;
+    // at: unix seconds the hub received it.
+    int64 at = 7;
+    int64 ran_ms = 8;
+}
+
+message ListSessionReportsRequest {}
+
+message ListSessionReportsResponse {
+    repeated SessionReportEntry reports = 1;
+}
+
+message GetSessionReportRequest {
+    string id = 1 [(validate.rules).string = {pattern: "^[A-Za-z0-9_-]{1,64}/[0-9]{13}-[A-Za-z0-9_-]{1,64}$"}];
+}
+
+message SessionReportFile {
+    string name = 1;
+    bytes tail = 2;
+}
+
+message GetSessionReportResponse {
+    SessionReportEntry entry = 1;
+    string detail = 2;
+    map<string, string> versions = 3;
+    repeated SessionReportFile files = 4;
+}

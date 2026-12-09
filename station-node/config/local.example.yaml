@@ -1,0 +1,121 @@
+environment: local #local, dev, prod
+
+logger:
+  level: debug #debug, info, warn, error
+  json: false
+  source: true
+
+hub_client:
+  target: localhost:44046
+  secure: true
+  ca: '' # the certificate to check the hub's against; empty: tls.cert
+
+# Where the station is: the hub sends a player to the station nearest them. Without a place, and
+# without lookup_url, the place is unknown (the hub keeps it at 0,0) and the station asks no one.
+# location:
+#   country: Germany
+#   region: Berlin
+#   city: Berlin
+#   lat: 52.52
+#   lon: 13.40
+#   timezone: Europe/Berlin
+#   lookup_url: '' # HTTPS only; answers with the place of the station's address as ip-api's JSON
+
+tls:
+  cert: ./tls/cert.pem
+  key: ./tls/key.pem
+
+scanner:
+  rescan_interval: 30m
+  parallel_workers: 2
+  enable_local_scanner: true
+
+scanner_search:
+  # The hub's mode decides which games the station brings: circle — the catalogs
+  # below; steam — the Steam libraries. The station learns the mode when it registers.
+  steam_libraries: # Steam installations (with steamapps/); the libraries they list are followed
+    - '/data/user/.local/share/Steam' # a full path: ~ is not expanded
+  catalogs: #directories to scan for games !!!IMPORTANT (add your directories here)
+    - '/data/user/Games/Win'
+    - '/data/user/Games/Nintendo'
+  target_names: #dificult names to parse (if your game not appear in search, try to add correct game name here)
+    - 'Red Dead Redemption 2'
+    - 'Elden Ring'
+    - 'The Witcher 3: Wild Hunt'
+    - 'Project Zomboid'
+  target_extensions:
+    - '.nsp'
+    - '.exe'
+    - '.x86_64'
+  excluded_dirs:
+    - 'temp'
+    - 'cache'
+    - 'logs'
+    - 'backup'
+    - 'uninstall'
+    - 'system32'
+    - 'windows'
+  max_parallel_scans: 2
+
+monitoring:
+  collection_interval: 5s
+  gpu_type: 'amd' # amd, nvidia, intel, auto
+  network_interface: '' # empty for auto-detect
+  enable_cpu: true
+  enable_ram: true
+  enable_gpu: true
+  enable_network: true
+  history_size: 10
+
+debug_api:
+  enabled: true # Enable debug API for local development
+  port: '8080' # Debug API port
+  allowed_ips: # the API listens on 127.0.0.1 only; empty: any local caller
+    - '127.0.0.1'
+    - 'localhost'
+  timeout: 30s # Request timeout
+
+session: # Game sessions, one container per session (see station-node/docker/session/README.md)
+  # The steam mode's session: the session image carries Steam; the session joins this
+  # docker network, which must reach the internet. The default, pixel-cloud-session, is the
+  # installer's: the internet without the local network; in development bridge will do.
+  # steam:
+  #   network: pixel-cloud-session
+  #   seccomp: config/seccomp/steam.json # the installer's is /etc/pixel-cloud-station/seccomp/steam.json
+  max_sessions: 1 # how many players this machine can serve at once; 0 disables game sessions
+  # drivers: # the platform the sessions run on, one per axis; these are the only ones yet
+  #   sandbox: docker # what isolates a session
+  #   input: uinput   # the players' pads: virtual pads through /dev/uinput
+  #   media: vaapi    # the GPU the session image encodes on (AMD, Intel)
+  image: pixel-cloud/session:dev
+  users_dir: /home/user/.local/share/pixel-cloud/users # per-user prefixes, saves and logs !!!IMPORTANT (add your path here)
+  render_node: /dev/dri/renderD128
+  network_mode: none # the game gets no network; its RTP comes through unix sockets in socket_dir; host is the old mode
+  # socket_dir: '' # default $XDG_RUNTIME_DIR/pixel-cloud
+  # game_user: pixelcloud-game # the user the games run as; empty runs them as the station's user
+  pids_limit: 8192 # processes and threads of a session
+  # memory_limit: 8g # default ¾ of the station's memory
+  rtp_host: 127.0.0.1 # where the container sends RTP; must equal bind_host in config/listeners/listeners.json, which also sets the ports
+  stop_timeout: 10s
+  start_timeout: 60s # a new session is stopped if the player does not start streaming in time
+  reconnect_timeout: 5m # a session without a stream (player gone) is stopped after this
+  ice_servers: # STUN/TURN servers for the WebRTC connection with the player
+    - 'stun:stun.l.google.com:19302'
+  ice_port_guesses: 32 # ports after its outside one the station announces, for a NAT that gives each new peer the next port; 0 or -1 announces none
+  video:
+    width: 1920
+    height: 1080
+    fps: 60
+    bitrate: 25000 # kbit/s: what the stream starts at and the most a player gets
+    min_bitrate: 3000 # kbit/s: the least the player's browser brings it down to
+    gop: 600 # frames between key frames at the most; the browser asks for one when it needs it
+    pkt_size: 1400
+    profile: constrained-baseline # H.264 profile: constrained-baseline (any browser), main, high
+    h265: true # offer H.265 too: the browsers that take it get it
+  audio:
+    bitrate: 128000 # bit/s
+    frame_ms: 10
+
+resources: # gamepad and port descriptions; relative to the directory the station runs in
+  controllers_dir: ./station-node/config/inputs/controllers
+  listeners_file: ./station-node/config/listeners/listeners.json

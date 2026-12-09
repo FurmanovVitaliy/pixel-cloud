@@ -1,0 +1,73 @@
+# The smoke stack's hub: rendered by scripts/smoke/smoke.sh into .smoke/conf/.
+app:
+  name: hub-service
+  version: 0.1.0
+
+environment: dev
+
+logger:
+  level: debug
+  json: false
+  source: true
+
+grpc: # the stations' listener
+  host: '127.0.0.1'
+  port: ${SMOKE_HUB_STATIONS_PORT}
+  tls_enabled: true
+  timeout: 140s
+
+gateway_grpc:
+  host: 127.0.0.1
+  port: ${SMOKE_HUB_GATEWAY_PORT}
+
+tls:
+  cert: '${SMOKE_DIR}/tls/hub.pem'
+  key: '${SMOKE_DIR}/tls/hub.key'
+  ca: '${SMOKE_DIR}/ca/rootCA.pem' # gateway_grpc takes only the gateway; the hub shows auth hub.pem
+
+redis:
+  host: '127.0.0.1'
+  port: ${SMOKE_REDIS_HUB_PORT} # the hub's own Redis
+  username: hub
+  password: '${SMOKE_REDIS_HUB_PASSWORD}'
+  db: 0
+  max_attempts: 5
+  retry_delay: 2s
+  dial_timeout: 5s
+  read_timeout: 5s
+  pool_size: 10
+
+auth_client:
+  address: 127.0.0.1:${SMOKE_AUTH_PORT}
+  secure: true
+  timeout: 5s
+
+library:
+  public: false
+
+geoip:
+  path: '' # no GeoLite2 file: the station is picked by load only
+
+saves:
+  dir: '${SMOKE_DIR}/data/saves'
+  max_bytes: 2147483648
+  keep_versions: 5
+reports:
+  dir: '${SMOKE_DIR}/data/reports'
+  keep: 50
+
+igdb: # empty: the games keep the names the station gives them
+  id: ''
+  token: ''
+  query_timeout: 10s
+
+ice:
+  stun_urls: []
+  turn_urls: []
+
+mode: circle
+
+limits:
+  # The smoke asks POST /play every second until the station's first load report (up to 30 s).
+  plays_per_minute: 600
+  key_changes_per_hour: 60

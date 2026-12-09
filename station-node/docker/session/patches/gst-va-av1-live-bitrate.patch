@@ -1,0 +1,83 @@
+vaav1enc: a bitrate set while encoding in CBR goes to the next frame, without a new sequence.
+
+As vah265enc (gst-va-h265-live-bitrate.patch): GStreamer 1.28's vaav1enc reopens the VA
+encoder on any change of "bitrate" and starts again with a key frame; the rate-control and HRD
+parameters went only with a key frame. A live bitrate now goes with the next frame. The CPB is a
+quarter of a second of the bitrate instead of 2 s, as for H.265: it bounds the largest
+frame, and a live bitrate takes its own quarter, not the opening one's. This is for the TV app's AV1 stream.
+Applies to gst-plugins-bad 1.28.7.
+
+--- a/sys/va/gstvaav1enc.c
++++ b/sys/va/gstvaav1enc.c
+@@ -284,6 +284,10 @@
+     guint32 mbbrc;
+   } rc;
+ 
++  /* PixelCloud: a bitrate set while encoding in CBR, applied from the next frame without a new
++   * sequence; 0 for none. */
++  gint live_bitrate;
++
+   struct
+   {
+     gboolean enable_cdef;
+@@ -2538,8 +2542,9 @@
+   }
+ 
+   if (self->rc.cpb_size == 0) {
+-    /* We cache 2 second coded data by default. */
+-    self->rc.cpb_size = self->rc.max_bitrate * 2;
++    /* PixelCloud: a quarter of a second of coded data, not 2 s: the CPB bounds the largest
++     * frame, as for vah265enc. */
++    self->rc.cpb_size = MAX (self->rc.max_bitrate / 4, 1);
+     GST_INFO_OBJECT (self, "Adjust cpb_size to: %d", self->rc.cpb_size);
+   }
+ 
+@@ -3913,6 +3918,32 @@
+       self->inside_tu = FALSE;
+     }
+ 
++    /* PixelCloud: a bitrate set while encoding goes with this frame; a key frame sends it below
++     * with the sequence. */
++    {
++      guint live = (guint) g_atomic_int_exchange (&self->live_bitrate, 0);
++      if (live > 0) {
++        self->rc.max_bitrate = live;
++        self->rc.target_bitrate = live;
++        /* Not the property: it holds the CPB of the bitrate the encoder opened at. */
++        self->rc.cpb_size = 0;
++        _av1_calculate_bitrate_hrd (self);
++        GST_INFO_OBJECT (self, "bitrate %u kbps from frame %d without a new sequence",
++            live, va_frame->frame_num);
++        if (va_frame->frame_num != 0) {
++          if (!gst_va_base_enc_add_rate_control_parameter (base,
++                  va_frame->base.picture,
++                  self->rc.rc_ctrl_mode, self->rc.max_bitrate_bits,
++                  self->rc.target_percentage, self->rc.base_qindex,
++                  self->rc.min_qindex, self->rc.max_qindex, self->rc.mbbrc))
++            return GST_FLOW_ERROR;
++          if (!gst_va_base_enc_add_hrd_parameter (base, va_frame->base.picture,
++                  self->rc.rc_ctrl_mode, self->rc.cpb_length_bits))
++            return GST_FLOW_ERROR;
++        }
++      }
++    }
++
+     /* Repeat the sequence for each key. */
+     if (va_frame->frame_num == 0) {
+       if (!gst_va_base_enc_add_rate_control_parameter (base,
+@@ -4243,7 +4274,14 @@
+     case PROP_BITRATE:
+       self->prop.bitrate = g_value_get_uint (value);
+       no_effect = FALSE;
+-      g_atomic_int_set (&GST_VA_BASE_ENC (self)->reconf, TRUE);
++      /* PixelCloud: while encoding in CBR, from the next frame without a new sequence. */
++      if (GST_VA_BASE_ENC (self)->encoder
++          && gst_va_encoder_is_open (GST_VA_BASE_ENC (self)->encoder)
++          && self->rc.rc_ctrl_mode == VA_RC_CBR && self->prop.bitrate > 0) {
++        g_atomic_int_set (&self->live_bitrate, (gint) self->prop.bitrate);
++      } else {
++        g_atomic_int_set (&GST_VA_BASE_ENC (self)->reconf, TRUE);
++      }
+       break;
+     case PROP_NUM_TILE_COLS:
+       self->prop.num_tile_cols = g_value_get_uint (value);

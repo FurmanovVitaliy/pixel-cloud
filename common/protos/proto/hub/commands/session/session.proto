@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package hub.commands.session;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/hub/commands/session";
+
+import "validate/validate.proto";
+import "hub/domain/session/player.proto";
+
+// Request to create a new play session
+message CreatePlaySession {
+    string game_id = 1 [(validate.rules).string = {uuid: true}];
+    string username = 2 [(validate.rules).string = {min_len: 3, max_len: 50, pattern: "^[a-zA-Z0-9_]+$"}];
+    hub.domain.session.PlayerEnv player_env = 3;
+    string session_id = 4 [(validate.rules).string = {uuid: true}];
+    // game_name is the game's name in the hub's catalog; the station names the
+    // game's prefix after it, so the player's data matches on every station.
+    string game_name = 5;
+}
+
+// Request to start an existing play session
+message StartPlaySession {
+    string game_id = 1 [(validate.rules).string = {uuid: true}];
+    string username = 2 [(validate.rules).string = {min_len: 3, max_len: 50, pattern: "^[a-zA-Z0-9_]+$"}];
+    hub.domain.session.PlayerEnv player_env = 3;
+    string session_id = 4 [(validate.rules).string = {uuid: true}];
+}
+
+// Request to pause an active play session
+message PausePlaySession {
+    string session_id = 1;
+}
+
+// Request to stop and terminate a play session
+message StopPlaySession {
+    string session_id = 1;
+}
+

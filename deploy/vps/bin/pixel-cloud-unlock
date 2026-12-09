@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Opens the encrypted volume and starts PixelCloud; run by the owner over SSH after every boot
+# of the VPS. The passphrase is asked here, or with --stdin read whole from stdin as
+# the owner's panel sends it, and is never stored.
+set -euo pipefail
+set -a; source /opt/pixel-cloud/.env; set +a
+key=()
+[[ ${1:-} == --stdin ]] && key=(--key-file=-)
+
+if ! mountpoint -q /srv/pixel-cloud; then
+  [[ -e /dev/mapper/pixel-cloud ]] || cryptsetup open "${key[@]}" "$LUKS_FILE" pixel-cloud
+  mount /dev/mapper/pixel-cloud /srv/pixel-cloud
+fi
+systemctl start docker
+compose() { docker compose --project-directory /opt/pixel-cloud -f /opt/pixel-cloud/compose.yaml "$@"; }
+if [[ $IMAGE_TAG == unset ]]; then
+  # Before the first publish only the registry runs: the images come into it (docs/deploy/vps.md).
+  compose up -d registry
+else
+  compose up -d
+fi
+compose ps

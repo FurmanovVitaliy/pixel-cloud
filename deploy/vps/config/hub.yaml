@@ -1,0 +1,89 @@
+# hub on the VPS (see auth.yaml for where it lives and the CHANGE_MEs).
+app:
+  name: hub-service
+  version: 0.1.0
+
+environment: prod
+
+logger:
+  level: info
+  json: true
+  source: false
+
+# The one mode of the whole system: circle (the games in the stations' folders) or steam (the
+# games in their Steam libraries). Every station runs in it, and the session image is built for
+# it: changing the mode needs a new `publish.sh session`.
+mode: circle
+
+grpc: # the stations, only in the tunnel
+  host: '${VPS_TUNNEL_ADDR}'
+  port: ${HUB_PORT}
+  tls_enabled: true
+  timeout: 140s
+
+gateway_grpc:
+  host: 127.0.0.1
+  port: 44047
+
+admin_grpc: # the owner's panel only, through SSH
+  host: 127.0.0.1
+  port: 44048
+  client_ca: /tls/ca.pem
+
+tls: # the hub's certificate from the owner's CA: the stations' address in the tunnel, loopback
+  cert: /tls/hub.pem
+  key: /tls/hub.key
+  ca: /tls/ca.pem # gateway_grpc takes only the gateway; the hub shows auth hub.pem
+
+redis:
+  host: '127.0.0.1'
+  port: 6380 # the hub's own Redis (redis-hub.conf)
+  username: hub
+  password: 'CHANGE_ME' # the same as user hub in redis-hub.conf
+  db: 0
+  max_attempts: 5
+  retry_delay: 5s
+  dial_timeout: 5s
+  read_timeout: 5s
+  pool_size: 50 # the stations' reports and the players' calls at once; the pick of a station is not pool-bound (scripts/load)
+  pool_timeout: 2s
+
+auth_client:
+  address: localhost:44044
+  secure: true
+  timeout: 5s
+
+library:
+  public: false
+
+geoip:
+  path: /geoip/GeoLite2-City.mmdb
+
+saves: # the players' copies, sealed by the stations; in the backup
+  dir: /data/saves
+  max_bytes: 2147483648
+  keep_versions: 5 # the owner's panel restores an older one
+reports: # the stations' reports of failed sessions, read in the owner's panel (Failures)
+  dir: /data/reports
+  keep: 50 # the newest of each station
+
+ice: # what a player's browser connects to a station through
+  stun_urls:
+    - 'stun:stun.l.google.com:19302'
+  turn_urls: # the relay on this VPS, for players without a direct path
+    - 'turn:${DOMAIN}:${TURN_PORT}?transport=udp'
+    - 'turn:${DOMAIN}:${TURN_PORT}?transport=tcp'
+  turn_secret: 'CHANGE_ME' # the same as static-auth-secret in turnserver.conf
+  turn_ttl: 24h
+
+igdb: # empty id/token keeps the stations' names for the games
+  id: ''
+  token: ''
+  query_timeout: 10s
+  max_screenshots: 5
+  max_artworks: 5
+  max_videos: 5
+
+limits: # per player account, counted in Redis by every copy of the hub; Caddy and the gateway limit each address
+  plays_per_minute: 20 # POST /play
+  key_changes_per_hour: 60 # devices added and removed, the next upload's wraps, the Steam sign-in

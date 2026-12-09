@@ -1,0 +1,8 @@
+{{define "content"}}
+<h1>No owner's directory yet</h1>
+{{template "error" .Error}}
+<p>Make it once from the terminal, then reload this page:</p>
+<pre>pixel-cloud-owner owner-init -dir {{.Dir}} \
+  -endpoint &lt;VPS:51820&gt; -server-key &lt;the VPS's WireGuard key&gt; \
+  -image &lt;session image@sha256:…&gt;</pre>
+{{end}}

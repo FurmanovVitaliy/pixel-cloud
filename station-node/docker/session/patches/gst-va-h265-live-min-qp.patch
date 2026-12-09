@@ -1,0 +1,52 @@
+--- a/sys/va/gstvah265enc.c
++++ b/sys/va/gstvah265enc.c
+@@ -374,6 +374,9 @@
+    * frame without a new sequence: on AMD's VCN only min-qp bounds the I-frame of a new scene, and
+    * the station sets it by the bitrate. */
+   gint live_min_qp;
++  /* PixelCloud: which of two huge max frame sizes went last (see _h265_encode_one_frame). */
++  guint min_qp_nudge;
++  gint min_qp_nudge_due;
+   gint opened_fps_n;
+   gint opened_fps_d;
+ 
+@@ -1905,6 +1908,7 @@
+     gboolean fps = g_atomic_int_exchange (&self->live_framerate, FALSE);
+     guint min_qp = (guint) g_atomic_int_exchange (&self->live_min_qp, 0);
+     if (min_qp > 0) {
++      g_atomic_int_set (&self->min_qp_nudge_due, TRUE);
+       self->rc.min_qp = MIN (min_qp - 1, self->rc.max_qp);
+       GST_INFO_OBJECT (self, "min-qp %u from frame poc %d without a new sequence",
+           self->rc.min_qp, frame->poc);
+@@ -1945,6 +1949,31 @@
+     }
+   }
+ 
++  /* PixelCloud: radeonsi sends a new min_qp to the VCN only when qp_i, qp_p, max_au_size or the
++   * QVBR level changed too (Mesa 26.2 radeon_vcn_enc.c, need_rc_per_pic): a live min-qp alone
++   * stayed the one the encoder opened with all session. A max frame size, huge and other than the
++   * last one, makes the driver send them all; the VCN bounds no frame by it. */
++  if (self->rc.rc_ctrl_mode == VA_RC_CBR && frame->base.picture
++      && g_atomic_int_get (&self->min_qp_nudge_due)) {
++    struct
++    {
++      VAEncMiscParameterType type;
++      VAEncMiscParameterBufferMaxFrameSize mfs;
++    } mfs = {
++      .type = VAEncMiscParameterTypeMaxFrameSize,
++      .mfs = {
++        .type = VAEncMiscParameterTypeMaxFrameSize,
++        .max_frame_size = 0x7ffffff0u + (self->min_qp_nudge ^= 1),
++      },
++    };
++    g_atomic_int_set (&self->min_qp_nudge_due, FALSE);
++    if (!gst_va_encoder_add_param (base->encoder, frame->base.picture,
++            VAEncMiscParameterBufferType, &mfs, sizeof (mfs)))
++      return FALSE;
++    GST_INFO_OBJECT (self, "max frame size %u bits so the driver sends min-qp %u",
++        mfs.mfs.max_frame_size, self->rc.min_qp);
++  }
++
+   /* Repeat the VPS/SPS for IDR. */
+   if (frame->poc == 0) {
+     VAEncSequenceParameterBufferHEVC sequence;

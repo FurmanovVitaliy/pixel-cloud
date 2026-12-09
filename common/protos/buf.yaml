@@ -1,0 +1,56 @@
+version: v2
+modules:
+  - path: proto
+deps:
+  - buf.build/googleapis/googleapis
+  - buf.build/envoyproxy/protoc-gen-validate
+lint:
+  use:
+    - STANDARD
+  # The protos older than the lint: renaming their packages, services, messages or enum values would
+  # change the gRPC paths installed stations call and the JSON the site and the TV read. Each rule is
+  # ignored only in the files that broke it then; new files, and other rules, are linted in full.
+  ignore_only:
+    ENUM_VALUE_PREFIX:
+      - proto/hub/domain/webrtc/signaling.proto
+      - proto/sso/sso.proto
+    ENUM_ZERO_VALUE_SUFFIX:
+      - proto/hub/commands/common.proto
+      - proto/hub/domain/session/player.proto
+      - proto/hub/domain/webrtc/signaling.proto
+      - proto/hub/hub.proto
+      - proto/sso/sso.proto
+    PACKAGE_DIRECTORY_MATCH:
+      - proto/sso/sso.proto
+    PACKAGE_VERSION_SUFFIX:
+      - proto/admin/auth_admin.proto
+      - proto/admin/hub_admin.proto
+      - proto/errors/errors.proto
+      - proto/hub/commands/commands.proto
+      - proto/hub/commands/common.proto
+      - proto/hub/commands/resource/resource.proto
+      - proto/hub/commands/session/session.proto
+      - proto/hub/domain/game/game.proto
+      - proto/hub/domain/session/player.proto
+      - proto/hub/domain/station/geo.proto
+      - proto/hub/domain/station/system.proto
+      - proto/hub/domain/webrtc/signaling.proto
+      - proto/hub/hub.proto
+      - proto/hub/tasks/tasks.proto
+      - proto/sso/sso.proto
+    RPC_REQUEST_RESPONSE_UNIQUE:
+      - proto/hub/hub.proto
+    RPC_REQUEST_STANDARD_NAME:
+      - proto/hub/hub.proto
+      - proto/sso/sso.proto
+    RPC_RESPONSE_STANDARD_NAME:
+      - proto/hub/hub.proto
+      - proto/sso/sso.proto
+    SERVICE_SUFFIX:
+      - proto/admin/auth_admin.proto
+      - proto/admin/hub_admin.proto
+      - proto/hub/hub.proto
+      - proto/sso/sso.proto
+breaking:
+  use:
+    - FILE

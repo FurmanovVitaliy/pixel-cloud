@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package hub.commands;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/hub/commands";
+
+// Status of command execution
+enum CommandStatus {
+    COMMAND_STATUS_PENDING = 0;
+    COMMAND_STATUS_COMPLETED = 1;
+    COMMAND_STATUS_FAILED = 2;
+    COMMAND_STATUS_TIMED_OUT = 3;
+}
+

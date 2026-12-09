@@ -1,0 +1,30 @@
+{
+  "name": "Microsoft Xbox Controller",
+  "vendor": "045e",
+  "product": "02fd",
+  "buttons": {
+    "btn0": "ButtonSouth",
+    "btn1": "ButtonEast",
+    "btn2": "ButtonWest",
+    "btn3": "ButtonNorth",
+    "btn4": "ButtonBumperLeft",
+    "btn5": "ButtonBumperRight",
+    "btn8": "ButtonSelect",
+    "btn9": "ButtonStart",
+    "btn10": "ButtonThumbLeft",
+    "btn11": "ButtonThumbRight",
+    "btn12": "ButtonDpadUp",
+    "btn13": "ButtonDpadDown",
+    "btn14": "ButtonDpadLeft",
+    "btn15": "ButtonDpadRight",
+    "btn16": "ButtonMode"
+  },
+  "sticks": {
+    "left": "axes0",
+    "right": "axes1"
+  },
+  "triggers": {
+    "left": "btn6",
+    "right": "btn7"
+  }
+} 

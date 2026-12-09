@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package hub.commands;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/hub/commands";
+
+import "validate/validate.proto";
+import "hub/commands/common.proto";
+import "hub/commands/resource/resource.proto";
+import "hub/commands/session/session.proto";
+
+/* Command Message - unified command wrapper for all command types */
+message CommandMessage {
+    // 6 was compare_library_hash: the hub never sent it.
+    reserved 6;
+    reserved "compare_library_hash";
+    string task_id = 1;
+    int32 priority = 2 [(validate.rules).int32 = {gte: 0, lte: 10}];
+    int64 timeout_seconds = 3 [(validate.rules).int64 = {gte: 1, lte: 300}];
+    int32 max_retries = 4 [(validate.rules).int32 = {gte: 0, lte: 5}];
+    
+    oneof command {
+        hub.commands.resource.RecalculateResources recalculate_resources = 5;
+        hub.commands.session.CreatePlaySession create_play_session = 7;
+        hub.commands.session.StartPlaySession start_play_session = 8;
+        hub.commands.session.PausePlaySession pause_play_session = 9;
+        hub.commands.session.StopPlaySession stop_play_session = 10;
+    }
+}
+
+/* Command Response - unified response wrapper for all command types */
+message CommandResponse {
+    // 7 was compare_library_hash_response.
+    reserved 7;
+    reserved "compare_library_hash_response";
+    string task_id = 1;
+    CommandStatus status = 2;
+    int64 execution_time_ms = 3;
+    string error_message = 4;
+    string error_code = 5;
+    oneof response {
+        hub.commands.resource.RecalculateResourcesResponse recalculate_resources_response = 6;
+    }
+}

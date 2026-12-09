@@ -1,0 +1,27 @@
+{{define "content"}}
+{{with .Report}}
+{{$name := index $.Names .Station}}
+<div class="head">
+  <p><a href="/reports">← Failures</a></p>
+  <h1>{{if .Game}}{{.Game}}{{else}}A session{{end}}: {{if eq .Reason "start"}}did not start{{else}}ended, code {{.ExitCode}}{{end}}</h1>
+  <p class="lede">{{.At.Local.Format "2006-01-02 15:04:05"}} on {{if $name}}{{$name}}{{else}}<code>{{.Station}}</code>{{end}}, after {{.Ran.Round 1000000000}}. Session <code>{{.SessionID}}</code>.</p>
+</div>
+{{end}}
+{{if .NoVPS}}<p class="muted">No VPS in the <a href="/settings">settings</a>.</p>{{end}}
+{{with .HubError}}<div class="note error" role="alert">The hub did not answer: {{.}}</div>{{end}}
+{{with .Report}}
+{{with .Detail}}<h2>Why</h2><pre class="output">{{.}}</pre>{{end}}
+{{if .Versions}}
+<h2>Ran on</h2>
+<div class="scroll"><table>
+  <tbody>{{range $k, $v := .Versions}}<tr><th>{{$k}}</th><td><code>{{$v}}</code></td></tr>{{end}}</tbody>
+</table></div>
+{{end}}
+{{range .Files}}
+<h2>{{.Name}}</h2>
+<pre class="output">{{.Tail}}</pre>
+{{else}}
+{{if .ID}}<p class="muted">The station sent no logs: the session may have ended before it wrote any.</p>{{end}}
+{{end}}
+{{end}}
+{{end}}

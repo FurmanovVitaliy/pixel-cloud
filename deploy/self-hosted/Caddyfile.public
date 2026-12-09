@@ -1,0 +1,31 @@
+# Self-hosted PixelCloud edge proxy for a public domain (DC / single host with public IP).
+# Uses automatic ACME HTTPS on ports 80 and 443.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		X-Frame-Options DENY
+		-Server
+	}
+
+	@api path /auth /auth/* /games /games/* /play /play/* /stations/*
+	handle @api {
+		reverse_proxy https://gateway:8000 {
+			transport http {
+				tls_trust_pool file /tls/ca.pem
+			}
+		}
+	}
+
+	handle {
+		@page not path /assets/*
+		header @page Cache-Control no-cache
+		root * /srv/frontend
+		try_files {path} /index.html
+		file_server
+	}
+}

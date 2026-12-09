@@ -1,0 +1,150 @@
+# Self-hosted PixelCloud control plane on a single Linux host.
+# Runs postgres, redis-auth, redis-hub, auth, hub, gateway and caddy in an isolated
+# bridge network; station-node runs natively on the host and connects to hub on 127.0.0.1.
+
+x-common: &common
+  restart: unless-stopped
+  networks:
+    - pixelcloud
+
+services:
+  postgres:
+    <<: *common
+    image: postgres:17
+    command:
+      - postgres
+      - -c
+      - log_min_duration_statement=200ms
+      - -c
+      - idle_in_transaction_session_timeout=60s
+      - -c
+      - shared_buffers=256MB
+    environment:
+      POSTGRES_DB: sso
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
+    volumes:
+      - ./state/data/postgres:/var/lib/postgresql/data
+      - ./state/config/postgres-password:/run/secrets/postgres-password:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "sso"]
+      interval: 5s
+      retries: 20
+
+  redis-auth:
+    <<: *common
+    image: redis:7.4
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./state/data/redis-auth:/data
+      - ./state/config/redis-auth.conf:/usr/local/etc/redis/redis.conf:ro
+
+  redis-hub:
+    <<: *common
+    image: redis:7.4
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./state/data/redis-hub:/data
+      - ./state/config/redis-hub.conf:/usr/local/etc/redis/redis.conf:ro
+
+  auth-migrate:
+    <<: *common
+    image: ${AUTH_IMAGE:-pixel-cloud/auth:local}
+    restart: "no"
+    user: "0"
+    entrypoint: ["/app/migrator", "-migrations-path=/app/migrations"]
+    environment:
+      CONFIG_PATH: /etc/pixel-cloud/auth.yaml
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      PIXELCLOUD_PG_ADMIN_USER: postgres
+      PIXELCLOUD_PG_ADMIN_PASSWORD_FILE: /run/secrets/postgres-password
+    volumes:
+      - ./state/config/auth.yaml:/etc/pixel-cloud/auth.yaml:ro
+      - ./state/config/postgres-password:/run/secrets/postgres-password:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  auth:
+    <<: *common
+    image: ${AUTH_IMAGE:-pixel-cloud/auth:local}
+    entrypoint: ["/app/app"]
+    environment:
+      CONFIG_PATH: /etc/pixel-cloud/auth.yaml
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    volumes:
+      - ./state/config/auth.yaml:/etc/pixel-cloud/auth.yaml:ro
+      - ./state/tls:/tls:ro
+      - ./state/geoip:/geoip:ro
+    depends_on:
+      auth-migrate:
+        condition: service_completed_successfully
+      redis-auth:
+        condition: service_started
+
+  hub:
+    <<: *common
+    image: ${HUB_IMAGE:-pixel-cloud/hub:local}
+    environment:
+      CONFIG_PATH: /etc/pixel-cloud/hub.yaml
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    ports:
+      - "${HUB_BIND:-127.0.0.1}:${HUB_PORT:-44046}:44046"
+    volumes:
+      - ./state/config/hub.yaml:/etc/pixel-cloud/hub.yaml:ro
+      - ./state/tls:/tls:ro
+      - ./state/geoip:/geoip:ro
+      - ./state/data/saves:/data/saves
+      - ./state/data/reports:/data/reports
+    depends_on:
+      - redis-hub
+      - auth
+
+  gateway:
+    <<: *common
+    image: ${GATEWAY_IMAGE:-pixel-cloud/gateway:local}
+    environment:
+      CONFIG_PATH: /etc/pixel-cloud/gateway.yaml
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    volumes:
+      - ./state/config/gateway.yaml:/etc/pixel-cloud/gateway.yaml:ro
+      - ./state/tls:/tls:ro
+    depends_on:
+      - auth
+      - hub
+
+  caddy:
+    <<: *common
+    image: caddy:2.10
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "${HTTPS_BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ${CADDYFILE:-./Caddyfile}:/etc/caddy/Caddyfile:ro
+      - ./state/frontend:/srv/frontend:ro
+      - ./state/tls:/tls:ro
+      - ./state/data/caddy/data:/data
+      - ./state/data/caddy/config:/config
+    depends_on:
+      - gateway
+
+  coturn:
+    image: coturn/coturn:4.6.3
+    profiles: ["turn"]
+    network_mode: host
+    restart: unless-stopped
+    command: ["-c", "/etc/coturn/turnserver.conf"]
+    volumes:
+      - ./state/config/turnserver.conf:/etc/coturn/turnserver.conf:ro
+
+  jaeger:
+    <<: *common
+    image: jaegertracing/all-in-one:1.64.0
+    profiles: ["telemetry"]
+    ports:
+      - "127.0.0.1:16686:16686"
+
+networks:
+  pixelcloud:
+    driver: bridge

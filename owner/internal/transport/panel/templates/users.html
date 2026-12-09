@@ -1,0 +1,66 @@
+{{define "content"}}
+<div class="head">
+  <h1>Users</h1>
+  <p class="lede">Accounts that can sign in. Blocking one ends their logins and the game they are in.</p>
+  <div class="toolbar" data-filter="#live">
+    <label class="find">Find
+      <input type="search" data-find placeholder="Email or name" autocomplete="off" spellcheck="false" title="Press / to find">
+    </label>
+    <div class="chips" role="group" aria-label="Show">
+      <button type="button" data-pick="" aria-pressed="true">All</button>
+      <button type="button" data-pick="active">Active</button>
+      <button type="button" data-pick="blocked">Blocked</button>
+      <button type="button" data-pick="admin">Admins</button>
+    </div>
+    <span class="shown" data-shown></span>
+  </div>
+</div>
+<div id="result"></div>
+<div id="live" data-live hx-disinherit="*" hx-get="/users" hx-select="#live" hx-trigger="every 5s, panel:changed from:body" hx-swap="outerHTML"{{if or .NoVPS .Failed}} data-failed{{end}}>
+{{$active := 0}}{{$blocked := 0}}{{$admins := 0}}{{range .Users}}{{if .Blocked}}{{$blocked = add $blocked 1}}{{else}}{{$active = add $active 1}}{{end}}{{if eq .Role 1}}{{$admins = add $admins 1}}{{end}}{{end}}
+<div class="pulse" aria-label="Right now">
+  <div><b>{{$active}}</b><span>active</span></div>
+  <div><b>{{$blocked}}</b><span>blocked</span></div>
+  <div><b>{{$admins}}</b><span>admins</span></div>
+{{if or $active $blocked}}
+<svg class="mix" viewBox="0 0 {{add $active $blocked}} 4" preserveAspectRatio="none" aria-hidden="true">
+  {{if $active}}<rect class="ok" x="0" width="{{$active}}" height="4"></rect>{{end}}
+  {{if $blocked}}<rect class="bad" x="{{$active}}" width="{{$blocked}}" height="4"></rect>{{end}}
+</svg>
+{{end}}
+</div>
+{{if .NoVPS}}<p class="muted">No VPS in the <a href="/settings">settings</a>.</p>{{end}}
+{{with .Failed}}<div class="note error" role="alert">auth did not answer: {{.}}</div>{{end}}
+{{if .Users}}
+<div class="scroll"><table>
+  <thead><tr><th class="num">#</th><th>Email</th><th>Name</th><th>Role</th><th>Logins</th><th>State</th><th></th></tr></thead>
+  <tbody>
+  {{range .Users}}
+  <tr data-state="{{if .Blocked}}blocked{{else}}active{{end}}" data-role="{{if eq .Role 1}}admin{{else}}user{{end}}" data-q="{{.Email}} {{.Username}} {{.ID}}"{{if .Blocked}} class="revoked"{{end}}>
+    <td class="num muted">{{.ID}}</td>
+    <td class="name">{{if .Email}}{{.Email}}{{else}}<span class="bad">email does not open</span>{{end}}</td>
+    <td>{{.Username}}</td>
+    <td>{{if eq .Role 1}}<span class="badge accent">ADMIN</span>{{else}}<span class="badge">USER</span>{{end}}</td>
+    <td>{{.Logins}} login{{if ne .Logins 1}}s{{end}}</td>
+    <td>{{if .Blocked}}<span class="badge bad">blocked</span>{{else}}<span class="badge ok">active</span>{{end}}</td>
+    <td class="actions">
+      <a href="/users/saves?id={{.ID}}">Saves</a>
+      <form hx-post="/users/block" hx-target="#result">
+        <input type="hidden" name="id" value="{{.ID}}">
+        {{if .Blocked}}<input type="hidden" name="blocked" value="no"><button class="plain">Unblock</button>
+        {{else}}<input type="hidden" name="blocked" value="yes"><button class="danger">Block</button>{{end}}
+      </form>
+      <form hx-post="/users/delete" hx-target="#result"
+            hx-confirm="Delete {{if .Email}}{{.Email}}{{else}}user #{{.ID}}{{end}}? Their account and their saved games in the hub go for good.">
+        <input type="hidden" name="id" value="{{.ID}}">
+        <button class="danger">Delete</button>
+      </form>
+    </td>
+  </tr>
+  {{end}}
+  </tbody>
+</table></div>
+<p class="filter-empty" data-filter-empty hidden>Nothing matches.</p>
+{{else if not .Failed}}<p class="muted">No users.</p>{{end}}
+</div>
+{{end}}

@@ -1,0 +1,53 @@
+# Coverage floors that scripts/test-go.sh checks after the tests of a module (docs: the style's p. 10).
+# A line is a package pattern and the least share of its statements the tests must run, in percent:
+# "dir" is one package, "dir/..." every package under it, and a module line is the module as a whole.
+# A branch no test can reach is marked in the code with //coverage:ignore <reason>, on the line of
+# its condition, and is not counted.
+#
+# A module enters this list when it is refactored to the style.
+
+# owner: domain and adapters are at 100; transport floors are current and only go up.
+owner                               82
+owner/internal/adapters/...         100
+owner/internal/domain/...           100
+owner/internal/transport/cli        46
+owner/internal/transport/panel      76
+
+services/gateway                    60
+services/gateway/internal/...       100
+
+# auth: the domain, the adapters and the transport whole; app (the wiring) and the commands are
+# run by the smoke test.
+services/auth                               80
+services/auth/internal/adapters/...         100
+services/auth/internal/config               98
+services/auth/internal/domain/...           100
+services/auth/internal/transport/...        100
+
+# hub: adapters, config, domain, and transport are at 100; app and cmd are run by smoke.
+services/hub/internal/adapters/...      100
+services/hub/internal/config            100
+services/hub/internal/domain/...        100
+services/hub/internal/transport/...     100
+
+# station-node: the floors are what the tests run now and only go up; the domain and the
+# transport are to reach 100 (the style), the drivers stay below: they need the hardware.
+station-node                        70
+station-node/internal/adapters/hubsaves         78
+station-node/internal/adapters/rtp              56
+station-node/internal/app                       85
+station-node/internal/config                    83
+station-node/internal/domain/library            100
+station-node/internal/domain/mode               100
+station-node/internal/domain/monitoring         100
+station-node/internal/domain/saves              100
+station-node/internal/domain/sessions           100
+station-node/internal/domain/streaming          100
+station-node/internal/drivers/input/gamepad     54
+station-node/internal/drivers/input/steamproxy  29
+station-node/internal/drivers/media/vaapi       81
+station-node/internal/drivers/sandbox/docker    63
+station-node/internal/install                   53
+station-node/internal/transport/debug           78
+station-node/internal/transport/hub/...         100
+station-node/pkg/wrtc                           79

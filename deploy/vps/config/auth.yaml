@@ -1,0 +1,94 @@
+# auth on the VPS. Lives on the encrypted volume (/srv/pixel-cloud/config); a copy of it stays
+# on the owner's PC, apart from the backups. Replace every CHANGE_ME: with one
+# left, auth refuses to start (environment: prod).
+app:
+  name: sso-service
+  version: 0.1.0
+  secret: 'CHANGE_ME' # openssl rand -base64 48; signs the access tokens
+
+environment: prod
+
+logger:
+  level: info
+  json: true
+  source: false
+
+a_token_ttl: 15m
+r_token_ttl: 44640m
+
+grpc:
+  host: '127.0.0.1'
+  port: 44044
+  tls_enabled: true
+  timeout: 20s
+
+admin_grpc: # the owner's panel only, through SSH
+  host: 127.0.0.1
+  port: 44049
+  client_ca: /tls/ca.pem
+
+postgres:
+  host: '127.0.0.1'
+  port: 5432
+  username: 'auth' # auth's own role, made by auth-migrate: rows of its tables only
+  password: 'CHANGE_ME' # auth's own, not postgres-password (that one is the administrator's)
+  database: 'sso'
+  # scripts/load: a copy answers ~13 500 access checks a second with 10 connections, ~19 600 with
+  # 50. Postgres takes 100 connections in all (max_connections): every copy's max_conns, the
+  # migrator and the backup together stay well under it.
+  max_conns: 30
+  min_conns: 0
+  max_attempts: 5
+  retry_delay: 5s
+  conn_timeout: 5s
+  query_timeout: 5s
+  sslmode: disable # loopback
+
+redis:
+  host: '127.0.0.1'
+  port: 6379
+  username: auth
+  password: 'CHANGE_ME' # the same as user auth in redis-auth.conf
+  db: 0
+  max_attempts: 5
+  retry_delay: 5s
+  dial_timeout: 5s
+  read_timeout: 5s
+  pool_size: 50 # scripts/load: past 50 a copy gains little
+  pool_timeout: 2s # a call waits this long for a free connection, then fails rather than queues
+
+tls: # auth's certificate from the owner's CA (pixel-cloud-owner owner-init or service-certs)
+  cert: /tls/auth.pem
+  key: /tls/auth.key
+  ca: /tls/ca.pem # the gateway and the hub only, each to its own methods
+
+geoip: # optional: without the file, sessions name no place
+  path: /geoip/GeoLite2-City.mmdb
+
+registration:
+  open: false
+  oauth_creates_users: false
+
+login_limit: # an email is refused after this many failed logins, until the window passes without one
+  failures: 10
+  window: 15m
+
+providers:
+  # Steam OpenID (required when hub.yaml uses mode: steam; set your domain):
+  # steam:
+  #   return_to: 'https://play.example.com/auth/steam-callback'
+  #   realm: 'https://play.example.com'
+  #   timeout: 10s
+  #   web_api_key: ''
+  github: # empty: GitHub login is off, the client has none; all three to turn it on
+    id: ''
+    secret: ''
+    callback: ''
+
+email: # openssl rand -base64 32 each; losing hmac_key means no one logs in
+  hmac_key: 'CHANGE_ME'
+  enc_key: 'CHANGE_ME'
+
+mail: # the mail provider's API key, written on the VPS only
+  resend_api_key: ''
+  from: 'PixelCloud <no-reply@mail.example.com>'

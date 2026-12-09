@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Moves a VPS from one Redis shared by auth and the hub to one Redis each (redis-auth.conf,
+# redis-hub.conf). Run once, after config/redis-auth.conf, config/redis-hub.conf and the redis
+# sections of config/auth.yaml and config/hub.yaml hold the new users and passwords.
+#
+# auth keeps the old data directory and the hub gets a copy of it; then each loses the other's keys.
+# Players stay logged in and the stations stay enrolled. The services are stopped meanwhile.
+set -euo pipefail
+
+compose() { docker compose --project-directory /opt/pixel-cloud -f /opt/pixel-cloud/compose.yaml "$@"; }
+conf=/srv/pixel-cloud/config
+
+# The keys auth writes, as an extended regular expression on the start of a key; every other key
+# is the hub's.
+auth_keys='^(server_session|oauth_session:|login_failures:|steam:avatar:|tv_login)'
+
+password() { sed -n "s/^user $1 on >\\([^ ]*\\) .*/\\1/p" "$conf/redis-$1.conf"; }
+
+for svc in auth hub; do
+  [[ -f $conf/redis-$svc.conf ]] || { echo "no $conf/redis-$svc.conf: copy it from /opt/pixel-cloud/templates and set its password" >&2; exit 1; }
+  pw=$(password "$svc")
+  [[ -n $pw && $pw != CHANGE_ME ]] || { echo "redis-$svc.conf: set the password of user $svc (and the same in $svc.yaml)" >&2; exit 1; }
+done
+[[ -d /srv/pixel-cloud/redis-hub ]] && { echo "/srv/pixel-cloud/redis-hub exists: the split was done already" >&2; exit 1; }
+
+echo "- stopping the services and the old Redis"
+compose stop gateway hub auth
+old=$(docker ps -aq --filter label=com.docker.compose.project=pixel-cloud --filter label=com.docker.compose.service=redis)
+[[ -z $old ]] || docker rm -f "$old" >/dev/null
+
+echo "- copying the data to the hub's Redis"
+cp -a /srv/pixel-cloud/redis /srv/pixel-cloud/redis-hub
+compose up -d redis-auth redis-hub
+sleep 2
+
+# drop SERVICE PORT REGEX [-v]: in SERVICE's Redis, deletes the keys REGEX matches, or with -v the
+# keys it does not, 500 at a time; one key a line, as some names hold spaces.
+drop() {
+  compose exec -T -e REDISCLI_AUTH="$(password "$1")" "redis-$1" sh -c "$drop_script" sh "$2" "$1" "$3" "${4:-}"
+}
+# shellcheck disable=SC2016 # expanded by the container's sh
+drop_script='redis-cli -p "$1" --user "$2" --no-auth-warning --scan | grep -E $4 "$3" |
+  xargs -r -d "\n" -n 500 redis-cli -p "$1" --user "$2" --no-auth-warning DEL >/dev/null'
+
+
+# The hub also loses what older hubs kept and no hub reads: game aliases under the stations' plain
+# names, and a key per game of each station.
+echo "- the hub's Redis forgets auth's keys"
+drop hub 6380 "$auth_keys|^games:alias:|^stations:[^:]+:games:"
+echo "- auth's Redis forgets the hub's keys"
+drop auth 6379 "$auth_keys" -v
+
+echo "- starting the services"
+compose up -d
+compose ps

@@ -1,0 +1,36 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import tailwindcss from '@tailwindcss/vite'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vitest/config'
+
+// The gateway and the dev server share the mkcert certificate of the repository (tls/).
+// The browser talks to the dev server only; it proxies the API to the gateway, so both
+// look like one origin and the gateway's cookies (set for host 127.0.0.1) reach every
+// request.
+const tlsDir = resolve(import.meta.dirname, '../tls')
+const https = existsSync(`${tlsDir}/cert.pem`)
+  ? { cert: readFileSync(`${tlsDir}/cert.pem`), key: readFileSync(`${tlsDir}/key.pem`) }
+  : undefined
+
+const gateway = process.env.PIXEL_GATEWAY ?? 'https://127.0.0.1:8000'
+const toGateway = { target: gateway, changeOrigin: false, secure: false }
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  server: {
+    host: '127.0.0.1',
+    port: 3000,
+    strictPort: true,
+    https,
+    proxy: {
+      '/auth': toGateway,
+      '/games': toGateway,
+      '/play': { ...toGateway, ws: true },
+    },
+  },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
+  },
+})

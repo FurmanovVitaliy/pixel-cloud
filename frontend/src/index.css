@@ -1,0 +1,290 @@
+@import '@fontsource-variable/montserrat';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import 'tailwindcss';
+
+/* Dark by use scene: played on a couch or at a desk with the room lights low. */
+@theme {
+  /* Montserrat for what is scanned (headings, nav, controls, labels); Atkinson for what is
+     read — it stays legible from the couch. */
+  --font-sans: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-text: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale: each step shrinks with the screen down to its phone size. */
+  --text-display: clamp(2.5rem, 1.6rem + 3.2vw, 4rem);
+  --text-display--line-height: 1.02;
+  --text-h1: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  --text-h1--line-height: 1.1;
+  --text-h2: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  --text-h2--line-height: 1.25;
+  --text-body: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --text-body--line-height: 1.55;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.2;
+
+  --color-ground: #161616;
+  --color-surface: #202020;
+  --color-raised: #2a2a2a;
+  --color-line: #343434;
+  --color-ink: #f3f1ec;
+  --color-muted: #a9a59d;
+  --color-faint: #7b7871;
+  --color-ember: #f5a524;
+  /* The lighter pixels of the focus corners, beside the ember one at the vertex. */
+  --color-spark: #ffd166;
+  --color-danger: #ff6b5e;
+  --color-ok: #6fd39a;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* The scroll areas keep scrolling by wheel, touch and keys, but draw no bar: inside the
+     centred page column a bar would stand in the middle of a wide screen. */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  /* No page scrolls: every screen fits the viewport, and the library scrolls only its grid. */
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  ::selection {
+    background: var(--color-ember);
+    color: #1a1206;
+  }
+  /* The focus ring is drawn by FocusRing over the page, the same for every control. */
+  :focus,
+  :focus-visible {
+    outline: none;
+  }
+  input {
+    caret-color: var(--color-ember);
+  }
+  /* Read text and typed values take the text face; everything else stays Montserrat. */
+  p,
+  dd,
+  input,
+  textarea {
+    font-family: var(--font-text);
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+}
+
+/* An ultrawide screen (21:9 and wider at a desktop width): the account takes three columns. */
+@custom-variant ultra (@media (min-width: 1920px) and (min-aspect-ratio: 2/1));
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Gamepad button names (PadHint) show only while the gamepad is in use; they stand beside
+   what they work on, positioned so nothing moves when they appear. */
+.pad-hint {
+  display: none;
+}
+[data-input='gamepad'] .pad-hint {
+  display: inline-flex;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+/* The one authored entrance: content rises into place once, on load. Already visible under
+   reduced motion, since the animation is the only thing that hides it. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+@utility rise {
+  animation: rise 0.9s var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@utility skeleton {
+  background: linear-gradient(90deg, var(--color-surface) 30%, var(--color-raised) 50%, var(--color-surface) 70%) 0 0 /
+    200% 100%;
+  animation: shimmer 1.6s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* A hand-drawn line draws itself once; the path carries pathLength="1". The arrowhead waits
+   for the line, then appears. */
+@keyframes draw-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@utility draw-in {
+  stroke-dasharray: 1;
+  animation: draw-in 0.7s var(--ease-out-expo) 0.3s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility draw-in-tip {
+  animation: fade-in 0.2s ease-out 0.85s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes carousel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Home page stage: a frame filling the screen under the navigation bar, inset from the other
+   edges, the same clip blurred around it, the words inside it and centred top to bottom. On
+   wide landscape screens the words sit on the frame's left over a side shade; on narrow or
+   portrait ones over a shade rising from the foot. The type is sized by the screen's height as
+   well as its width, so a short landscape screen still holds every word. */
+/* A phone either way round: narrow in portrait, low in landscape. */
+@custom-variant compact {
+  @media (max-width: 639px) {
+    @slot;
+  }
+  @media (max-height: 500px) {
+    @slot;
+  }
+}
+/* The filter panel is a bottom sheet on a phone and a tablet — any screen up to 1024px, a touch one
+   up to 1199px (an iPad Pro 11 in landscape); a side drawer elsewhere. Keep in step with NARROW
+   in FilterPanel.tsx. */
+@custom-variant sheet {
+  @media (max-width: 1024px) {
+    @slot;
+  }
+  @media (pointer: coarse) and (max-width: 1199px) {
+    @slot;
+  }
+}
+@custom-variant drawer {
+  @media (min-width: 1025px) and (pointer: fine) {
+    @slot;
+  }
+  @media (min-width: 1200px) {
+    @slot;
+  }
+}
+/* The non-TV filter window lines up with the right edge of the page column, under Filters.
+   The sheet (a phone, a tablet) does not use it. Keep the widths in step with Layout and Nav. */
+@media (min-width: 1025px) and (pointer: fine), (min-width: 1200px) {
+  .filter-pop {
+    left: auto;
+    right: max(5rem, calc((100vw - 1600px) / 2 + 5rem));
+  }
+}
+@media (min-width: 1920px) and (min-aspect-ratio: 2/1) {
+  .filter-pop {
+    left: auto;
+    right: max(5rem, calc((100vw - 2400px) / 2 + 5rem));
+  }
+}
+@custom-variant wide (@media (min-aspect-ratio: 1/1) and (min-width: 768px));
+
+.hero-stage {
+  --m: clamp(12px, 2.4vw, 44px);
+  --top: calc(72px + var(--m));
+  --fw: calc(100vw - 2 * var(--m));
+  --fh: calc(100dvh - var(--top) - var(--m));
+}
+.hero-frame {
+  position: absolute;
+  left: var(--m);
+  top: var(--top);
+  width: var(--fw);
+  height: var(--fh);
+}
+
+/* A scroll area that is cut by the screen's edge fades out at its foot, so the cut reads as
+   "more below" while the scrollbars stay hidden; the padding lets the last line scroll clear
+   of the fade. */
+@utility scroll-fade {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  padding-bottom: 40px;
+  /* A column scrolling up and down would otherwise also slide sideways under a finger. */
+  overflow-x: hidden;
+}
+
+/* The library grid. The foot fades like scroll-fade: the screen always cuts it. The head
+   stays solid at rest, then dissolves over the same 40px once the grid moves. LibraryPage
+   publishes the scroll position as --scroll-top; the mask does not scroll with the covers,
+   so a cover sliding under the toolbar fades out instead of ending on a hard edge. */
+@utility scroll-fade-head {
+  --scroll-top: 0px;
+  --fade-reach: 40px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 min(var(--scroll-top), var(--fade-reach)),
+    #000 calc(100% - var(--fade-reach)),
+    transparent
+  );
+  padding-bottom: var(--fade-reach);
+  scroll-padding-top: var(--fade-reach);
+  overflow-x: hidden;
+}
+
+/* While the gamepad moves through the library, the covers it is not on step back. */
+@utility dim-unfocused {
+  [data-input='gamepad'] &:focus-within li:not(:focus-within) .tile-cover {
+    opacity: 0.55;
+  }
+}

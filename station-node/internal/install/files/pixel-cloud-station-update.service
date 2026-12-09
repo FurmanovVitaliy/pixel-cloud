@@ -1,0 +1,8 @@
+[Unit]
+Description=PixelCloud station: take the owner's new version from the site
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/pixel-cloud-station/pixel-cloud-station self-update

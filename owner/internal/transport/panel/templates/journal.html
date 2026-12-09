@@ -1,0 +1,52 @@
+{{define "content"}}
+<div class="head">
+  <h1>Journal</h1>
+  <p class="lede">What this panel did. The newest lines are first.</p>
+  <div class="toolbar" data-filter="#journal">
+    <label class="find">Find
+      <input type="search" data-find placeholder="Action, station, error" autocomplete="off" spellcheck="false" title="Press / to find">
+    </label>
+    <div class="chips" role="group" aria-label="Show">
+      <button type="button" data-pick="" aria-pressed="true">All</button>
+      <button type="button" data-pick="ok">Done</button>
+      <button type="button" data-pick="failed">Failed</button>
+    </div>
+    <span class="shown" data-shown></span>
+  </div>
+</div>
+{{with .Error}}{{template "error" .}}{{end}}
+<div id="journal">
+{{$failed := 0}}{{range .Entries}}{{if .Error}}{{$failed = add $failed 1}}{{end}}{{end}}
+{{if .Entries}}
+<div class="pulse" aria-label="On this page">
+  <div><b>{{.Total}}</b><span>in the journal</span></div>
+  <div{{if $failed}} class="alert"{{end}}><b>{{$failed}}</b><span>failed on this page</span></div>
+</div>
+<div class="scroll">
+<table>
+  <thead><tr><th>Time (UTC)</th><th>Action</th><th>Details</th><th>Result</th></tr></thead>
+  <tbody>
+  {{range .Entries}}
+  <tr data-state="{{if .Error}}failed{{else}}ok{{end}}" data-q="{{.Time}} {{.Action}} {{.Station}} {{.User}} {{.Invite}} {{.Error}} {{.File}} {{.Image}}">
+    <td class="nowrap"><code>{{.Time}}</code></td>
+    <td class="name">{{.Action}}</td>
+    <td>{{with .Station}}{{.}} {{end}}{{with .User}}user #{{.}} {{end}}{{with .Invite}}invite #{{.}} {{end}}{{with .Version}}version {{.}} {{end}}{{with .Image}}<code>{{.}}</code> {{end}}{{with .File}}<code>{{.}}</code>{{end}}</td>
+    <td>{{if .Error}}<span class="bad">{{.Error}}</span>{{else}}<span class="badge ok">done</span>{{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+<p class="filter-empty" data-filter-empty hidden>Nothing matches on this page.</p>
+{{if gt .Pages 1}}
+<nav class="pager" aria-label="Pages">
+  {{with .Newer}}<a class="btn" href="/journal?page={{.}}">← Newer</a>{{else}}<span></span>{{end}}
+  <span class="muted small">Page {{.Page}} of {{.Pages}}</span>
+  {{with .Older}}<a class="btn" href="/journal?page={{.}}">Older →</a>{{else}}<span></span>{{end}}
+</nav>
+{{end}}
+{{else}}
+<p class="muted">Nothing done from the panel yet.</p>
+{{end}}
+</div>
+{{end}}

@@ -1,0 +1,19 @@
+go 1.26.0
+
+toolchain go1.27.4
+
+use ./common/protos
+
+use ./common/trust
+
+use ./common/utils
+
+use ./owner
+
+use ./services/auth
+
+use ./services/gateway
+
+use ./services/hub
+
+use ./station-node

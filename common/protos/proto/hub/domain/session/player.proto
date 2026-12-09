@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package hub.domain.session;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/hub/domain/session";
+
+// Supported platforms for game streaming
+enum Platform {
+    PLATFORM_WEB = 0;
+    PLATFORM_WINDOWS = 1;
+    PLATFORM_MAC = 2;
+    PLATFORM_LINUX = 3;
+    PLATFORM_IOS = 4;
+    PLATFORM_ANDROID = 5;
+}
+
+// Supported input devices
+enum Input {
+    INPUT_GAMEPAD = 0;
+    INPUT_KEYBOARD = 1;
+    INPUT_TOUCH = 2;
+}
+
+// Represents the player's environment (hardware and platform details)
+message PlayerEnv {
+    Platform platform = 1;
+    int32 display_width = 2; 
+    int32 display_height = 3;
+    Input input_type = 4;
+    string input_vendor = 5;
+    string input_product = 6;
+}
+

@@ -1,0 +1,74 @@
+app:
+  name: gateway-service
+  version: 0.1.0
+
+environment: local #local, dev, prod
+
+# On a local run every request is taken to come from this public address, so the hub can place
+# the player (the peer is loopback). Only with environment local; empty: off.
+# dev_client_ip: 192.0.2.10
+
+logger:
+  level: debug #debug, info, warn, error
+  json: false
+  source: true
+
+http_server:
+  host: '127.0.0.1'
+  port: '8000'
+  idle_timeout: 120s
+  read_timeout: 60s
+  write_timeout: 150s # POST /play waits for the station to restore the player's data
+
+cors:
+  allowed_origins:
+    - 'https://localhost:3000'
+    - 'https://127.0.0.1:3000'
+    - 'https://localhost:8000'
+    - 'https://127.0.0.1:8000'
+  allowed_methods:
+    - GET
+    - POST
+    - PUT
+    - DELETE
+  allowed_headers:
+    - Content-Type
+    - Authorization
+    - Origin
+  exposed_headers:
+    - Content-Length
+  allow_credentials: true
+  max_age: 300
+  debug: true
+
+# What one client address, and this copy as a whole, may ask of the gateway; more gets 429, and a
+# flooding WebSocket is closed with 1008. The values below are the defaults.
+# limits:
+#   guesses_per_minute: 30        # logins, registrations, codes, password resets
+#   writes_per_minute: 120        # every request but GET, HEAD and OPTIONS
+#   signaling_per_address: 10     # open signaling WebSockets of an IPv4 address or an IPv6 /64
+#   signaling_total: 12000        # open signaling WebSockets of this copy, ~96 KiB each
+#   signaling_messages_per_second: 10
+#   signaling_message_burst: 50   # an answer and the ICE candidates at the start
+
+clients:
+  auth_client:
+    route: '/auth'
+    address: 'localhost:44044'
+    timeout: 4s # each proxied call; POST /play waits for the station to start the game
+    secure: true
+  hub_client:
+    route: ''
+    address: 'localhost:44047' # the hub's gateway_grpc, not the stations' port
+    timeout: 130s # each proxied call; POST /play waits for the station to restore the player's data and start the game
+    secure: true
+  # mTLS with the services: the CA their certificates are checked against (empty: tls.cert),
+  # and the gateway's client certificate, with the URI SAN spiffe://pixelcloud/gateway. Without
+  # it a service that asks for one refuses the gateway.
+  # ca: ./tls/ca.pem
+  # cert: ./tls/gateway-client.pem
+  # key: ./tls/gateway-client.key
+
+tls:
+  cert: ./tls/cert.pem
+  key: ./tls/key.pem

@@ -1,0 +1,69 @@
+plugins { id "com.android.application"; id "org.jetbrains.kotlin.android"; id "io.gitlab.arturbosch.detekt"; id "org.jlleitschuh.gradle.ktlint" }
+
+// The release signing key is kept outside the repository: ANDROID_SIGNING_PROPERTIES names its
+// properties file (storeFile, storePassword, keyAlias, keyPassword), as deploy/vps/owner/publish.sh sets it.
+def signing = new Properties()
+def signingPath = System.getenv("ANDROID_SIGNING_PROPERTIES")
+if (signingPath && new File(signingPath).exists()) new File(signingPath).withInputStream { signing.load(it) }
+// The site the app talks to: PIXEL_CLOUD_SITE, as for the station's build (deploy/vps/owner/build.sh).
+def site = System.getenv("PIXEL_CLOUD_SITE") ?: "https://example.com"
+// Each commit a higher version: an update installs only over a lower one.
+def commits = providers.exec { commandLine "git", "rev-list", "--count", "HEAD" }.standardOutput.asText.get().trim().toInteger()
+
+android {
+    namespace "org.pixelcloud.tv"
+    compileSdk 34
+    defaultConfig {
+        applicationId "org.pixelcloud.tv"
+        minSdk 26
+        targetSdk 34
+        versionCode commits
+        versionName "0.$commits"
+        buildConfigField "String", "SITE", "\"${site}\""
+        // The owner's public key the station check goes by, as publish.sh builds the site.
+        def ownerPub = new File(System.getProperty("user.home"), ".config/pixel-cloud-owner/owner.pub")
+        buildConfigField "String", "OWNER_KEY", "\"${ownerPub.exists() ? ownerPub.text.trim() : ""}\""
+    }
+    signingConfigs {
+        release {
+            if (signing.storeFile) {
+                storeFile file(signing.storeFile)
+                storePassword signing.storePassword
+                keyAlias signing.keyAlias
+                keyPassword signing.keyPassword
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // No debug key on a release: without the owner's key the release stays unsigned and cannot be installed.
+            signingConfig signing.storeFile ? signingConfigs.release : null
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions {
+        jvmTarget = "17"
+        allWarningsAsErrors = true
+    }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(files("$rootDir/detekt.yml"))
+}
+
+dependencies {
+    implementation "io.github.webrtc-sdk:android:150.7871.09"
+    implementation "com.squareup.okhttp3:okhttp:4.12.0"
+    implementation "org.bouncycastle:bcprov-jdk18on:1.78.1"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
+    // QR on the sign-in screen. core encodes; the picture is drawn here.
+    implementation "com.google.zxing:core:3.5.3"
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20240303"
+}

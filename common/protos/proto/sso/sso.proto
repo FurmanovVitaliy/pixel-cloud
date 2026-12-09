@@ -1,0 +1,653 @@
+syntax = "proto3";
+
+package auth;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/sso";
+
+import "google/protobuf/timestamp.proto";
+import "google/api/annotations.proto";
+import "validate/validate.proto";
+
+enum OAuthProvider {
+    GOOGLE = 0;
+    FACEBOOK = 1;
+    GITHUB = 2;
+    APPLE = 3;
+}
+
+enum SessionStatus {
+    SESSION_ACTIVE = 0;
+    SESSION_EXPIRED = 1;
+    SESSION_REVOKED = 2;
+}
+
+enum Role{
+    USER = 0;
+    ADMIN = 1;
+}
+
+message Session {
+    string session_id = 1 [(validate.rules).string = {uuid: true}];
+    string ip_address = 3 [(validate.rules).string = {ip: true}]; 
+    string user_agent = 4 [(validate.rules).string = {min_len: 1}];
+    string device = 5 [(validate.rules).string = {min_len: 1}];
+    string app_name = 6 [(validate.rules).string = {min_len: 1}];
+    SessionStatus status = 7;
+    google.protobuf.Timestamp created_at = 8;
+    google.protobuf.Timestamp last_activity = 9;
+    // City and country of ip_address from the GeoIP database of auth, English
+    // names. Each is empty when unknown: a private or loopback address, no database
+    // configured, or no such record for the address (a city is missing more often).
+    string city = 10;
+    string country = 11;
+}
+
+message User {
+    string email = 1;
+    string username = 2;
+    string avatar_url = 3;
+    Role role = 4;
+    // The linked Steam account (SteamID64); empty when none.
+    string steam_id = 5;
+    // The email is confirmed, or the account has no password of its own.
+    bool email_verified = 6;
+}
+
+
+// Authentication service
+service Auth {
+
+    rpc RegisterUser(RegisterRequest) returns (RegisterResponse) {
+        option (google.api.http) = {
+            post: "/auth/register"
+            body: "*"
+        };
+    }
+
+    rpc Login(LoginRequest) returns (LoginResponse) {
+        option (google.api.http) = {
+            post: "/auth/login"
+            body: "*"
+        };
+    }
+
+    rpc Logout(LogoutRequest) returns (LogoutResponse) {
+        option (google.api.http) = {
+            post: "/auth/logout"
+            body: "*"
+        };
+    }
+
+    rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse) {
+        option (google.api.http) = {
+            post: "/auth/refresh-token"
+            body: "*"
+        };
+    }
+
+    rpc OAuth(OAuthRequest) returns (OAuthResponse) {
+        option (google.api.http) = {
+            post: "/auth/oauth"
+            body: "*"
+        };
+    }
+
+    rpc GithubCallback(OAuthCallbackRequest) returns (OAuthCallbackResponse) {
+    option (google.api.http) = {
+        get: "/auth/github-callback"
+        };
+    }
+
+    rpc ActiveSessions(ActiveSessionsRequest) returns (ActiveSessionsResponse) {
+        option (google.api.http) = {
+            get: "/auth/sessions"
+        };
+    }
+
+    rpc RevokeSession(RevokeSessionRequest) returns (RevokeSessionResponse) {
+        option (google.api.http) = {
+            post: "/auth/revoke-session"
+            body: "*"
+        };
+    }
+
+    rpc RevokeAppSessions(RevokeAppSessionsRequest) returns (RevokeAppSessionsResponse) {
+        option (google.api.http) = {
+            post: "/auth/revoke-app-sessions"
+            body: "*"
+        };
+    }
+
+    rpc RevokeAllSessions(RevokeAllSessionsRequest) returns (RevokeAllSessionsResponse) {
+        option (google.api.http) = {
+            post: "/auth/revoke-all-sessions"
+            body: "*"
+        };
+    }
+
+    rpc BlockUser(BlockUserRequest) returns (BlockUserResponse) {
+        option (google.api.http) = {
+            post: "/auth/admin/block-user"
+            body: "*"
+        };
+    }
+
+    // CreateInvite makes a one-time code to create an account with. ADMIN only;
+    // the code is in the response once and never again.
+    rpc CreateInvite(CreateInviteRequest) returns (CreateInviteResponse) {
+        option (google.api.http) = {
+            post: "/auth/admin/invites"
+            body: "*"
+        };
+    }
+
+    // Invites lists the invites, newest first. ADMIN only.
+    rpc Invites(InvitesRequest) returns (InvitesResponse) {
+        option (google.api.http) = {
+            get: "/auth/admin/invites"
+        };
+    }
+
+    // RevokeInvite deletes an invite nobody has used yet. ADMIN only.
+    rpc RevokeInvite(RevokeInviteRequest) returns (RevokeInviteResponse) {
+        option (google.api.http) = {
+            post: "/auth/admin/invites/revoke"
+            body: "*"
+        };
+    }
+
+    // CurrentUser tells the browser who is logged in, from the cookies of the request. The
+    // tokens are HttpOnly, so the client has no other way to learn it after a reload.
+    rpc CurrentUser(CurrentUserRequest) returns (CurrentUserResponse) {
+        option (google.api.http) = {
+            get: "/auth/me"
+        };
+    }
+
+    // SteamLink starts linking the logged-in player's Steam account: the address of Steam's
+    // sign-in page (OpenID 2.0). The player is the owner of the cookies.
+    rpc SteamLink(SteamLinkRequest) returns (SteamLinkResponse) {
+        option (google.api.http) = {
+            post: "/auth/steam/link"
+            body: "*"
+        };
+    }
+
+    // SteamCallback ends a link with the answer Steam sent the browser back with. Internal:
+    // the gateway's handler of the return address calls it with the browser's cookies.
+    rpc SteamCallback(SteamCallbackRequest) returns (SteamCallbackResponse) {}
+
+    // SteamUnlink removes the logged-in player's Steam account.
+    rpc SteamUnlink(SteamUnlinkRequest) returns (SteamUnlinkResponse) {
+        option (google.api.http) = {
+            post: "/auth/steam/unlink"
+            body: "*"
+        };
+    }
+    // ChangePassword replaces the logged-in user's password; the browser sends the values it
+    // derives from the passwords, never the passwords.
+    rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse) {
+        option (google.api.http) = {
+            post: "/auth/change-password"
+            body: "*"
+        };
+    }
+
+    // VerifyEmail confirms the logged-in account's email with the emailed code.
+    rpc VerifyEmail(VerifyEmailRequest) returns (VerifyEmailResponse) {
+        option (google.api.http) = {
+            post: "/auth/verify-email"
+            body: "*"
+        };
+    }
+    // ResendVerification emails the logged-in account a new code.
+    rpc ResendVerification(ResendVerificationRequest) returns (ResendVerificationResponse) {
+        option (google.api.http) = {
+            post: "/auth/verify-email/resend"
+            body: "*"
+        };
+    }
+    // RequestPasswordReset emails a code that resets the password; it answers the same
+    // whether or not the account exists.
+    rpc RequestPasswordReset(RequestPasswordResetRequest) returns (RequestPasswordResetResponse) {
+        option (google.api.http) = {
+            post: "/auth/forgot-password"
+            body: "*"
+        };
+    }
+    // ResetPasswordByCode gives the account a new password on the emailed code and ends its
+    // sessions.
+    rpc ResetPasswordByCode(ResetPasswordByCodeRequest) returns (ResetPasswordByCodeResponse) {
+        option (google.api.http) = {
+            post: "/auth/reset-password/code"
+            body: "*"
+        };
+    }
+
+    // VerifyAccess tells another service who the caller of a browser request is. Internal
+    // only: no HTTP mapping, so the gateway does not expose it.
+    rpc VerifyAccess(VerifyAccessRequest) returns (VerifyAccessResponse);
+
+    // SessionAlive tells the hub whether a player's login session still holds: not revoked,
+    // not expired, and its user not blocked. The hub asks it while the player plays, so a
+    // block or a revocation ends the game. Internal only, like VerifyAccess.
+    rpc SessionAlive(SessionAliveRequest) returns (SessionAliveResponse);
+
+    // RecoveryAccount tells the hub which account a password reset with the recovery file is for:
+    // a local, unblocked account's id, or 0. Internal only, like VerifyAccess.
+    rpc RecoveryAccount(RecoveryAccountRequest) returns (RecoveryAccountResponse);
+
+    // ResetPasswordByRecovery gives the account a new password once the hub has checked the
+    // recovery file's signature, and ends its sessions. Internal only.
+    rpc ResetPasswordByRecovery(ResetPasswordByRecoveryRequest) returns (ResetPasswordByRecoveryResponse);
+
+    // CheckPassword tells the hub whether the login value is the account's password: a new
+    // recovery device is made only with it. Internal only.
+    rpc CheckPassword(CheckPasswordRequest) returns (CheckPasswordResponse);
+
+    // NotifyAccount emails the account a notice of a change the hub made: a new recovery file or
+    // a new device. Internal only; sent in the background.
+    rpc NotifyAccount(NotifyAccountRequest) returns (NotifyAccountResponse);
+
+    // StartTvLogin opens a sign-in the TV app shows as a QR code. No login: the TV has
+    // none yet. The short code goes on the screen and into the link; the device code stays on the
+    // TV and is what it polls with.
+    rpc StartTvLogin(StartTvLoginRequest) returns (StartTvLoginResponse) {
+        option (google.api.http) = {
+            post: "/auth/tv-login"
+            body: "*"
+        };
+    }
+
+    // GetTvLogin is what the phone reads from the link: the code to match and the TV's public key.
+    // Nothing here signs the TV in.
+    rpc GetTvLogin(GetTvLoginRequest) returns (GetTvLoginResponse) {
+        option (google.api.http) = {
+            get: "/auth/tv-login"
+        };
+    }
+
+    // ClaimTvLogin is the phone, already logged in, confirming the code. It opens the TV's session
+    // and does not hand the tokens over yet.
+    rpc ClaimTvLogin(ClaimTvLoginRequest) returns (ClaimTvLoginResponse) {
+        option (google.api.http) = {
+            post: "/auth/tv-login/claim"
+            body: "*"
+        };
+    }
+
+    // FinishTvLogin marks the sign-in ready once the phone has added the TV's key, or the player
+    // chose to sign in without saves (an empty device id).
+    rpc FinishTvLogin(FinishTvLoginRequest) returns (FinishTvLoginResponse) {
+        option (google.api.http) = {
+            post: "/auth/tv-login/finish"
+            body: "*"
+        };
+    }
+
+    // PollTvLogin is the TV asking whether the phone has confirmed. Pending carries no tokens;
+    // once ready, the tokens stay available until the code expires.
+    rpc PollTvLogin(PollTvLoginRequest) returns (PollTvLoginResponse) {
+        option (google.api.http) = {
+            post: "/auth/tv-login/poll"
+            body: "*"
+        };
+    }
+}
+
+// The credentials come from the cookies of the gateway request.
+message CurrentUserRequest {}
+
+message CurrentUserResponse {
+    User user = 1;
+}
+
+// The access token and the server session id from the browser's cookies.
+message VerifyAccessRequest {
+    string access_token = 1 [(validate.rules).string = {min_len: 1, max_len: 4096}];
+    string session_id = 2 [(validate.rules).string = {uuid: true}];
+}
+
+message VerifyAccessResponse {
+    int64 user_id = 1;
+    string username = 2;
+    Role role = 3;
+    // The player's linked Steam account (SteamID64); 0 when none.
+    uint64 steam_id = 4;
+}
+
+message SteamLinkRequest {}
+
+message SteamLinkResponse {
+    string auth_url = 1;
+}
+
+// The browser's cookies and the query Steam sent it back with.
+message SteamCallbackRequest {
+    string access_token = 1 [(validate.rules).string = {min_len: 1, max_len: 4096}];
+    string session_id = 2 [(validate.rules).string = {uuid: true}];
+    string state = 3 [(validate.rules).string = {min_len: 1, max_len: 128}];
+    map<string, string> answer = 4;
+}
+
+message SteamCallbackResponse {
+    string steam_id = 1;
+}
+
+message SteamUnlinkRequest {}
+
+message ChangePasswordRequest {
+    string old_password = 1 [(validate.rules).string = {min_len: 8, max_len: 100}];
+    string new_password = 2 [(validate.rules).string = {min_len: 8, max_len: 100, pattern: "^[A-Za-z\\d!@#$%^&*]{8,100}$"}];
+}
+
+message ChangePasswordResponse {}
+
+message VerifyEmailRequest {
+    string code = 1 [(validate.rules).string = {pattern: "^[0-9]{6}$"}];
+}
+
+message VerifyEmailResponse {}
+
+message ResendVerificationRequest {}
+
+message ResendVerificationResponse {}
+
+message RequestPasswordResetRequest {
+    string email = 1 [(validate.rules).string = {email: true}];
+}
+
+message RequestPasswordResetResponse {}
+
+message ResetPasswordByCodeRequest {
+    string email = 1 [(validate.rules).string = {email: true}];
+    string code = 2 [(validate.rules).string = {pattern: "^[0-9]{8}$"}];
+    string new_password = 3 [(validate.rules).string = {min_len: 8, max_len: 100, pattern: "^[A-Za-z\\d!@#$%^&*]{8,100}$"}];
+}
+
+message ResetPasswordByCodeResponse {}
+
+message SteamUnlinkResponse {}
+
+message SessionAliveRequest {
+    int64 user_id = 1 [(validate.rules).int64 = {gt: 0}];
+    string session_id = 2 [(validate.rules).string = {uuid: true}];
+}
+
+message SessionAliveResponse {
+    bool alive = 1;
+}
+
+message RecoveryAccountRequest {
+    string email = 1 [(validate.rules).string = {email: true}];
+}
+
+message RecoveryAccountResponse {
+    // user_id is 0 when no local, unblocked account has the email.
+    int64 user_id = 1;
+}
+
+message ResetPasswordByRecoveryRequest {
+    int64 user_id = 1 [(validate.rules).int64 = {gt: 0}];
+    string new_password = 2 [(validate.rules).string = {min_len: 8, max_len: 100, pattern: "^[A-Za-z\\d!@#$%^&*]{8,100}$"}];
+}
+
+message ResetPasswordByRecoveryResponse {}
+
+message CheckPasswordRequest {
+    int64 user_id = 1 [(validate.rules).int64 = {gt: 0}];
+    string password = 2 [(validate.rules).string = {min_len: 1, max_len: 100}];
+}
+
+message CheckPasswordResponse {
+    bool ok = 1;
+}
+
+message NotifyAccountRequest {
+    int64 user_id = 1 [(validate.rules).int64 = {gt: 0}];
+    // event is "recovery_made" or "device_added".
+    string event = 2 [(validate.rules).string = {in: ["recovery_made", "device_added"]}];
+    // device_name names the new device of "device_added".
+    // Printable: it goes into an email.
+    string device_name = 3 [(validate.rules).string = {max_len: 64, pattern: "^[^\\x00-\\x1F\\x7F]*$"}];
+}
+
+message NotifyAccountResponse {}
+
+// Requests and responses for registration
+message RegisterRequest {
+    string email = 1 [(validate.rules).string = {email: true}];
+    string password = 2 [(validate.rules).string = {
+    min_len: 8,
+    max_len: 100,
+    pattern: "^[A-Za-z\\d!@#$%^&*]{8,100}$"}];
+    string username = 3 [(validate.rules).string = {min_len: 3, max_len: 50, pattern: "^[a-zA-Z0-9_]+$"}];
+    // Required unless registration is open.
+    string invite_code = 4 [(validate.rules).string = {max_len: 64}];
+}
+
+message RegisterResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// Requests and responses for login
+message LoginRequest {
+    string email = 1 [(validate.rules).string = {email: true}];
+    string password = 2 [(validate.rules).string = {min_len: 8, max_len: 100}];
+    int32 app_id = 3 [(validate.rules).int32 = {gt: 0}];
+}
+
+message LoginResponse {
+    User user = 1;
+    string session_id = 2;
+    string access_token = 3;
+    string refresh_token = 4;
+    google.protobuf.Timestamp access_token_expires_at = 5;
+    google.protobuf.Timestamp refresh_token_expires_at = 6;
+    string message = 7;
+}
+
+
+message LogoutRequest {
+    string session_id = 1 [(validate.rules).string = {uuid: true}];
+}
+
+message LogoutResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message RefreshTokenRequest {
+    string refresh_token = 1 [(validate.rules).string = {min_len: 1, max_len: 4096}];
+}
+
+message RefreshTokenResponse {
+    string access_token = 1;
+    google.protobuf.Timestamp access_token_expires_at = 2;
+    // The refresh token that replaces the one sent: each is good for one exchange. Empty when the
+    // one sent was replaced a moment ago (another tab's exchange); keep the one you have then.
+    string refresh_token = 3;
+    // When the new refresh token expires: the session's end, not moved by the exchange.
+    google.protobuf.Timestamp refresh_token_expires_at = 4;
+}
+
+message OAuthRequest {
+    OAuthProvider provider = 1;
+    int32 app_id = 2 [(validate.rules).int32 = {gt: 0}];
+}
+
+message OAuthResponse {
+    string auth_url = 1;
+    string provider = 2;
+}
+
+message OAuthCallbackRequest {
+    string code = 1 [(validate.rules).string = {min_len: 1, max_len: 512}];
+    string state = 2 [(validate.rules).string = {min_len: 1, max_len: 128}];
+}
+
+message OAuthCallbackResponse {
+    User user = 1;
+    string session_id = 2;
+    string access_token = 3;
+    string refresh_token = 4;
+    google.protobuf.Timestamp access_token_expires_at = 5;
+    google.protobuf.Timestamp refresh_token_expires_at = 6;
+    string client_address = 7;
+    string message = 8;
+}
+
+// Requests and responses for active sessions
+message ActiveSessionsRequest {
+    string access_token = 1 [(validate.rules).string = {min_len: 1, max_len: 4096}];
+    int32 app_id = 2 [(validate.rules).int32 = {gt: 0}];
+}
+
+message ActiveSessionsResponse {
+    repeated Session sessions = 1;
+}
+
+// Requests and responses for session management
+message RevokeSessionRequest {
+    string session_id = 1 [(validate.rules).string = {uuid: true}];
+    string access_token = 2 [(validate.rules).string = {min_len: 1, max_len: 4096}];
+    int32 app_id = 3 [(validate.rules).int32 = {gt: 0}];
+}
+
+message RevokeSessionResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message RevokeAppSessionsRequest {
+    string access_token = 1 [(validate.rules).string = {min_len: 1, max_len: 4096}];
+    int32 app_id = 2 [(validate.rules).int32 = {gt: 0}];
+    int32 target_app_id = 3 [(validate.rules).int32 = {gt: 0}];
+
+}
+
+message RevokeAppSessionsResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message RevokeAllSessionsRequest {
+    string access_token = 1 [(validate.rules).string = {min_len: 1, max_len: 4096}];
+    int32 app_id = 2 [(validate.rules).int32 = {gt: 0}];
+}
+
+message RevokeAllSessionsResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message BlockUserRequest {
+    string email = 1 [(validate.rules).string = {email: true}];
+    string access_token = 3 [(validate.rules).string = {min_len: 1, max_len: 4096}];
+    int32 app_id = 4 [(validate.rules).int32 = {gt: 0}];
+}
+
+message BlockUserResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message CreateInviteRequest {
+    string access_token = 1 [(validate.rules).string = {min_len: 1, max_len: 4096}];
+    int32 app_id = 2 [(validate.rules).int32 = {gt: 0}];
+}
+
+message CreateInviteResponse {
+    string code = 1;
+    google.protobuf.Timestamp expires_at = 2;
+    // Identifies the invite to RevokeInvite; the code itself is never stored.
+    int64 id = 3;
+}
+
+message RevokeInviteRequest {
+    string access_token = 1 [(validate.rules).string = {min_len: 1, max_len: 4096}];
+    int32 app_id = 2 [(validate.rules).int32 = {gt: 0}];
+    int64 id = 3 [(validate.rules).int64 = {gt: 0}];
+}
+
+message RevokeInviteResponse {
+    bool success = 1;
+}
+
+message InvitesRequest {
+    string access_token = 1 [(validate.rules).string = {min_len: 1, max_len: 4096}];
+    int32 app_id = 2 [(validate.rules).int32 = {gt: 0}];
+}
+
+message Invite {
+    int64 id = 1;
+    Role role = 2;
+    google.protobuf.Timestamp created_at = 3;
+    google.protobuf.Timestamp expires_at = 4;
+    // Set once an account was created with the invite.
+    google.protobuf.Timestamp used_at = 5;
+    string used_by = 6;
+}
+
+message InvitesResponse {
+    repeated Invite invites = 1;
+}
+
+// The TV app's own key (raw uncompressed P-256, standard base64) and which app it signs in to.
+message StartTvLoginRequest {
+    int32 app_id = 1 [(validate.rules).int32 = {gt: 0}];
+    string public_key = 2 [(validate.rules).string = {min_len: 1, max_len: 200}];
+}
+
+message StartTvLoginResponse {
+    string user_code = 1;
+    string device_code = 2;
+    google.protobuf.Timestamp expires_at = 3;
+}
+
+// code is the short code, with or without the dash the screen shows.
+message GetTvLoginRequest {
+    string code = 1 [(validate.rules).string = {min_len: 4, max_len: 16}];
+}
+
+message GetTvLoginResponse {
+    string user_code = 1;
+    string public_key = 2;
+    // pending, claimed or approved.
+    string status = 3;
+}
+
+message ClaimTvLoginRequest {
+    string code = 1 [(validate.rules).string = {min_len: 4, max_len: 16}];
+}
+
+message ClaimTvLoginResponse {
+    string session_id = 1;
+    string public_key = 2;
+}
+
+message FinishTvLoginRequest {
+    string code = 1 [(validate.rules).string = {min_len: 4, max_len: 16}];
+    // Empty means the player signed in without opening saves.
+    string device_id = 2 [(validate.rules).string = {max_len: 64}];
+}
+
+message FinishTvLoginResponse {}
+
+message PollTvLoginRequest {
+    string device_code = 1 [(validate.rules).string = {min_len: 16, max_len: 128}];
+}
+
+message PollTvLoginResponse {
+    // pending until FinishTvLogin, then approved.
+    string status = 1;
+    string session_id = 2;
+    string access_token = 3;
+    string refresh_token = 4;
+    google.protobuf.Timestamp access_token_expires_at = 5;
+    google.protobuf.Timestamp refresh_token_expires_at = 6;
+    string device_id = 7;
+    string email = 8;
+}
+

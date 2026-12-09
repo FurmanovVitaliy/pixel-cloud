@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package hub.commands.resource;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/hub/commands/resource";
+
+import "hub/domain/station/system.proto";
+
+// Request to recalculate station resources
+message RecalculateResources {}
+
+// Response containing updated system load information
+message RecalculateResourcesResponse {
+    hub.domain.station.SystemLoad system_load = 1;
+}
+

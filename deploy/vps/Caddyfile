@@ -1,0 +1,68 @@
+# The edge of PixelCloud: the site on 443 and the session image for the stations in
+# the tunnel. Port 80 stays closed: the certificate comes by TLS-ALPN on 443.
+{
+	auto_https disable_redirects
+	cert_issuer acme {
+		disable_http_challenge
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		# The page runs only its own scripts and talks only to its own origin; pictures of the
+		# games come from IGDB and Steam, trailers from YouTube; no other site may frame it.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		X-Frame-Options DENY
+		-Server
+	}
+
+	# The gateway's routes; it takes the client's address from X-Forwarded-For,
+	# which Caddy sets, only from loopback (behind_proxy).
+	@api path /auth /auth/* /games /games/* /play /play/* /stations/*
+	handle @api {
+		reverse_proxy https://127.0.0.1:8000 {
+			transport http {
+				tls_trust_pool file /tls/ca.pem
+			}
+		}
+	}
+
+	# The station's binary and its owner's signature, put here by publish.sh station.
+	# A logged-in player gets the install code from the account page; the binary itself is no
+	# secret.
+	handle /download/* {
+		root * /srv/station
+		uri strip_prefix /download
+		header Cache-Control no-cache
+		file_server
+	}
+
+	handle {
+		# The page is asked for anew each time: after a publish a browser would otherwise go on
+		# with the old one. The files it names carry a hash and never change.
+		@page not path /assets/*
+		header @page Cache-Control no-cache
+		root * /srv/frontend
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# The registry for the stations, read only: the certificate is the hub's, from the owner's CA,
+# which the stations trust.
+https://{$VPS_TUNNEL_ADDR}:{$REGISTRY_PORT} {
+	bind {$VPS_TUNNEL_ADDR}
+	tls /tls/hub.pem /tls/hub.key
+	@read {
+		method GET HEAD
+		path /v2 /v2/*
+	}
+	handle @read {
+		reverse_proxy 127.0.0.1:{$REGISTRY_PORT}
+	}
+	respond 405
+}

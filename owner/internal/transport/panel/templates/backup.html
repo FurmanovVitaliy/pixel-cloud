@@ -1,0 +1,45 @@
+{{define "content"}}
+<h1>Backup</h1>
+{{with .Failed}}
+{{template "error" .}}
+<p>Set the restic repository and its password in the <a href="/settings">settings</a>; a new
+  repository is made here.</p>
+<form hx-post="/backup/init" hx-target="#result"><button>Make the restic repository</button></form>
+{{else}}
+{{if .Stale}}<div class="note error" role="alert">No backup in the last day.</div>{{end}}
+{{end}}
+<div class="pulse" aria-label="Backup">
+  {{if not .Failed}}<div><b>{{len .Snapshots}}</b><span>snapshots</span></div>
+  {{if .Snapshots}}{{with index .Snapshots 0}}<div><b>{{age .Time}}</b><span>since the newest</span></div>{{end}}{{end}}
+  <div{{if .Stale}} class="alert"{{end}}><b>{{if .Stale}}no{{else}}yes{{end}}</b><span>backed up today</span></div>{{end}}
+  <div{{if not .Timer}} class="attn"{{end}}><b>{{if .Timer}}on{{else}}off{{end}}</b><span>daily timer</span></div>
+</div>
+<div class="split">
+<div>
+<section class="card">
+  <h2>Snapshots</h2>
+  {{if not .Failed}}
+  {{if .Snapshots}}
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Snapshot</th><th>Taken</th></tr></thead>
+    <tbody>{{range .Snapshots}}<tr><td><code>{{.ID}}</code></td><td>{{.Time.Local.Format "2006-01-02 15:04"}}</td></tr>{{end}}</tbody>
+  </table>
+  </div>
+  {{else}}
+  <p class="muted">No snapshot yet.</p>
+  {{end}}
+  {{end}}
+  <form hx-post="/backup/run" hx-target="#result"><button>Back up now</button></form>
+</section>
+<section class="card">
+  <h2>Daily backup</h2>
+  <p>{{if .Timer}}The timer runs: once a day, and after a day the PC was off.{{else}}The timer is not
+    running.{{end}} It logs in with a key of its own that the VPS lets run only the backup.</p>
+  <form hx-post="/backup/key" hx-target="#result"><button class="plain">Put the backup key on the VPS</button></form>
+  <form hx-post="/backup/timer" hx-target="#result"><button class="plain">Run the backup daily</button></form>
+</section>
+</div>
+<div id="result" class="result"></div>
+</div>
+{{end}}

@@ -1,0 +1,6 @@
+#!/bin/sh
+# SteamOS's switch of the session, which Steam's "Switch to Desktop" runs from its PATH: a session
+# has no desktop, and without the command Steam waited on its "Switching to Desktop" for good. It ends the session as Steam's Exit does: steam-launch.sh sees the mark and shuts
+# Steam down.
+echo "[steamos-session-select] $*" >&2
+touch /tmp/pixelcloud-leave

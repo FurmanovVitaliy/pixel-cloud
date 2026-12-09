@@ -1,0 +1,20 @@
+import { Link } from 'react-router'
+
+// Wordmark: a pixel block standing in for the dot of the cloud.
+// compact keeps only the mark below sm, where the navigation bar needs the room.
+export function Logo({ className = '', compact = false }: { className?: string; compact?: boolean }) {
+  return (
+    <Link to="/" aria-label="PixelCloud home" className={`flex items-center gap-2 ${className}`}>
+      <svg aria-hidden viewBox="0 0 20 20" className="size-5">
+        <rect x="0" y="8" width="8" height="8" fill="currentColor" />
+        <rect x="8" y="4" width="8" height="8" fill="#f5a524" />
+        <rect x="12" y="12" width="4" height="4" fill="currentColor" />
+      </svg>
+      <span
+        className={`text-[15px] font-bold uppercase tracking-[0.06em] sm:text-[17px] ${compact ? 'max-sm:sr-only' : ''}`}
+      >
+        PixelCloud
+      </span>
+    </Link>
+  )
+}

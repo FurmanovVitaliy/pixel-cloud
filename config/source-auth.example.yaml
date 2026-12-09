@@ -1,0 +1,105 @@
+app:
+  name: sso-service
+  version: 0.1.0
+  secret: 'CHANGE_ME' # signs the access tokens of the seeded app; kept only here, never in the database
+
+environment: local #local, dev, prod
+
+logger:
+  level: debug #debug, info, warn, error
+  json: false
+  source: true
+
+a_token_ttl: 15m
+r_token_ttl: 44640m
+
+grpc:
+  host: '127.0.0.1' # address to listen on; '' = all interfaces (needed inside a container). Never publish this port
+  port: 44044
+  tls_enabled: true
+  timeout: 20s
+
+# The owner's panel: AuthAdmin for clients with a certificate from the owner's CA.
+# Off without a port; client_ca is the owner's ca.pem. Required in prod.
+# admin_grpc:
+#   host: 127.0.0.1
+#   port: 44049
+#   client_ca: ./owner/ca.pem
+
+postgres:
+  host: 'localhost'
+  port: 5436
+  username: 'postgres'
+  password: 'CHANGE_ME'
+  database: 'sso'
+  max_conns: 10
+  min_conns: 0
+  max_attempts: 5
+  retry_delay: 5s
+  conn_timeout: 5s
+  query_timeout: 5s
+  sslmode: disable # libpq sslmode: disable, require, verify-full, ...
+
+redis:
+  host: 'localhost'
+  port: 6379
+  password: 'CHANGE_ME'
+  db: 0
+  max_attempts: 5
+  retry_delay: 5s
+  dial_timeout: 5s
+  read_timeout: 5s
+  pool_size: 10
+
+tls:
+  cert: ./tls/cert.pem
+  key: ./tls/key.pem
+  # The CA of the services' certificates. Set, the main listener takes only the gateway and the
+  # hub (URI SAN spiffe://pixelcloud/gateway, .../hub), each to its own methods. Required in prod.
+  ca: ./tls/services-ca.pem
+
+# City and country of each session on the account page. The GeoLite2-City file is
+# not in git; it is the same one the hub keeps for station selection. Empty path or
+# a missing file: auth runs, sessions just name no place.
+geoip:
+  path: ./services/hub/opt/GeoLite2-City.mmdb
+
+# Who may create an account. Both off: only with an invite, made on the account
+# page by an ADMIN or on the server with `go run ./services/auth/cmd/invite -config …`.
+registration:
+  open: false # true: anyone can register without an invite
+  oauth_creates_users: false # true: the first GitHub login of an unknown email creates its account
+
+# An email is refused after `failures` failed logins, until `window` passes without one; counted in
+# Redis for every email, an account's or not. 0 failures: no limit (production refuses to start).
+login_limit:
+  failures: 10
+  window: 15m
+
+#!SECRETS
+providers:
+  github:
+    id: 'CHANGE_ME'
+    secret: 'CHANGE_ME'
+    callback: 'https://127.0.0.1:8000/auth/github-callback'
+  # Players link their Steam account to play their own Steam games; off without
+  # return_to. Steam sends the browser back to the gateway's /auth/steam-callback, within realm.
+  steam:
+    return_to: 'https://127.0.0.1:8000/auth/steam-callback'
+    realm: 'https://127.0.0.1:8000'
+    timeout: 10s
+    # Steam Web API key: the linked account's avatar; no avatar without it.
+    web_api_key: ''
+
+# Emails are stored as an HMAC and sealed with these keys, never in the clear.
+# Make each with: openssl rand -base64 32. Keep them with the backups: without hmac_key no one
+# logs in by email, without enc_key emails cannot be shown.
+email:
+  hmac_key: 'CHANGE_ME'
+  enc_key: 'CHANGE_ME'
+
+# Emails that confirm an email and reset a password. Without resend_api_key they go to
+# the log, code and link included; production refuses to start without it.
+mail:
+  resend_api_key: ''
+  from: 'PixelCloud <no-reply@mail.example.com>' # the sender the emails show

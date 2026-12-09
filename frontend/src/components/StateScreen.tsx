@@ -1,0 +1,33 @@
+import { Check, CircleAlert, Search } from 'lucide-react'
+import type { ReactNode } from 'react'
+
+const icons = {
+  success: <Check className="size-12 text-ok" strokeWidth={3} aria-hidden />,
+  empty: <Search className="size-20 text-faint" strokeWidth={2.4} aria-hidden />,
+  error: <CircleAlert className="size-20 text-danger" strokeWidth={2.2} aria-hidden />,
+}
+
+// StateScreen: one outcome alone in the middle of the space it is given — an icon, a title,
+// a line of explanation and, when there is a way on, a single action.
+export function StateScreen({
+  kind,
+  title,
+  text,
+  action,
+}: {
+  kind: keyof typeof icons
+  title: string
+  text: string
+  action?: ReactNode
+}) {
+  return (
+    <div role={kind === 'error' ? 'alert' : 'status'} className="grid h-full place-items-center px-5 py-10 text-center">
+      <div className="flex max-w-[380px] flex-col items-center">
+        {icons[kind]}
+        <h2 className="mt-7 text-[22px] font-bold tracking-[-0.01em]">{title}</h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-muted text-balance">{text}</p>
+        {action && <div className="mt-8">{action}</div>}
+      </div>
+    </div>
+  )
+}

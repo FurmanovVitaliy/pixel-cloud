@@ -1,0 +1,53 @@
+{{define "content"}}
+<div class="head">
+  <h1>Services</h1>
+  <p class="lede">The containers on the VPS and the machine they run on, read over SSH every 10 seconds.</p>
+</div>
+<div id="result"></div>
+<div id="services" data-live hx-disinherit="*" hx-get="/services" hx-select="#services" hx-trigger="every 10s, panel:changed from:body" hx-swap="outerHTML"{{if or .NoVPS .Failed}} data-failed{{end}}>
+{{if .NoVPS}}<p class="muted">No VPS in the <a href="/settings">settings</a> yet.</p>
+{{else}}{{with .Failed}}{{template "error" .}}{{end}}
+{{with .Overview}}{{$h := .Host}}{{$r := $.Rates}}
+{{$memPct := share (bytesUsed $h.MemTotal $h.MemAvail) $h.MemTotal}}
+<div class="pulse host" aria-label="The VPS">
+  <div title="load {{printf "%.2f" (index $h.Load 0)}} · {{printf "%.2f" (index $h.Load 1)}} · {{printf "%.2f" (index $h.Load 2)}} on {{$h.CPUs}} cores"><b>{{if $r}}{{printf "%.0f" $r.CPU}}%{{else}}{{printf "%.2f" (index $h.Load 0)}}{{end}}</b><span>{{if $r}}CPU{{else}}load{{end}}</span></div>
+  <div{{if ge $memPct 90.0}} class="alert"{{end}}><b>{{bytes (bytesUsed $h.MemTotal $h.MemAvail)}}</b><span>memory of {{bytes $h.MemTotal}}</span></div>
+  {{range $h.Disks}}{{$pct := share .Used .Size}}
+  <div{{if ge $pct 90.0}} class="alert"{{end}} title="{{bytes .Used}} of {{bytes .Size}}"><b>{{printf "%.0f" $pct}}%</b><span>disk {{.Target}}</span></div>
+  {{end}}
+  {{range $h.Net}}{{$rates := false}}{{if $r}}{{$rates = index $r.Net .Name}}{{end}}
+  <div title="since boot: ↓ {{bytes .RX}} ↑ {{bytes .TX}}"><b>{{with $rates}}↓{{rate (index . 0)}} ↑{{rate (index . 1)}}{{else}}…{{end}}</b><span>{{.Name}}</span></div>
+  {{end}}
+  <div><b>{{span $h.Uptime}}</b><span>up</span></div>
+</div>
+
+<div class="scroll">
+<table class="svc">
+  <thead><tr><th>Service</th><th>State</th><th>Version</th><th>Up</th><th class="num">Errors, 1 h</th><th class="num">CPU</th><th class="num">Memory</th><th></th></tr></thead>
+  <tbody>
+  {{range .Containers}}
+  <tr data-state="{{.State}}">
+    <td class="name">{{.Service}}</td>
+    <td>{{if .Running}}{{if eq .Health "unhealthy"}}<span class="badge bad">unhealthy</span>{{else}}<span class="badge ok">{{if .Health}}{{.Health}}{{else}}running{{end}}</span>{{end}}{{else if eq .State "restarting"}}<span class="badge warn">restarting</span>{{else}}<span class="badge bad">{{.State}}</span>{{end}}</td>
+    <td data-label="version"><code title="{{.Image}}">{{if .Version}}{{.Version}}{{else}}—{{end}}</code></td>
+    <td class="nowrap" data-label="up">{{if and .Running (not .Started.IsZero)}}<span title="since {{.Started.Local.Format "2006-01-02 15:04"}}">{{span (since .Started)}}</span>{{else}}<span class="muted">—</span>{{end}}{{if .Restarts}} <span class="warn small" title="restarts by docker's restart policy">· {{.Restarts}} restarts</span>{{end}}</td>
+    <td class="num" data-label="errors 1 h">{{if lt .Errors 0}}<span class="muted">—</span>{{else if .Errors}}<a class="bad" href="/logs?service={{.Service}}&amp;errors=1">{{.Errors}}</a>{{else}}<span class="muted">0</span>{{end}}</td>
+    <td class="num" data-label="CPU">{{if .Running}}{{printf "%.1f" .CPU}}%{{else}}<span class="muted">—</span>{{end}}</td>
+    <td class="num" data-label="memory">{{if .Running}}{{bytes .Mem}}{{else}}<span class="muted">—</span>{{end}}</td>
+    <td class="actions">
+      <a class="btn" href="/logs?service={{.Service}}">Logs</a>
+      {{if index $.Configs .Service}}<a class="btn" href="/services/{{.Service}}/config">Config</a>{{else}}<span class="btn slot" aria-hidden="true">Config</span>{{end}}
+      <form hx-post="/services/restart" hx-target="#result" hx-confirm="Restart {{.Service}}? It is down for a few seconds{{if or (eq .Service "caddy") (eq .Service "gateway")}}: the site does not answer meanwhile{{end}}.">
+        <input type="hidden" name="service" value="{{.Service}}">
+        <button class="danger">Restart</button>
+      </form>
+    </td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{end}}
+{{end}}
+</div>
+{{end}}

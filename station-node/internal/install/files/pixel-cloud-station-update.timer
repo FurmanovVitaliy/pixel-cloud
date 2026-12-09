@@ -1,0 +1,10 @@
+[Unit]
+Description=PixelCloud station: look for a new version every hour
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1h
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,243 @@
+{{define "stations-rows"}}
+{{$p := .Pulse}}
+<div class="pulse" aria-label="Right now">
+  <div><b>{{$p.Register}}</b><span>in the register</span></div>
+  <div><b>{{$p.Connected}}</b><span>connected</span></div>
+  <div><b>{{$p.Down}}</b><span>not connected</span></div>
+  <div{{if $p.Waiting}} class="attn"{{end}}><b>{{$p.Waiting}}</b><span>waiting</span></div>
+  <div><b>{{$p.Revoked}}</b><span>revoked</span></div>
+  <div{{if $p.Strangers}} class="alert"{{end}}><b>{{$p.Strangers}}</b><span>not in the register</span></div>
+  <div><b>{{$p.FreeSlots}}</b><span>free slots</span></div>
+  <div><b>{{$p.Games}}</b><span>games online</span></div>
+{{$mix := add (add (add (add $p.Connected $p.Down) $p.Revoked) $p.Waiting) $p.Strangers}}
+{{if $mix}}
+<svg class="mix" viewBox="0 0 {{$mix}} 4" preserveAspectRatio="none" aria-hidden="true">
+  {{$x := 0}}
+  {{if $p.Connected}}<rect class="ok" x="{{$x}}" width="{{$p.Connected}}" height="4"></rect>{{$x = add $x $p.Connected}}{{end}}
+  {{if $p.Down}}<rect class="warn" x="{{$x}}" width="{{$p.Down}}" height="4"></rect>{{$x = add $x $p.Down}}{{end}}
+  {{if $p.Waiting}}<rect class="accent" x="{{$x}}" width="{{$p.Waiting}}" height="4"></rect>{{$x = add $x $p.Waiting}}{{end}}
+  {{if $p.Revoked}}<rect x="{{$x}}" width="{{$p.Revoked}}" height="4"></rect>{{$x = add $x $p.Revoked}}{{end}}
+  {{if $p.Strangers}}<rect class="bad" x="{{$x}}" width="{{$p.Strangers}}" height="4"></rect>{{end}}
+</svg>
+{{end}}
+</div>
+<p class="meta"><span>Tunnel</span> <code>{{.Reg.Network}}</code> <span>Session image</span> <code title="{{.Reg.Image}}">{{.Reg.Image}}</code></p>
+{{if $p.Connected}}
+<section class="board" aria-label="Load of connected stations">
+  <div class="board-head"><h2>Load</h2><span>CPU</span><span>GPU</span></div>
+  {{range .Rows}}{{if eq .State "connected"}}
+  <div class="meter-row">
+    <span class="meter-name">{{.Name}}</span>
+    <progress max="100" class="{{heat .Live.CPU}}" value="{{printf "%.0f" .Live.CPU}}"></progress>
+    <span class="meter-num">{{printf "%.0f" .Live.CPU}}%</span>
+    <progress max="100" class="{{heat .Live.GPU}}" value="{{printf "%.0f" .Live.GPU}}"></progress>
+    <span class="meter-num">{{printf "%.0f" .Live.GPU}}%</span>
+  </div>
+  {{end}}{{end}}
+</section>
+{{end}}
+{{if .NoVPS}}<p class="muted">No VPS in the <a href="/settings">settings</a>: the hub's view of the stations is not shown.</p>{{end}}
+{{with .HubError}}<div class="note error" role="alert">The hub did not answer: {{.}}</div>{{end}}
+{{if .Waiting}}
+<section data-section>
+<h2>Waiting for you</h2>
+<p>These stations spent an install code from an account page. None of them reaches the hub
+  until you accept it. A station holds player data during a session (and Steam sign-in if trusted): only accept and trust stations on hardware you own or trust — rented or third-party PCs are unsupported.</p>
+<div class="scroll"><table>
+  <thead><tr><th>Name</th><th>Downloaded by</th><th>From</th><th>Asked</th><th></th></tr></thead>
+  <tbody>{{range .Waiting}}
+  <tr data-state="waiting" data-q="{{.Name}} {{.Username}} {{.IP}}">
+    <td class="name">{{.Name}}</td>
+    <td>{{.Username}} <span class="muted small">id {{.UserID}}</span></td>
+    <td><code>{{.IP}}</code></td>
+    <td class="nowrap">{{.EnrolledAt.Local.Format "2006-01-02 15:04"}}</td>
+    <td class="actions">
+      <form hx-post="/stations/accept" hx-target="#result">
+        <input type="hidden" name="id" value="{{.ID}}">
+        <label class="small" title="A trusted station keeps the players' Steam sign-in; on any other one a player signs in by QR each session and Steam signs out at its end."><input type="checkbox" name="trusted"> trusted</label>
+        <button class="go">Accept</button>
+      </form>
+      <form hx-post="/stations/ban" hx-target="#result" hx-confirm="Ban {{.Name}}? It is never let in again.">
+        <input type="hidden" name="id" value="{{.ID}}">
+        <button class="danger">Ban</button>
+      </form>
+    </td>
+  </tr>{{end}}</tbody>
+</table></div>
+</section>
+{{end}}
+{{if .Rows}}
+<section data-section>
+{{if .Waiting}}<h2>In the register</h2>{{end}}
+<div class="scroll">
+<table>
+  <thead><tr><th>Name</th><th>Downloaded by</th><th>Tunnel address</th><th>Issued</th><th>Register</th><th>In the hub</th><th>Hub name</th><th>CPU</th><th>GPU</th><th class="num">Free slots</th><th class="num">Games</th><th></th></tr></thead>
+  <tbody>
+  {{range .Rows}}
+  <tr data-state="{{.State}}"{{if and (not .Revoked) .Trusted}} data-trusted="1"{{end}} data-q="{{.Name}} {{.Address}} {{with .Enrolled}}{{.Username}} {{.IP}} {{end}}{{with .Live}}{{.Name}}{{end}}"{{if .Revoked}} class="revoked"{{end}}>
+    <td class="name">{{.Name}}</td>
+    <td>{{with .Enrolled}}{{.Username}}{{else}}<span class="muted small">ticket</span>{{end}}</td>
+    <td><code>{{.Address}}</code></td>
+    <td class="nowrap" title="{{.Issued}}">{{if ge (len .Issued) 10}}{{slice .Issued 0 10}}{{else}}{{.Issued}}{{end}}</td>
+    <td>{{if .Revoked}}<span class="badge">{{if .Enrolled}}banned{{else}}revoked{{end}}</span>{{else}}<span class="badge accent">accepted</span>{{if .Enrolled}}{{if .TrustError}}
+      <span class="bad small" title="{{.TrustError}}">certificate not taken</span>{{else if .Trusted}}
+      <span class="badge ok" title="The players' Steam sign-in is kept on it">trusted</span>{{end}}{{end}}{{end}}</td>
+    <td>{{with .Live}}{{if .Connected}}
+      <span class="badge ok">connected</span>
+      <span class="muted small">since {{.ConnectedSince.Local.Format "2006-01-02 15:04"}}</span>
+    {{else}}<span class="badge warn">disconnected</span>
+      <span class="muted small">the hub forgets it within 5 minutes unless it comes back</span>{{end}}
+    {{else}}<span class="badge">not connected</span>{{end}}
+    {{range .Others}}<span class="muted small">also in the hub: <code>{{.Name}}</code>{{if not .Connected}}, disconnected{{end}}</span>{{end}}
+    {{if and .Revoked .Live}}{{if .Live.Connected}}<span class="bad small">revoked but still connected: remove its peer on the VPS</span>{{end}}{{end}}
+    {{with .Live}}{{range .Problems}}<span class="warn small">{{.}}</span>{{end}}{{end}}
+    </td>
+    {{with .Live}}
+    <td><code{{with .VersionsLine}} title="{{.}}"{{end}}>{{.Name}}</code></td>
+    {{if .Connected}}
+    <td><span class="load"><progress max="100" value="{{printf "%.0f" .CPU}}"></progress>{{printf "%.0f" .CPU}}%</span></td>
+    <td><span class="load"><progress max="100" value="{{printf "%.0f" .GPU}}"></progress>{{printf "%.0f" .GPU}}%</span></td>
+    <td class="num">{{.PlayerSlots}}</td>
+    <td class="num">{{.Games}}</td>
+    {{else}}<td colspan="4"></td>{{end}}
+    {{else}}<td colspan="5"></td>{{end}}
+    <td class="actions">{{if not .Revoked}}{{$trusted := .Trusted}}{{with .Enrolled}}
+      <form hx-post="/stations/trust" hx-target="#result"{{if $trusted}} hx-confirm="Stop trusting {{.Name}}? Its players sign in to Steam by QR each session from then on."{{end}}>
+        <input type="hidden" name="id" value="{{.ID}}">
+        <input type="hidden" name="trusted" value="{{if $trusted}}0{{else}}1{{end}}">
+        <button>{{if $trusted}}Stop trusting{{else}}Trust{{end}}</button>
+      </form>
+      <form hx-post="/stations/ban" hx-target="#result" hx-confirm="Ban {{.Name}}? It leaves the hub at once and is never let in again.">
+        <input type="hidden" name="id" value="{{.ID}}">
+        <button class="danger">Ban</button>
+      </form>
+    {{else}}
+      <form hx-post="/stations/revoke" hx-target="#result" hx-confirm="Revoke {{.Name}}?">
+        <input type="hidden" name="name" value="{{.Name}}">
+        <button class="danger">Revoke</button>
+      </form>
+    {{end}}{{else}}
+      <form hx-post="/stations/forget" hx-target="#result" hx-confirm="Remove {{.Name}} from the register? It is listed no more; its address is not given again.{{if .Enrolled}} The PC may then ask to be let in again with a new install code.{{end}}">
+        <input type="hidden" name="name" value="{{.Name}}">
+        {{with .Enrolled}}<input type="hidden" name="id" value="{{.ID}}">{{end}}
+        <button class="danger">Remove</button>
+      </form>
+    {{end}}</td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+</section>
+{{else}}
+<p class="muted">No station is accepted yet. A player downloads one from their account page.</p>
+{{end}}
+{{if .Strangers}}
+<section data-section>
+<h2>Not in the register</h2>
+<p class="bad">The hub has stations the register does not know: a station issued from another owner's
+  directory, or a peer on the VPS nobody issued.</p>
+<div class="scroll"><table>
+  <thead><tr><th>Hub name</th><th>Tunnel address</th><th>Registered</th><th>State</th></tr></thead>
+  <tbody>{{range .Strangers}}<tr data-state="stranger" data-q="{{.Name}} {{.Address}}"><td class="name"><code>{{.Name}}</code></td><td><code>{{.Address}}</code></td><td>{{.ConnectedSince.Local.Format "2006-01-02 15:04"}}</td><td>{{if .Connected}}<span class="badge bad">connected</span>{{else}}<span class="badge">disconnected</span>{{end}}</td></tr>{{end}}</tbody>
+</table></div>
+</section>
+{{end}}
+<p class="filter-empty" data-filter-empty hidden>Nothing matches.</p>
+{{end}}
+
+{{define "error"}}<div class="note error" role="alert">{{.}}</div>{{end}}
+
+{{define "station-done"}}
+<div class="note ok"><p>{{.Name}} {{.What}}.</p></div>
+{{template "peer" .Peer}}
+<div id="stations" hx-swap-oob="innerHTML">{{template "stations-rows" .View}}</div>
+{{end}}
+
+
+{{define "station-trust"}}
+<div class="note ok"><p>{{.Name}} {{.What}}.</p></div>
+<div id="stations" hx-swap-oob="innerHTML">{{template "stations-rows" .View}}</div>
+{{end}}
+
+{{define "peer"}}
+<div id="peer-{{.Name}}" class="note{{if .Done}} ok{{else if not .NoVPS}} error{{end}}">
+{{if .NoVPS}}
+  <p>No VPS in the <a href="/settings">settings</a>: {{if eq .Action "add"}}add
+    <a href="/out/{{.Name}}.peer" download>{{.Name}}.peer</a> to{{else}}remove {{.Name}}'s peer from{{end}}
+    the VPS as <code>docs/deploy/vps.md</code> describes.</p>
+{{else if .Done}}
+  <p>{{.Name}} {{if eq .Action "add"}}added to{{else}}removed from{{end}} the VPS.</p>
+  {{with .Warn}}<p class="bad">{{.}}</p>{{end}}
+{{else}}
+  <p>{{.Name}} was not {{if eq .Action "add"}}added to{{else}}removed from{{end}} the VPS: {{.Err}}</p>
+  <form hx-post="/stations/peer-{{.Action}}" hx-target="#peer-{{.Name}}" hx-swap="outerHTML">
+    <input type="hidden" name="name" value="{{.Name}}">
+    <button>Try again</button>
+  </form>
+{{end}}
+</div>
+{{end}}
+
+{{define "saved"}}<div class="note ok"><p>{{.}}</p></div>{{end}}
+
+{{define "output"}}{{if .}}<pre class="output">{{.}}</pre>{{end}}{{end}}
+
+{{define "job"}}
+<div id="job" class="job{{if and .Name (not .Done)}} running{{end}}"{{if not .Done}} hx-get="/jobs/current" hx-trigger="every 1s" hx-swap="outerHTML"{{end}}>
+{{if .Name}}
+  <p><strong>{{.Name}}</strong>: {{if not .Done}}running…{{else if .Err}}<span class="bad">failed: {{.Err}}</span>{{else}}done.{{end}}</p>
+  {{if and .Done (not .Err) .Note}}
+    {{if eq .Name "publish session"}}
+    <div class="note ok"><p>The site names <code>{{.Note}}</code> now: the stations take it within an hour,
+      the ones accepted from now on at once.</p></div>
+    {{else}}<div class="note ok"><p>{{.Note}}</p></div>{{end}}
+  {{end}}
+  {{template "output" .Output}}
+{{end}}
+</div>
+{{end}}
+
+{{define "delete-failed"}}
+<div class="note error" role="alert">
+  <p>User #{{.ID}} is not deleted: could not {{.Step}}: {{.Error}}</p>
+  {{if .Started}}<p>Every step can be done again{{if .Blocked}}; the user stays blocked meanwhile{{end}}.</p>
+  <form hx-post="/users/delete" hx-target="#result">
+    <input type="hidden" name="id" value="{{.ID}}">
+    <button class="danger">Finish deleting user #{{.ID}}</button>
+  </form>{{end}}
+</div>
+{{end}}
+
+{{define "invite-created"}}
+<div class="note ok">
+  <p>{{if .Admin}}ADMIN{{else}}USER{{end}} invite, valid until {{.Invite.Expires.Local.Format "2006-01-02 15:04"}}:</p>
+  <p class="fingerprint">{{.Invite.Code}}</p>
+  <p>Give it to the person by a channel you trust. It is shown only now: auth keeps only its hash.</p>
+</div>
+{{end}}
+
+{{define "log-lines"}}
+<div id="log" class="log" data-live{{if .Follow}} hx-get="/logs/lines" hx-include="#log-form" hx-trigger="every 3s" hx-swap="outerHTML"{{end}}>
+{{if .NoVPS}}<p class="muted">No VPS in the <a href="/settings">settings</a> yet.</p>
+{{else}}{{with .Failed}}{{template "error" .}}{{end}}
+{{if .Lines}}<ol class="log-lines">
+{{range .Lines}}<li{{if .Error}} class="error"{{end}}><time datetime="{{.Time.Format "2006-01-02T15:04:05Z"}}">{{.Time.Format "01-02 15:04:05"}}</time><span>{{.Text}}</span></li>
+{{end}}</ol>
+{{else if not .Failed}}<p class="muted">No lines{{if or .Query.Errors .Query.Grep}} match{{end}}. The VPS keeps its logs in memory: a restart clears them.</p>{{end}}
+{{end}}
+</div>
+{{end}}
+
+{{define "config-fields"}}
+  <input type="hidden" name="service" value="{{.Service}}">
+  <input type="hidden" name="sum" value="{{.Sum}}">
+  <div class="code" data-lang="{{.Lang}}">
+    <textarea name="text" data-config spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="The configuration">{{.Text}}</textarea>
+  </div>
+{{end}}
+
+{{define "config-saved"}}
+{{template "saved" .Said}}
+<div id="config-fields" hx-swap-oob="innerHTML">{{template "config-fields" .Config}}</div>
+{{end}}

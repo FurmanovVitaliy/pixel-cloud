@@ -1,0 +1,22 @@
+{{define "content"}}
+<div class="head">
+  <h1>Stations</h1>
+  <p class="lede">The register, who is waiting to be let in, and the load of those connected.</p>
+  <div class="toolbar" data-filter="#stations">
+    <label class="find">Find
+      <input type="search" data-find placeholder="Name, address, player" autocomplete="off" spellcheck="false" title="Press / to find">
+    </label>
+    <div class="chips" role="group" aria-label="Show">
+      <button type="button" data-pick="" aria-pressed="true">All</button>
+      <button type="button" data-pick="connected">Connected</button>
+      <button type="button" data-pick="down">Not connected</button>
+      <button type="button" data-pick="waiting">Waiting</button>
+      <button type="button" data-pick="revoked">Revoked</button>
+      <button type="button" data-pick="trusted">Trusted</button>
+    </div>
+    <span class="shown" data-shown></span>
+  </div>
+</div>
+<div id="result"></div>
+<div id="stations" data-live hx-disinherit="*" hx-get="/" hx-select="#stations" hx-trigger="every 5s, panel:changed from:body" hx-swap="outerHTML"{{if .View.HubError}} data-failed{{end}}>{{template "stations-rows" .View}}</div>
+{{end}}

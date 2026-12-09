@@ -1,0 +1,68 @@
+{{define "content"}}
+<div class="head">
+  <h1>Logins</h1>
+  <p class="lede">Sessions grouped by account. Open one to revoke a device.</p>
+  <div class="toolbar" data-filter="#live">
+    <label class="find">Find
+      <input type="search" data-find placeholder="Email, device, country" autocomplete="off" spellcheck="false" title="Press / to find">
+    </label>
+    <div class="chips" role="group" aria-label="Show">
+      <button type="button" data-pick="" aria-pressed="true">All</button>
+      <button type="button" data-pick="live">Live</button>
+      <button type="button" data-pick="revoked">Revoked</button>
+    </div>
+    <span class="shown" data-shown></span>
+  </div>
+</div>
+<div id="result"></div>
+<div id="live" data-live hx-disinherit="*" hx-get="/logins" hx-select="#live" hx-trigger="every 5s, panel:changed from:body" hx-swap="outerHTML"{{if or .NoVPS .Failed}} data-failed{{end}}>
+{{$open := 0}}{{$revoked := 0}}{{range .Groups}}{{$open = add $open .Live}}{{$revoked = add $revoked .Revoked}}{{end}}
+<div class="pulse" aria-label="Right now">
+  <div><b>{{$open}}</b><span>live</span></div>
+  <div><b>{{$revoked}}</b><span>revoked</span></div>
+{{if or $open $revoked}}
+<svg class="mix" viewBox="0 0 {{add $open $revoked}} 4" preserveAspectRatio="none" aria-hidden="true">
+  {{if $open}}<rect class="ok" x="0" width="{{$open}}" height="4"></rect>{{end}}
+  {{if $revoked}}<rect x="{{$open}}" width="{{$revoked}}" height="4"></rect>{{end}}
+</svg>
+{{end}}
+</div>
+{{if .NoVPS}}<p class="muted">No VPS in the <a href="/settings">settings</a>.</p>{{end}}
+{{with .Failed}}<div class="note error" role="alert">auth did not answer: {{.}}</div>{{end}}
+{{if .Groups}}
+<div class="folds">
+{{range .Groups}}
+<details class="fold" data-section data-group="{{.Label}}">
+  <summary>
+    <span class="name">{{.Label}}</span>
+    <span class="count">{{if .Live}}{{.Live}} live{{end}}{{if and .Live .Revoked}} · {{end}}{{if .Revoked}}{{.Revoked}} revoked{{end}}</span>
+    <span class="when">{{.Last.Local.Format "2006-01-02 15:04"}} <span class="muted">{{age .Last}}</span></span>
+  </summary>
+  {{if .Live}}<form class="fold-bar" hx-post="/logins/revoke-user" hx-target="#result" hx-confirm="Revoke all {{.Live}} live login(s) of {{.Label}}? Every device of theirs has to log in again.">
+    <input type="hidden" name="id" value="{{.UserID}}">
+    <button class="danger">Revoke all logins</button>
+  </form>{{end}}
+  <div class="scroll"><table>
+    <thead><tr><th>Device</th><th>Country</th><th>Last active</th><th></th></tr></thead>
+    <tbody>
+    {{range .Rows}}
+    <tr data-state="{{if .Revoked}}revoked{{else}}live{{end}}" data-q="{{.Email}} {{.UserID}} {{.Device}} {{.Country}}"{{if .Revoked}} class="revoked"{{end}}>
+      <td>{{.Device}}</td>
+      <td>{{.Country}}</td>
+      <td class="nowrap">{{.LastActive.Local.Format "2006-01-02 15:04"}} <span class="muted">{{age .LastActive}}</span></td>
+      <td class="actions">{{if .Revoked}}<span class="badge">revoked</span>{{else}}
+        <form hx-post="/logins/revoke" hx-target="#result" hx-confirm="Revoke this login? That device has to log in again.">
+          <input type="hidden" name="id" value="{{.ID}}">
+          <button class="danger">Revoke</button>
+        </form>{{end}}</td>
+    </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+</details>
+{{end}}
+</div>
+<p class="filter-empty" data-filter-empty hidden>Nothing matches.</p>
+{{else if not .Failed}}<p class="muted">Nobody is logged in.</p>{{end}}
+</div>
+{{end}}

@@ -1,0 +1,46 @@
+{{define "content"}}
+<div class="head">
+  <h1>Invites</h1>
+  <p class="lede">An account is made only with an invite. An invite lasts a week and is used once.</p>
+  <form class="maker" hx-post="/invites/create" hx-target="#result">
+    <label>Role <select name="role"><option value="0">USER</option><option value="1">ADMIN</option></select></label>
+    <button>Make an invite</button>
+  </form>
+  <div class="toolbar" data-filter="#live">
+    <div class="chips" role="group" aria-label="Show">
+      <button type="button" data-pick="" aria-pressed="true">All</button>
+      <button type="button" data-pick="user">User</button>
+      <button type="button" data-pick="admin">Admin</button>
+    </div>
+    <span class="shown" data-shown></span>
+  </div>
+</div>
+<div id="result"></div>
+<div id="live" data-live hx-disinherit="*" hx-get="/invites" hx-select="#live" hx-trigger="every 5s, panel:changed from:body" hx-swap="outerHTML"{{if or .NoVPS .Failed}} data-failed{{end}}>
+{{$users := 0}}{{$admins := 0}}{{range .Invites}}{{if eq .Role 1}}{{$admins = add $admins 1}}{{else}}{{$users = add $users 1}}{{end}}{{end}}
+<div class="pulse" aria-label="Right now">
+  <div><b>{{add $users $admins}}</b><span>open</span></div>
+  <div><b>{{$users}}</b><span>user</span></div>
+  <div><b>{{$admins}}</b><span>admin</span></div>
+</div>
+{{if .NoVPS}}<p class="muted">No VPS in the <a href="/settings">settings</a>.</p>{{end}}
+{{with .Failed}}<div class="note error" role="alert">auth did not answer: {{.}}</div>{{end}}
+{{if .Invites}}
+<div class="scroll"><table>
+  <thead><tr><th class="num">#</th><th>Role</th><th>Made</th><th>Valid until</th><th></th></tr></thead>
+  <tbody>
+  {{range .Invites}}
+  <tr data-state="{{if eq .Role 1}}admin{{else}}user{{end}}" data-role="{{if eq .Role 1}}admin{{else}}user{{end}}" data-q="{{.ID}}">
+    <td class="num muted">{{.ID}}</td>
+    <td>{{if eq .Role 1}}<span class="badge accent">ADMIN</span>{{else}}<span class="badge">USER</span>{{end}}</td>
+    <td class="nowrap">{{.Created.Local.Format "2006-01-02 15:04"}} <span class="muted">{{age .Created}}</span></td>
+    <td class="nowrap">{{.Expires.Local.Format "2006-01-02 15:04"}} <span class="muted">{{age .Expires}}</span></td>
+    <td class="actions"><form hx-post="/invites/revoke" hx-target="#result"><input type="hidden" name="id" value="{{.ID}}"><button class="danger">Revoke</button></form></td>
+  </tr>
+  {{end}}
+  </tbody>
+</table></div>
+<p class="filter-empty" data-filter-empty hidden>Nothing matches.</p>
+{{else if not .Failed}}<p class="muted">No open invites.</p>{{end}}
+</div>
+{{end}}

@@ -1,0 +1,59 @@
+{{define "content"}}
+<div class="head">
+  <h1>Play sessions</h1>
+  <p class="lede">Games open right now. Stopping one asks the station to save the player's data first.</p>
+  <div class="toolbar" data-filter="#live">
+    <label class="find">Find
+      <input type="search" data-find placeholder="Game, station, player" autocomplete="off" spellcheck="false" title="Press / to find">
+    </label>
+    <div class="chips" role="group" aria-label="Show">
+      <button type="button" data-pick="" aria-pressed="true">All</button>
+      <button type="button" data-pick="playing">Playing</button>
+      <button type="button" data-pick="away">Away</button>
+    </div>
+    <span class="shown" data-shown></span>
+  </div>
+</div>
+<div id="result"></div>
+<div id="live" data-live hx-disinherit="*" hx-get="/sessions" hx-select="#live" hx-trigger="every 5s, panel:changed from:body" hx-swap="outerHTML"{{if or .NoVPS .HubError}} data-failed{{end}}>
+{{$playing := 0}}{{$away := 0}}{{range .Sessions}}{{if .PlayerConnected}}{{$playing = add $playing 1}}{{else}}{{$away = add $away 1}}{{end}}{{end}}
+<div class="pulse" aria-label="Right now">
+  <div><b>{{$playing}}</b><span>playing</span></div>
+  <div><b>{{$away}}</b><span>away</span></div>
+  <div><b>{{add $playing $away}}</b><span>open</span></div>
+{{if or $playing $away}}
+<svg class="mix" viewBox="0 0 {{add $playing $away}} 4" preserveAspectRatio="none" aria-hidden="true">
+  {{if $playing}}<rect class="ok" x="0" width="{{$playing}}" height="4"></rect>{{end}}
+  {{if $away}}<rect class="warn" x="{{$playing}}" width="{{$away}}" height="4"></rect>{{end}}
+</svg>
+{{end}}
+</div>
+{{if .NoVPS}}<p class="muted">No VPS in the <a href="/settings">settings</a>.</p>{{end}}
+{{with .HubError}}<div class="note error" role="alert">The hub did not answer: {{.}}</div>{{end}}
+{{if .Sessions}}
+<div class="scroll"><table>
+  <thead><tr><th>Player</th><th>Game</th><th>Station</th><th>Started</th><th>State</th><th></th></tr></thead>
+  <tbody>
+  {{range .Sessions}}
+  <tr data-state="{{if .PlayerConnected}}playing{{else}}away{{end}}" data-q="{{.PlayerID}} {{.GameName}} {{.GameID}} {{.StationName}} {{.Station}}">
+    <td class="name">#{{.PlayerID}}</td>
+    <td>{{if .GameName}}{{.GameName}}{{else}}<code>{{.GameID}}</code>{{end}}</td>
+    <td>{{if .StationName}}{{.StationName}}{{else}}<code>{{.Station}}</code>{{end}}</td>
+    <td class="nowrap">{{.Started.Local.Format "2006-01-02 15:04"}} <span class="muted">{{age .Started}}</span></td>
+    <td>{{if .PlayerConnected}}<span class="badge ok">playing</span>{{else}}<span class="badge warn">away</span>{{end}}</td>
+    <td class="actions">
+      <form hx-post="/sessions/stop" hx-target="#result" hx-confirm="Stop this play session? The station saves the player's data first.">
+        <input type="hidden" name="id" value="{{.ID}}">
+        <button class="danger">Stop</button>
+      </form>
+    </td>
+  </tr>
+  {{end}}
+  </tbody>
+</table></div>
+<p class="filter-empty" data-filter-empty hidden>Nothing matches.</p>
+{{else if not .HubError}}
+<p class="muted">Nobody is playing.</p>
+{{end}}
+</div>
+{{end}}

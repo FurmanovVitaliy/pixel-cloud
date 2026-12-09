@@ -1,0 +1,9 @@
+{
+    "bind_host": "127.0.0.1",
+    "min_udp_port_range": 4000,
+    "max_udp_port_range": 4010,
+    "video_read_buffer": 1500,
+    "audio_read_buffer": 1500,
+    "udp_socket_buffer": 4194304,
+    "read_timeout": 0
+}

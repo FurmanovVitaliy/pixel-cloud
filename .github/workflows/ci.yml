@@ -1,0 +1,114 @@
+# The checks of scripts/ci.sh on every push and pull request: the script is the source of truth,
+# the jobs only prepare a runner for its stages and run them side by side.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: "1.27.4"
+
+jobs:
+  proto:
+    name: protos (buf lint, breaking changes)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      # A pull request against its base, a push against the commit before it (skip on initial branch push).
+      - run: |
+          if [ -n "${{ github.base_ref }}" ]; then
+            export BUF_AGAINST="$PWD/.git#branch=origin/${{ github.base_ref }},subdir=common/protos"
+          elif [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then
+            export BUF_AGAINST="$PWD/.git#ref=${{ github.event.before }},subdir=common/protos"
+          fi
+          scripts/ci.sh proto
+
+  go:
+    name: go (lint, tests with -race, vulnerabilities)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Generate the protos
+        run: make install-deps generate-proto
+      - run: scripts/ci.sh go-lint go-dead go-test go-vuln
+
+  images:
+    name: images and the station binary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Generate the protos
+        run: make install-deps generate-proto
+      - run: scripts/ci.sh images
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: scripts/ci.sh frontend
+
+  tv:
+    name: tv-native
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
+        with:
+          gradle-version: "8.10.2"
+      - run: scripts/ci.sh tv
+
+  hygiene:
+    name: shell scripts, secrets, and docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: scripts/ci.sh shell secrets docs
+
+  smoke:
+    name: smoke (services, no station)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Generate the protos and install mkcert
+        run: |
+          sudo apt-get update && sudo apt-get install -y mkcert
+          make install-deps generate-proto
+      - run: scripts/ci.sh smoke
+      - name: Keep the run's logs
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: smoke-logs
+          path: .smoke/runs/

@@ -1,0 +1,39 @@
+{{define "content"}}
+<h1>Settings</h1>
+{{with .Failed}}{{template "error" .}}{{end}}
+<div class="split">
+<div>
+<section class="card">
+  <form hx-post="/settings" hx-target="#result" class="stack">
+    <label>VPS <input name="vps" value="{{.Settings.VPS}}" placeholder="root@203.0.113.1" size="30">
+      <span class="muted">reached over SSH through the tunnel, with your key from ssh-agent</span></label>
+    <label>Repository <input name="repo" value="{{.Settings.Repo}}" placeholder="/srv/pixel-cloud" size="60">
+      <span class="muted">the checkout <code>publish.sh</code> runs from</span></label>
+    <label>Site <input name="site" value="{{.Settings.Site}}" placeholder="https://example.org" size="40">
+      <span class="muted">the station is built to enroll through it</span></label>
+    <label>restic repository <input name="restic" value="{{.Settings.Restic}}" placeholder="/srv/pixel-cloud-backups" size="60"></label>
+    <fieldset>
+      <legend>Snapshots kept</legend>
+      <label>daily <input name="keep_daily" value="{{.Settings.KeepDaily}}" size="3" inputmode="numeric"></label>
+      <label>weekly <input name="keep_weekly" value="{{.Settings.KeepWeekly}}" size="3" inputmode="numeric"></label>
+      <label>monthly <input name="keep_monthly" value="{{.Settings.KeepMonthly}}" size="3" inputmode="numeric"></label>
+    </fieldset>
+    <button>Save</button>
+  </form>
+</section>
+<section class="card">
+  <h2>restic password</h2>
+  <p>{{if .HasPassword}}<span class="badge ok">set</span> The password is set.{{else}}<span class="badge warn">missing</span> No password yet.{{end}} It is kept in the
+    owner's directory so the daily backup runs without you, and is never shown again.</p>
+  <form hx-post="/settings/restic-password" hx-target="#password-result">
+    <label>New password <input type="password" name="password" autocomplete="new-password" required></label>
+    <button>Set</button>
+  </form>
+</section>
+</div>
+<div>
+  <div id="result"></div>
+  <div id="password-result"></div>
+</div>
+</div>
+{{end}}

@@ -1,0 +1,637 @@
+syntax = "proto3";
+
+package hub;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/hub";
+
+import "google/api/annotations.proto";
+import "validate/validate.proto";
+
+import "hub/commands/commands.proto";
+import "hub/domain/webrtc/signaling.proto";
+import "hub/domain/game/game.proto"; 
+import "hub/domain/session/player.proto";
+import "hub/domain/station/geo.proto";
+import "hub/domain/station/system.proto";
+import "hub/tasks/tasks.proto";
+
+// 🔹 Public API service for clients and other services
+service GameLibrary{
+    rpc GamesLibrary(GamesLibraryRequest) returns (GamesLibraryResponse) {
+        option (google.api.http) = {
+            get: "/games"
+        };
+    }
+
+    rpc Game(GameRequest) returns (GameResponse) {
+        option (google.api.http) = {
+            get: "/games/{id}"
+        };
+    }
+    // RefreshSteamLibrary asks Steam again which games the logged-in player owns.
+    rpc RefreshSteamLibrary(RefreshSteamLibraryRequest) returns (SteamLibrary) {
+        option (google.api.http) = {
+            post: "/games/steam/refresh"
+            body: "*"
+        };
+    }
+}
+
+// 🔹 Public API: a station comes from the account page and waits for the owner
+service StationEnrollment {
+    // CreateInstallCode gives the logged-in player a one-time code to install a station with.
+    rpc CreateInstallCode(CreateInstallCodeRequest) returns (CreateInstallCodeResponse) {
+        option (google.api.http) = {
+            post: "/stations/install-code"
+            body: "*"
+        };
+    }
+    // Enroll spends the code: the station is written down as waiting for the owner. No login:
+    // the station is not in the tunnel yet; the code is what lets it in.
+    rpc Enroll(EnrollRequest) returns (EnrollResponse) {
+        option (google.api.http) = {
+            post: "/stations/enroll"
+            body: "*"
+        };
+    }
+    // EnrollStatus tells the station whether the owner accepted it and, once accepted, how to
+    // reach the hub.
+    rpc EnrollStatus(EnrollStatusRequest) returns (EnrollStatusResponse) {
+        option (google.api.http) = {
+            post: "/stations/enroll/status"
+            body: "*"
+        };
+    }
+}
+
+message CreateInstallCodeRequest {}
+
+message CreateInstallCodeResponse {
+    string code = 1;
+    // expires_at is Unix seconds.
+    int64 expires_at = 2;
+}
+
+message EnrollRequest {
+    string code = 1 [(validate.rules).string = {min_len: 1, max_len: 64}];
+    string name = 2 [(validate.rules).string = {pattern: "^[a-z0-9][a-z0-9-]{0,31}$"}];
+    // wireguard_key is the station's WireGuard public key, base64.
+    string wireguard_key = 3 [(validate.rules).string = {len: 44}];
+    // token is a secret the station made; it asks EnrollStatus with it.
+    string token = 4 [(validate.rules).string = {min_len: 32, max_len: 128}];
+    // identity_key is the station's Ed25519 identity public key, base64.
+    string identity_key = 5 [(validate.rules).string = {len: 44}];
+    // dtls_fingerprint is its persistent DTLS certificate's fingerprint as the offer carries it.
+    string dtls_fingerprint = 6 [(validate.rules).string = {pattern: "^sha-256 ([0-9A-F]{2}:){31}[0-9A-F]{2}$"}];
+}
+
+message EnrollResponse {}
+
+message EnrollStatusRequest {
+    string token = 1 [(validate.rules).string = {min_len: 32, max_len: 128}];
+}
+
+enum EnrollState {
+    ENROLL_STATE_PENDING = 0;
+    ENROLL_STATE_ACCEPTED = 1;
+    ENROLL_STATE_BANNED = 2;
+}
+
+// StationTunnel is what an accepted station needs to reach the hub.
+message StationTunnel {
+    // address is the station's address in the tunnel, without a prefix.
+    string address = 1;
+    // endpoint and server_key are the VPS's public WireGuard address and key.
+    string endpoint = 2;
+    string server_key = 3;
+    string hub_target = 4;
+    // hub_ca is the PEM certificate of the hub's CA.
+    string hub_ca = 5;
+    // image is the session image, pinned by digest.
+    string image = 6;
+}
+
+message EnrollStatusResponse {
+    EnrollState state = 1;
+    // tunnel is set when accepted.
+    StationTunnel tunnel = 2;
+}
+
+//  🔹 Public API for communication between gateway and station-node
+service GatewayHub {
+      rpc BindPlayer(BindPlayerRequest) returns (BindPlayerResponse) {
+        option (google.api.http) = {
+            post: "/play"
+            body: "*"
+        };
+    } 
+    // CurrentPlay tells the logged-in player whether they have a play session, of which game,
+    // paused or not, and from which login it was last opened.
+    rpc CurrentPlay(CurrentPlayRequest) returns (CurrentPlayResponse) {
+        option (google.api.http) = {
+            get: "/play/current"
+        };
+    }
+    // EndPlay ends the logged-in player's own play session of game_id, so they can start another
+    // game at once instead of waiting for it to expire (one session per player).
+    rpc EndPlay(EndPlayRequest) returns (EndPlayResponse) {
+        option (google.api.http) = {
+            post: "/play/end"
+            body: "*"
+        };
+    }
+    // MyStats is the logged-in player's own play and hosting stats, points and badges.
+    rpc MyStats(MyStatsRequest) returns (MyStatsResponse) {
+        option (google.api.http) = {
+            get: "/play/stats"
+        };
+    }
+    rpc StreamSignalingWebRTC(stream hub.domain.webrtc.WrtcSignalingMessage) returns (stream hub.domain.webrtc.WrtcSignalingMessage) {}
+    // IceServers lists what the player's browser makes its connection to a station through:
+    // STUN servers and the VPS's relay with a password of the player's own.
+    rpc IceServers(IceServersRequest) returns (IceServersResponse) {
+        option (google.api.http) = {
+            get: "/play/ice-servers"
+        };
+    }
+    // PlayerKeys gives the logged-in player's devices and the keys of their newest copy, so the
+    // browser can open its data key.
+    rpc PlayerKeys(PlayerKeysRequest) returns (PlayerKeysResponse) {
+        option (google.api.http) = {
+            get: "/play/keys"
+        };
+    }
+    // AddPlayerDevice keeps a new device of the player; with a sealed copy, the browser gives
+    // its data key wrapped for the new device too.
+    rpc AddPlayerDevice(AddPlayerDeviceRequest) returns (PlayerDevice) {
+        option (google.api.http) = {
+            post: "/play/keys/devices"
+            body: "*"
+        };
+    }
+    // RemovePlayerDevice revokes a device: its wraps leave every copy. The last device stays:
+    // without one the player's data opens no more.
+    rpc RemovePlayerDevice(RemovePlayerDeviceRequest) returns (RemovePlayerDeviceResponse) {
+        option (google.api.http) = {
+            post: "/play/keys/devices/remove"
+            body: "*"
+        };
+    }
+    // SetNextArchiveKeys gives the wraps of the data key the station seals the next upload with.
+    rpc SetNextArchiveKeys(SetNextArchiveKeysRequest) returns (SetNextArchiveKeysResponse) {
+        option (google.api.http) = {
+            post: "/play/keys/next"
+            body: "*"
+        };
+    }
+    // SetSteamSignIn keeps the player's Steam sign-in, sealed by the browser under a key it wraps
+    // for every device; a trusted station's browser gives it whenever Steam renews it.
+    rpc SetSteamSignIn(SetSteamSignInRequest) returns (SetSteamSignInResponse) {
+        option (google.api.http) = {
+            post: "/play/keys/steam-sign-in"
+            body: "*"
+        };
+    }
+    // RecoveryChallenge starts a password reset with the recovery file, without a
+    // login: the account's recovery device and a one-time challenge wrapped for it, for the
+    // identity key to sign once the file's key opens it.
+    // An email of no such account gets an answer of the same shape that no file opens.
+    rpc RecoveryChallenge(RecoveryChallengeRequest) returns (RecoveryChallengeResponse) {
+        option (google.api.http) = {
+            post: "/play/keys/recovery/challenge"
+            body: "*"
+        };
+    }
+    // RecoverAccount resets the password on the identity key's signature of the challenge and the
+    // new login value, and ends the account's sessions.
+    rpc RecoverAccount(RecoverAccountRequest) returns (RecoverAccountResponse) {
+        option (google.api.http) = {
+            post: "/play/keys/recovery/reset"
+            body: "*"
+        };
+    }
+}
+
+// PlayerDevice is one of a player's devices, holding a P-256 key pair.
+message PlayerDevice {
+    string id = 1;
+    string name = 2;
+    // kind is passkey, browser, recovery or password.
+    string kind = 3;
+    // created_at is Unix seconds.
+    int64 created_at = 4;
+    // credential_id is the passkey's credential id, base64url; passkeys only.
+    string credential_id = 5;
+    // public_key is the device's uncompressed P-256 public key.
+    bytes public_key = 6;
+    // sealed_private is the device's private key sealed under the passkey's or the recovery
+    // code's key; none for a browser's own key.
+    bytes sealed_private = 7;
+    // endorsement is the player's identity key's signature of the device: browsers wrap data
+    // keys only for devices it signed.
+    bytes endorsement = 8;
+    // wrapped_identity is the identity key's private half wrapped for the device.
+    bytes wrapped_identity = 9;
+    // session_id is the login session the browser's key was made in, signed with the device, so
+    // the page shows the two as one device; the hub takes it from the login.
+    string session_id = 10;
+}
+
+// ArchiveKeys open the player's newest copy.
+message ArchiveKeys {
+    // copy_version is the hub's version of the copy, which AddPlayerDevice names.
+    int64 copy_version = 1;
+    // sealed is false for a copy made before the player's key (it migrates at the next session).
+    bool sealed = 2;
+    // archive_version is the version sealed into the copy.
+    uint64 archive_version = 3;
+    // wraps is the copy's data key wrapped for each device, by device id.
+    map<string, bytes> wraps = 4;
+}
+
+message PlayerKeysRequest {}
+
+// IdentityLink is one of the player's identity keys: the first came with the first device, each
+// later one with a revocation the key before it signed.
+message IdentityLink {
+    bytes identity_key = 1;
+    // revoked_device and signature: the key before's signature of the revocation handing over to
+    // this key; empty in the first link.
+    string revoked_device = 2;
+    bytes signature = 3;
+}
+
+message PlayerKeysResponse {
+    // player is the name the player's keys are bound to, user_<id>.
+    string player = 5;
+    // identity_key is the player's current identity public key; empty before the first device.
+    bytes identity_key = 3;
+    // identity_chain leads from the first identity key to the current one: a browser that pinned
+    // an older key checks each handover from it.
+    repeated IdentityLink identity_chain = 4;
+    repeated PlayerDevice devices = 1;
+    // archive is absent when the hub has no copy of the player.
+    ArchiveKeys archive = 2;
+    // steam_sign_in is absent until a trusted station's browser gave one.
+    SteamSignIn steam_sign_in = 6;
+    // pending is the data key of the running session's next upload, wrapped for each device;
+    // absent when no session waits for an upload. A device added meanwhile gets it too.
+    PendingKeys pending = 7;
+}
+
+// PendingKeys are the wraps of the next upload's data key, which SetNextArchiveKeys gave.
+message PendingKeys {
+    uint64 archive_version = 1;
+    map<string, bytes> wraps = 2;
+}
+
+// SteamSignIn is the player's Steam sign-in, which the hub cannot open.
+message SteamSignIn {
+    // version grows with each sign-in the browser gives; the browser seals it in.
+    uint64 version = 1;
+    // sealed is the sign-in's files under the sign-in key: AES-GCM, the nonce first.
+    bytes sealed = 2;
+    // wraps is the sign-in key wrapped for each device, by device id.
+    map<string, bytes> wraps = 3;
+}
+
+message AddPlayerDeviceRequest {
+    // Printable: it is shown on the account page and goes into emails.
+    string name = 1 [(validate.rules).string = {min_len: 1, max_len: 64, pattern: "^[^\\x00-\\x1F\\x7F]+$"}];
+    string kind = 2 [(validate.rules).string = {in: ["passkey", "browser", "recovery", "password"]}];
+    string credential_id = 3 [(validate.rules).string = {max_len: 1024}];
+    bytes public_key = 4 [(validate.rules).bytes = {len: 65}];
+    bytes sealed_private = 5 [(validate.rules).bytes = {max_len: 512}];
+    // copy_version and wrap give the newest sealed copy's data key for the new device.
+    int64 copy_version = 6;
+    bytes wrap = 7 [(validate.rules).bytes = {max_len: 256}];
+    // endorsement is the identity key's signature of the device (r and s, 64 bytes).
+    bytes endorsement = 8 [(validate.rules).bytes = {len: 64}];
+    // wrapped_identity is the identity key's private half wrapped for the device.
+    bytes wrapped_identity = 9 [(validate.rules).bytes = {min_len: 1, max_len: 512}];
+    // identity_key comes with the player's first device only: the hub keeps it from then on.
+    bytes identity_key = 10 [(validate.rules).bytes = {max_len: 65}];
+    // session_id names another live login of this same player (the TV app).
+    // Empty, or a session that is not this player's, keeps the login the request came in on.
+    string session_id = 11 [(validate.rules).string = {max_len: 64}];
+    // steam_sign_in_version and steam_sign_in_wrap give the Steam sign-in's key for the new
+    // device; a wrap of another version than the hub's is left out.
+    uint64 steam_sign_in_version = 12;
+    bytes steam_sign_in_wrap = 13 [(validate.rules).bytes = {max_len: 256}];
+    // password is the login value of the player's password: a recovery device resets the
+    // password, so only the password itself makes one. Other kinds leave it empty.
+    string password = 14 [(validate.rules).string = {max_len: 100}];
+    // pending_version and pending_wrap give the next upload's data key for the new device, so a
+    // device added while a session runs opens what that session uploads; a wrap of
+    // another version than the hub's is left out.
+    uint64 pending_version = 15;
+    bytes pending_wrap = 16 [(validate.rules).bytes = {max_len: 256}];
+}
+
+// Reendorsement is a staying device signed by the new identity key, with it wrapped for the device.
+message Reendorsement {
+    bytes endorsement = 1 [(validate.rules).bytes = {len: 64}];
+    bytes wrapped_identity = 2 [(validate.rules).bytes = {min_len: 1, max_len: 512}];
+}
+
+// RemovePlayerDeviceRequest revokes a device and hands over to a new identity key: the revoked
+// device knows the old one.
+message RemovePlayerDeviceRequest {
+    string id = 1 [(validate.rules).string = {min_len: 1, max_len: 32}];
+    // signature is the current identity key's signature of the revocation with the new key.
+    bytes signature = 2 [(validate.rules).bytes = {len: 64}];
+    bytes new_identity_key = 3 [(validate.rules).bytes = {len: 65}];
+    // devices are every staying device, by id.
+    map<string, Reendorsement> devices = 4 [(validate.rules).map = {min_pairs: 1, max_pairs: 16, keys: {string: {min_len: 1, max_len: 32}}}];
+}
+
+message RemovePlayerDeviceResponse {}
+
+message SetNextArchiveKeysRequest {
+    uint64 archive_version = 1 [(validate.rules).uint64 = {gt: 0}];
+    map<string, bytes> wraps = 2 [(validate.rules).map = {min_pairs: 1, max_pairs: 16, keys: {string: {min_len: 1, max_len: 32}}, values: {bytes: {min_len: 1, max_len: 256}}}];
+}
+
+message SetNextArchiveKeysResponse {}
+
+message SetSteamSignInRequest {
+    uint64 version = 1 [(validate.rules).uint64 = {gt: 0}];
+    bytes sealed = 2 [(validate.rules).bytes = {min_len: 29, max_len: 131072}];
+    map<string, bytes> wraps = 3 [(validate.rules).map = {min_pairs: 1, max_pairs: 16, keys: {string: {min_len: 1, max_len: 32}}, values: {bytes: {min_len: 1, max_len: 256}}}];
+}
+
+message SetSteamSignInResponse {}
+
+message RecoveryChallengeRequest {
+    string email = 1 [(validate.rules).string = {email: true}];
+}
+
+message RecoveryChallengeResponse {
+    // player is the name the keys are bound to.
+    string player = 1;
+    bytes identity_key = 2;
+    PlayerDevice device = 3;
+    // wrapped_challenge is the one-time challenge wrapped for the recovery device
+    // (trust.WrapRecoveryChallenge): only the recovery file's key opens it.
+    bytes wrapped_challenge = 4;
+}
+
+message RecoverAccountRequest {
+    string email = 1 [(validate.rules).string = {email: true}];
+    bytes challenge = 2 [(validate.rules).bytes = {len: 32}];
+    // signature is the identity key's of trust.RecoveryMessage(player, challenge, new_password).
+    bytes signature = 3 [(validate.rules).bytes = {len: 64}];
+    string new_password = 4 [(validate.rules).string = {min_len: 8, max_len: 100, pattern: "^[A-Za-z\\d!@#$%^&*]{8,100}$"}];
+}
+
+message RecoverAccountResponse {}
+
+// 🔹 Internal service for communication between hub and station-node
+service StationNodeHub {
+    rpc RegisterStation(RegisterRequest) returns (RegisterResponse) {}
+    rpc StreamData(stream StationMessage) returns (stream HubMessage) {}
+    rpc StreamSignalingWebRTC(stream hub.domain.webrtc.WrtcSignalingMessage) returns (stream hub.domain.webrtc.WrtcSignalingMessage) {}
+    // PutSaves stores the player's data the station sends; the first chunk names the user.
+    rpc PutSaves(stream SavesChunk) returns (SavesStored) {}
+    // PutSessionReport keeps what a station knows of a session that failed: how it ended, the
+    // tails of its logs and the versions it ran, for the owner's panel.
+    rpc PutSessionReport(SessionReport) returns (SessionReportStored) {}
+    // GetSaves streams the player's data if the hub has a newer copy than have_version; else
+    // a single chunk with up_to_date.
+    rpc GetSaves(SavesRequest) returns (stream SavesChunk) {}
+}
+
+// SavesChunk is a piece of a gzip-compressed tar of a player's directory.
+message SavesChunk {
+    // user is the directory of the player, user_<id>; set in the first chunk.
+    string user = 1;
+    bytes data = 2;
+    // version of the copy, in the first chunk the hub sends.
+    int64 version = 3;
+    // up_to_date: the station already has this copy or a newer one; no data follows.
+    bool up_to_date = 4;
+    // archive_version: the copy is sealed under the player's key with this version;
+    // 0 for a plain copy. The station sets it in its first chunk, the hub in the first it sends.
+    uint64 archive_version = 5;
+}
+
+// SessionReport is a failed session as its station saw it. The station takes players' names,
+// addresses and tokens out of the logs before it sends them.
+message SessionReport {
+    string session_id = 1;
+    // game is the station's name of the game; app_id its Steam app id, 0 in the circle mode.
+    string game = 2;
+    uint32 app_id = 3;
+    // reason: "start" — the game did not start; "exit" — its container ended by itself, with a
+    // code other than 0 or soon after the start.
+    string reason = 4;
+    string detail = 5;
+    int32 exit_code = 6;
+    int64 ran_ms = 7;
+    // versions: the station's binary, the session image, the kernel, the GPU driver.
+    map<string, string> versions = 8;
+    repeated ReportFile files = 9;
+}
+
+// ReportFile is the end of one log of the session.
+message ReportFile {
+    string name = 1;
+    bytes tail = 2;
+}
+
+message SessionReportStored {}
+
+message SavesStored {
+    int64 version = 1;
+}
+
+message SavesRequest {
+    string user = 1;
+    int64 have_version = 2;
+}
+
+/* Messages for Game Library Service
+    - Game
+    - GamesLibrary
+*/  
+message GamesLibraryRequest {}
+
+message GamesLibraryResponse {
+    repeated hub.domain.game.GameInfo games = 1;
+    // mode is the system's; in the steam mode a player plays only the games they own.
+    Mode mode = 2;
+    // steam: the logged-in player's Steam games, in the steam mode only.
+    SteamLibrary steam = 3;
+}
+
+// SteamLibrary is what the hub knows of the logged-in player's Steam games.
+message SteamLibrary {
+    // linked: the player has linked a Steam account.
+    bool linked = 1;
+    // visible: the profile shows its games; when not, the hub cannot tell which they own.
+    bool visible = 2;
+    // owned_game_ids: the library's games the player owns.
+    repeated string owned_game_ids = 3;
+    // refreshed_at: when Steam was last asked, in Unix seconds; 0 if never.
+    int64 refreshed_at = 4;
+    // unavailable: Steam did not answer; the owned games are not known.
+    bool unavailable = 5;
+}
+
+message RefreshSteamLibraryRequest {}
+
+message GameRequest {
+    string id = 1 [(validate.rules).string = {uuid: true}];
+}
+
+message GameResponse {
+    hub.domain.game.GameInfo game = 1;
+    Mode mode = 2;
+    // steam: the logged-in player's Steam games, in the steam mode only.
+    SteamLibrary steam = 3;
+}
+
+/* Messages for StationNodeHub Service 
+    - RegisterRequest
+    - RegisterResponse
+*/  
+message RegisterRequest {
+    hub.domain.station.GeoData geo_data = 1;    
+    hub.domain.station.SystemLoad station_load = 2;   
+    //TODO: add library with hash here 
+    StationHealth health = 3;
+}
+
+// StationHealth is what a station runs on and what of it is not ready, for the owner's panel: the
+// owner cannot look at a station of someone else.
+message StationHealth {
+    // versions: the station's binary, the session image, the kernel, the GPU driver.
+    map<string, string> versions = 1;
+    // problems say in a sentence each what keeps a part of the station off; none when all is ready.
+    repeated string problems = 2;
+}
+
+message RegisterResponse {
+    bool success = 1;
+    string station_name = 2;
+    // mode is the one the whole system runs in; the station scans and runs games by it.
+    // A hub of an older version does not send it: MODE_CIRCLE.
+    Mode mode = 3;
+}
+
+// Mode is chosen by the owner in the hub's config and is the same for every station; the two
+// never mix.
+enum Mode {
+    // circle: the games of the stations' folders, open to every player.
+    MODE_CIRCLE = 0;
+    // steam: the games of the stations' Steam libraries; a player plays the ones their own
+    // Steam account owns, through the Steam client.
+    MODE_STEAM = 1;
+}
+
+/* Messages for StationNodeHub Service 
+    - StationMessage
+    - HubMessage
+*/  
+message StationMessage {
+    string station_name = 1;
+    oneof payload {   
+        hub.tasks.TaskMessage station_task_data = 2;
+        hub.commands.CommandResponse command_response = 3;
+    }
+}
+
+message HubMessage {
+    oneof payload {
+        hub.commands.CommandMessage command = 2;
+    }
+}
+
+    /* Messages for StationNodeHub Service 
+    - BindPlayerRequest
+    - BindPlayerResponse
+
+*/  
+message BindPlayerRequest {
+    // Not used: the hub identifies the player by the login cookies.
+    string username = 1 [(validate.rules).string = {ignore_empty: true, min_len: 3, max_len: 50, pattern: "^[a-zA-Z0-9_]+$"}];
+    string game_id = 2 [(validate.rules).string = {uuid: true}];
+    hub.domain.session.PlayerEnv player_env = 3;
+}
+
+message BindPlayerResponse {
+    bool success = 1;
+    string session_id = 2; 
+}
+
+// The player is identified by the login cookies.
+message CurrentPlayRequest {}
+
+message CurrentPlayResponse {
+    // active is false when the player has no play session; the rest is empty then.
+    bool active = 1;
+    string game_id = 2;
+    // connected: a browser of the player is in the session now; otherwise it is paused.
+    bool connected = 3;
+    // login_session_id is the login the session was last opened or joined from, as
+    // GET /auth/sessions lists it.
+    string login_session_id = 4;
+}
+
+// The player is identified by the login cookies.
+message EndPlayRequest {
+    // game_id is the game whose session the player saw and chose to end: a session of another
+    // game, started meanwhile, is not ended.
+    string game_id = 1;
+}
+
+message EndPlayResponse {}
+
+// The player is identified by the login cookies.
+message MyStatsRequest {}
+
+message LastSession {
+    string game_id = 1;
+    int64 played_ms = 2;
+    // ended_at is Unix time in milliseconds.
+    int64 ended_at_ms = 3;
+}
+
+message Badge {
+    string id = 1;
+    int64 progress = 2;
+    int64 goal = 3;
+    bool earned = 4;
+    // reward: the pixels the badge gives once earned.
+    int64 reward = 5;
+}
+
+message MyStatsResponse {
+    // played_ms: time the player was connected to their sessions.
+    int64 played_ms = 1;
+    // hosted_ms: time players were connected to sessions on stations the player installed.
+    int64 hosted_ms = 2;
+    int64 sessions = 3;
+    // favorite_game_id is empty with no sessions.
+    string favorite_game_id = 4;
+    // last is unset with no sessions.
+    LastSession last = 5;
+    // guests: other players who played on the player's stations.
+    int64 guests = 6;
+    int64 points = 7;
+    repeated Badge badges = 8;
+}
+
+// The player is identified by the login cookies.
+message IceServersRequest {}
+
+// IceServer has the fields of the browser's RTCIceServer.
+message IceServer {
+    repeated string urls = 1;
+    string username = 2;
+    string credential = 3;
+}
+
+message IceServersResponse {
+    repeated IceServer ice_servers = 1;
+}

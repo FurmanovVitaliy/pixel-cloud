@@ -1,0 +1,79 @@
+# Station node service
+
+> Purpose: explain how `station-node` runs on a gaming PC, its boundaries, drivers, session sandbox, and streaming pipeline.
+> Scope: `station-node` only; cross-service sequences belong in `../flows/`.
+> Status: CURRENT
+> Verified against: `765ef27` (2026-12-08)
+> Primary code paths:
+>   - `station-node/cmd/**`
+>   - `station-node/internal/**`
+>   - `station-node/pkg/wrtc/**`
+>   - `station-node/docker/session/**`
+> Related docs:
+>   - `../../station-node/README.md`
+>   - `../architecture/security.md`
+>   - `../flows/station-lifecycle.md`
+>   - `../flows/play-session.md`
+>   - `../flows/webrtc-signaling.md`
+>   - `../flows/game-library.md`
+> Update triggers:
+>   - `station-node/**`
+>   - new station drivers or changes to session sandbox/streaming
+
+## Responsibility
+
+`station-node` runs on a Linux gaming PC. It enrolls and registers the station with `hub`, scans local or Steam game libraries, executes hub commands, launches one isolated Docker container per play session, captures and encodes video/audio via VA-API, streams media and receives player input over WebRTC, and syncs sealed player save archives with `hub`.
+
+## Boundaries
+
+- **Owns:** local game scanning, session container lifecycle, virtual gamepad (`/dev/uinput`), RTP-to-WebRTC media pipeline, local save staging during an active session, and station self-update/installation.
+- **Does not own:** player accounts, global game catalog, matchmaking, or authoritative save storage.
+- **Callers:** `hub` dispatches commands and WebRTC signaling over the station's bidirectional gRPC stream (`StationNodeHub`); local developers can optionally enable `debug_api` on `127.0.0.1` in `local`/`dev` environments.
+
+## Process, ports and configuration
+
+| Item | Value |
+|---|---|
+| Binary | `station-node/cmd` (`pixel-cloud-station`, also handles `install`, `update`, etc.) |
+| Outbound connection | `hub` (`hub_client.target`, default `${VPS_TUNNEL_ADDR}:44046`, mTLS over WireGuard) |
+| Local debug API | `127.0.0.1:<port>` (`debug_api.enabled`, `local`/`dev` only; see `station-node/docs/DEBUG_API.md`) |
+| Configuration | `station-node/config/local.example.yaml`, strict YAML (unknown keys rejected) |
+| Data stores | Local disk (station identity/DTLS/cert keys, WireGuard config, ephemeral session save dir) |
+
+## Dependencies
+
+- **`hub`:** mTLS gRPC over WireGuard (`RegisterStation`, `StreamData`, `StreamSignalingWebRTC`, `GetSaves`, `PutSaves`, `PutSessionReport`).
+- **Docker:** runs the session image (`station-node/docker/session/`).
+- **Linux kernel/hardware:** AMD or Intel GPU with VA-API (`/dev/dri`), `/dev/uinput` for virtual gamepads, and WireGuard.
+- **Player client:** direct or TURN-relayed WebRTC peer connection (`station-node/pkg/wrtc/`).
+
+## State and data
+
+- **Persistent on station:** Ed25519 identity key, persistent DTLS certificate, owner-signed `StationCert`, and WireGuard configuration.
+- **Ephemeral:** per-session Docker container (`--rm`) and unpacked player save directory. Saves are downloaded from `hub` before launch and sealed/uploaded back to `hub` on checkpoint/stop.
+
+## Main flows
+
+- `../flows/station-lifecycle.md`
+- `../flows/command-dispatch.md`
+- `../flows/play-session.md`
+- `../flows/webrtc-signaling.md`
+- `../flows/game-library.md`
+
+## Failure modes and limits
+
+- **Platform/driver limits:** only `docker` (sandbox), `uinput` (input), and `vaapi` (media) drivers are implemented; Linux only.
+- **Driver readiness:** at startup `station-node` checks driver readiness and reports any unready driver to `hub` (visible in the owner panel).
+- **Failed sessions:** crash/failure diagnostics are packaged and uploaded to `hub` via `PutSessionReport`.
+
+## Code map
+
+- `station-node/cmd/` — station entrypoint and installer/updater subcommands
+- `station-node/internal/app/` — wires config, driver registry, domain services, and hub transport
+- `station-node/internal/transport/hub/` — hub gRPC client, registration, command loop, signaling
+- `station-node/internal/transport/debug/` — local-only HTTP debug API
+- `station-node/internal/domain/` — `sessions`, `library`, `saves`, `monitoring`, `streaming`
+- `station-node/internal/drivers/` — `sandbox/docker`, `input/gamepad`, `input/steamproxy`, `media/vaapi`
+- `station-node/internal/adapters/` — `rtp`, `hubsaves`, `hubreports`
+- `station-node/internal/install/` — enrollment, WireGuard, systemd, self-update
+- `station-node/pkg/wrtc/` — WebRTC peer implementation

@@ -1,0 +1,15 @@
+# The services' images need only the Go workspace: everything else stays out of the context.
+*
+!go.work
+!go.work.sum
+!common
+common/protos/bin
+!services/auth
+!services/gateway
+!services/hub
+services/hub/opt/*.mmdb
+services/*/bin
+!owner/go.mod
+!owner/go.sum
+!station-node/go.mod
+!station-node/go.sum

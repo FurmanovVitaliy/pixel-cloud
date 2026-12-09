@@ -1,0 +1,85 @@
+app:
+  name: hub-service
+  version: 0.1.0
+
+environment: ${ENVIRONMENT}
+
+logger:
+  level: info
+  json: true
+  source: false
+
+mode: ${MODE}
+
+grpc:
+  host: '0.0.0.0'
+  port: 44046
+  tls_enabled: true
+  timeout: 140s
+
+gateway_grpc:
+  host: '0.0.0.0'
+  port: 44047
+
+tls:
+  cert: /tls/hub.pem
+  key: /tls/hub.key
+  ca: /tls/ca.pem
+
+redis:
+  host: 'redis-hub'
+  port: 6379
+  username: hub
+  password: '${REDIS_HUB_PASSWORD}'
+  db: 0
+  max_attempts: 5
+  retry_delay: 5s
+  dial_timeout: 5s
+  read_timeout: 5s
+  pool_size: 20
+  pool_timeout: 2s
+
+auth_client:
+  address: auth:44044
+  secure: true
+  timeout: 5s
+
+library:
+  public: ${LIBRARY_PUBLIC}
+
+geoip:
+  path: '${GEOIP_CONTAINER_PATH}'
+
+saves:
+  dir: /data/saves
+  max_bytes: 2147483648
+  keep_versions: 5
+
+reports:
+  dir: /data/reports
+  keep: 50
+
+steam:
+  web_api_key: '${STEAM_WEB_API_KEY}'
+  store_language: english
+  timeout: 10s
+  owned_ttl: 1h
+
+ice:
+  stun_urls:
+    - 'stun:stun.l.google.com:19302'
+  turn_urls: ${HUB_TURN_URLS_YAML}
+  turn_secret: '${HUB_TURN_SECRET}'
+  turn_ttl: 24h
+
+igdb:
+  id: '${IGDB_ID}'
+  token: '${IGDB_TOKEN}'
+  query_timeout: 10s
+  max_screenshots: 5
+  max_artworks: 5
+  max_videos: 5
+
+limits:
+  plays_per_minute: 20
+  key_changes_per_hour: 60

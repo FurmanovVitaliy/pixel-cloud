@@ -1,0 +1,42 @@
+{{define "content"}}
+<div class="head">
+  <h1>Failures</h1>
+  <p class="lede">Sessions that ended by themselves: a code other than 0, or within 90 seconds of the start, or a game that did not start. Each station sends its report with the ends of the session's logs; names, addresses and tokens are taken out first.</p>
+  <div class="toolbar" data-filter="#live">
+    <label class="find">Find
+      <input type="search" data-find placeholder="Game, station, code" autocomplete="off" spellcheck="false" title="Press / to find">
+    </label>
+    <div class="chips" role="group" aria-label="Show">
+      <button type="button" data-pick="" aria-pressed="true">All</button>
+      <button type="button" data-pick="start">Did not start</button>
+      <button type="button" data-pick="exit">Ended</button>
+    </div>
+    <span class="shown" data-shown></span>
+  </div>
+</div>
+<div id="live">
+{{if .NoVPS}}<p class="muted">No VPS in the <a href="/settings">settings</a>.</p>{{end}}
+{{with .HubError}}<div class="note error" role="alert">The hub did not answer: {{.}}</div>{{end}}
+{{if .Reports}}
+<div class="scroll"><table>
+  <thead><tr><th>When</th><th>Game</th><th>Station</th><th>What</th><th>Ran</th><th></th></tr></thead>
+  <tbody>
+  {{range .Reports}}
+  {{$name := index $.Names .Station}}
+  <tr data-state="{{.Reason}}" data-q="{{.Game}} {{.Station}} {{$name}} {{.ExitCode}} {{.SessionID}}">
+    <td class="nowrap">{{.At.Local.Format "2006-01-02 15:04"}} <span class="muted">{{age .At}}</span></td>
+    <td class="name">{{if .Game}}{{.Game}}{{else}}<span class="muted">unknown</span>{{end}}</td>
+    <td>{{if $name}}{{$name}}{{else}}<code>{{.Station}}</code>{{end}}</td>
+    <td>{{if eq .Reason "start"}}<span class="badge warn">did not start</span>{{else}}<span class="badge bad">ended, code {{.ExitCode}}</span>{{end}}</td>
+    <td class="nowrap">{{.Ran.Round 1000000000}}</td>
+    <td class="actions"><a href="/reports/{{.ID}}">Open</a></td>
+  </tr>
+  {{end}}
+  </tbody>
+</table></div>
+<p class="filter-empty" data-filter-empty hidden>Nothing matches.</p>
+{{else if not .HubError}}
+<p class="muted">No failed sessions.</p>
+{{end}}
+</div>
+{{end}}

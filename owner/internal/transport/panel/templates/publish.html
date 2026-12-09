@@ -1,0 +1,42 @@
+{{define "content"}}
+<div class="head">
+  <h1>Publish</h1>
+  <p class="lede">Builds on this PC from the repository in the <a href="/settings">settings</a> and puts it on the
+    VPS with <code>deploy/vps/owner/publish.sh</code>.</p>
+</div>
+<div class="split">
+<section>
+  <ul class="actions">
+    <li>
+      <div><strong>Services</strong><p>auth, hub, gateway and the frontend. They restart on the new version.</p></div>
+      <form hx-post="/publish/services" hx-target="#result"
+            hx-confirm="Publish auth, hub, gateway and the frontend? The services restart on the new version.">
+        <button>Publish the services</button>
+      </form>
+    </li>
+    <li>
+      <div><strong>Session image</strong><p>The stations take it within an hour.</p></div>
+      <form hx-post="/publish/session" hx-target="#result"
+            hx-confirm="Publish the session image? The stations take it within an hour.">
+        <button class="plain">Publish the session image</button>
+      </form>
+    </li>
+    <li>
+      <div><strong>Station</strong><p>Built, signed, and taken by the stations within an hour.</p></div>
+      <form hx-post="/publish/station" hx-target="#result"
+            hx-confirm="Build, sign and publish the station? The stations take it within an hour.">
+        <button class="plain">Publish the station</button>
+      </form>
+    </li>
+    <li>
+      <div><strong>TV app</strong><p>The televisions offer the new version in the library.</p></div>
+      <form hx-post="/publish/tv" hx-target="#result"
+            hx-confirm="Build, sign and publish the TV app? The televisions offer the new version in the library.">
+        <button class="plain">Publish the TV app</button>
+      </form>
+    </li>
+  </ul>
+</section>
+<div id="result" class="result">{{template "job" .Job}}</div>
+</div>
+{{end}}

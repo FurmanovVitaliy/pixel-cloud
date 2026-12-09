@@ -1,0 +1,7 @@
+[Unit]
+Description=PixelCloud: drop old image versions from the registry and Docker
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pixel-cloud-prune

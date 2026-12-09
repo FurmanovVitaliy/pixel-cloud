@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package hub.domain.station;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/hub/domain/station";
+
+// Represents system resource usage statistics
+message SystemLoad {
+    float cpu = 1;
+    float memory = 2;
+    float gpu = 3;
+    // network: the station's traffic in Mbit/s, sent and received; cpu, memory and gpu are
+    // percents.
+    float network = 4;
+    uint32 player_slots = 5;
+    // 6 was circle_version: the circle key is gone.
+    reserved 6;
+    reserved "circle_version";
+}
+

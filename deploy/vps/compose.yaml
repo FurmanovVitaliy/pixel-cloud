@@ -1,0 +1,151 @@
+# PixelCloud on the VPS. Everything uses the host's network and listens
+# on loopback, except Caddy (443 and the registry in the tunnel), the relay and the
+# hub's port for the stations (the tunnel address). nftables decides what reaches them (host/nftables.conf).
+#
+# All state, configs and secrets are under /srv/pixel-cloud, the encrypted volume; so is
+# Docker's own data (host/daemon.json): nothing here runs before pixel-cloud-unlock.
+
+x-service: &service
+  network_mode: host
+  restart: unless-stopped
+  logging:
+    driver: journald
+
+services:
+  postgres:
+    <<: *service
+    image: postgres:17
+    # Loopback only. Statements slower than 200 ms go to the log; no transaction is left open
+    # longer than a minute, whoever opened it. auth's role has its own, tighter limits
+    # (statement 5 s, lock 3 s, open transaction 10 s), set by auth-migrate.
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1",
+      "-c", "log_min_duration_statement=200ms",
+      "-c", "idle_in_transaction_session_timeout=60s",
+      "-c", "shared_buffers=256MB"]
+    environment:
+      POSTGRES_DB: sso
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
+    volumes:
+      - /srv/pixel-cloud/postgres:/var/lib/postgresql/data
+      - /srv/pixel-cloud/config/postgres-password:/run/secrets/postgres-password:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "sso"]
+      interval: 5s
+      retries: 20
+
+  # A Redis for each service (redis-auth.conf, redis-hub.conf): bind, port, the service's ACL user,
+  # the memory limit and the append-only file come from its config.
+  redis-auth:
+    <<: *service
+    image: redis:7.4
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - /srv/pixel-cloud/redis:/data
+      - /srv/pixel-cloud/config/redis-auth.conf:/usr/local/etc/redis/redis.conf:ro
+
+  redis-hub:
+    <<: *service
+    image: redis:7.4
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - /srv/pixel-cloud/redis-hub:/data
+      - /srv/pixel-cloud/config/redis-hub.conf:/usr/local/etc/redis/redis.conf:ro
+
+  # The migrations, as the database's administrator, before auth starts: they also make auth's
+  # role, which may only read and write the rows of its tables. auth never holds the
+  # administrator's password. Root in the container only to read the password file, which is the
+  # host's root's.
+  auth-migrate:
+    <<: *service
+    image: 127.0.0.1:${REGISTRY_PORT}/pixel-cloud/auth:${IMAGE_TAG}
+    restart: "no"
+    user: "0"
+    entrypoint: ["/app/migrator", "-migrations-path=/app/migrations"]
+    environment:
+      CONFIG_PATH: /etc/pixel-cloud/auth.yaml
+      PIXELCLOUD_PG_ADMIN_USER: postgres
+      PIXELCLOUD_PG_ADMIN_PASSWORD_FILE: /run/secrets/postgres-password
+    volumes:
+      - /srv/pixel-cloud/config/auth.yaml:/etc/pixel-cloud/auth.yaml:ro
+      - /srv/pixel-cloud/config/postgres-password:/run/secrets/postgres-password:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  auth:
+    <<: *service
+    image: 127.0.0.1:${REGISTRY_PORT}/pixel-cloud/auth:${IMAGE_TAG}
+    # The migrations ran in auth-migrate; auth connects as its own role.
+    entrypoint: ["/app/app"]
+    environment:
+      CONFIG_PATH: /etc/pixel-cloud/auth.yaml
+    volumes:
+      - /srv/pixel-cloud/config/auth.yaml:/etc/pixel-cloud/auth.yaml:ro
+      - /srv/pixel-cloud/tls:/tls:ro
+      - /srv/pixel-cloud/geoip:/geoip:ro
+    depends_on:
+      auth-migrate:
+        condition: service_completed_successfully
+      redis-auth:
+        condition: service_started
+
+  hub:
+    <<: *service
+    image: 127.0.0.1:${REGISTRY_PORT}/pixel-cloud/hub:${IMAGE_TAG}
+    environment:
+      CONFIG_PATH: /etc/pixel-cloud/hub.yaml
+    volumes:
+      - /srv/pixel-cloud/config/hub.yaml:/etc/pixel-cloud/hub.yaml:ro
+      - /srv/pixel-cloud/tls:/tls:ro
+      - /srv/pixel-cloud/geoip:/geoip:ro
+      - /srv/pixel-cloud/saves:/data/saves
+      - /srv/pixel-cloud/reports:/data/reports
+    depends_on: [redis-hub, auth]
+
+  gateway:
+    <<: *service
+    image: 127.0.0.1:${REGISTRY_PORT}/pixel-cloud/gateway:${IMAGE_TAG}
+    environment:
+      CONFIG_PATH: /etc/pixel-cloud/gateway.yaml
+    volumes:
+      - /srv/pixel-cloud/config/gateway.yaml:/etc/pixel-cloud/gateway.yaml:ro
+      - /srv/pixel-cloud/tls:/tls:ro
+    depends_on: [auth, hub]
+
+  # The session image for the stations. It takes pushes only on loopback, where
+  # the owner reaches it through SSH; the stations read it through Caddy in the tunnel.
+  registry:
+    <<: *service
+    image: registry:2.8.3
+    environment:
+      REGISTRY_HTTP_ADDR: 127.0.0.1:${REGISTRY_PORT}
+      REGISTRY_STORAGE_DELETE_ENABLED: "false"
+    volumes:
+      - /srv/pixel-cloud/registry:/var/lib/registry
+
+  # The relay for players without a direct path to a station: the only service
+  # besides Caddy that listens to the internet (host/nftables.conf).
+  coturn:
+    <<: *service
+    image: coturn/coturn:4.6.3
+    command: ["-c", "/etc/coturn/turnserver.conf"]
+    volumes:
+      - /srv/pixel-cloud/config/turnserver.conf:/etc/coturn/turnserver.conf:ro
+
+  caddy:
+    <<: *service
+    image: caddy:2.10
+    environment:
+      DOMAIN: ${DOMAIN}
+      VPS_TUNNEL_ADDR: ${VPS_TUNNEL_ADDR}
+      REGISTRY_PORT: ${REGISTRY_PORT}
+    volumes:
+      - /opt/pixel-cloud/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /srv/pixel-cloud/frontend:/srv/frontend:ro
+      - /srv/pixel-cloud/station:/srv/station:ro
+      - /srv/pixel-cloud/tls:/tls:ro
+      # Caddy's ACME account and the site's certificate key.
+      - /srv/pixel-cloud/caddy/data:/data
+      - /srv/pixel-cloud/caddy/config:/config
+    depends_on: [gateway, registry]

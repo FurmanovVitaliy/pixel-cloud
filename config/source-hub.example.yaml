@@ -1,0 +1,93 @@
+app:
+  name: hub-service
+  version: 0.1.0
+
+environment: local #local, dev, prod
+
+logger:
+  level: debug #debug, info, warn, error
+  json: false
+  source: true
+
+grpc:
+  # In a deployment: the WireGuard address of the VPS, so stations reach the hub only through
+  # the tunnel. Empty listens on all interfaces; calls from public addresses are
+  # refused either way.
+  host: ''
+  port: 44046
+  tls_enabled: true
+  timeout: 140s # each call; BindPlayer waits for CreatePlaySession, up to 2 min with the player's data restored
+
+# The gateway's listener: GatewayHub and GameLibrary, apart from the stations. Keep it
+# on loopback; TLS and timeout are those of grpc.
+gateway_grpc:
+  host: 127.0.0.1
+  port: 44047
+
+# The owner's panel: HubAdmin for clients with a certificate from the owner's CA.
+# Off without a port; client_ca is the owner's ca.pem. Required in prod.
+# admin_grpc:
+#   host: 127.0.0.1
+#   port: 44048
+#   client_ca: ./owner/ca.pem
+
+tls:
+  cert: ./tls/cert.pem # with ca: URI SAN spiffe://pixelcloud/hub, for servers and clients
+  key: ./tls/key.pem
+  # The CA of the services' certificates. Set, gateway_grpc takes only the gateway's certificate
+  # and the hub presents its own to auth. Required in prod.
+  ca: ./tls/services-ca.pem
+
+redis:
+  host: 'localhost'
+  port: 6379
+  password: 'CHANGE_ME'
+  db: 0
+  max_attempts: 5
+  retry_delay: 5s
+  dial_timeout: 5s
+  read_timeout: 5s
+  pool_size: 10
+
+auth_client: # the auth service the hub asks who a player is
+  address: localhost:44044
+  secure: true
+  timeout: 5s
+
+library:
+  public: false # true lets anyone read the game library without logging in
+
+geoip: # places players on the map to pick the nearest station; without it, by load only
+  path: ./services/hub/opt/GeoLite2-City.mmdb
+
+saves: # the copies of each player's data, sent by the stations; back it up with Redis
+  dir: ./data/saves
+  max_bytes: 2147483648 # a larger copy is refused
+  keep_versions: 5 # the last copies of a player kept, so the owner can undo a broken one
+reports: # the stations' reports of failed sessions, for the owner's panel (Failures)
+  dir: ./data/reports
+  keep: 50 # the newest of each station
+
+igdb: # names and describes the games stations bring; empty id/token keeps the stations' names
+  id: CHANGE_ME # Twitch application client id
+  token: CHANGE_ME # its app access token, lives ~60 days
+  query_timeout: 10s
+  max_screenshots: 5
+  max_artworks: 5
+  max_videos: 5
+
+# The one mode of the whole system; every station runs in it and the two never mix.
+# circle: the games of the stations' folders, open to every player. steam: the games of the
+# stations' Steam libraries; a player plays those their own Steam account owns. Changing it
+# restarts the library: the stations' games are reported again in the new mode.
+mode: circle
+
+steam: # the steam mode only
+  web_api_key: CHANGE_ME # Steam Web API key (https://steamcommunity.com/dev/apikey): which games a player owns
+  store_language: english # the language of the games' descriptions from the Steam store
+  timeout: 10s
+  owned_ttl: 1h # how long a player's owned games are kept before Steam is asked again; /legal#steam promises at most an hour
+
+limits: # per player account, counted by every copy of the hub; the gateway limits each address
+  plays_per_minute: 20 # POST /play
+  key_changes_per_hour: 60 # devices added and removed, the next upload's wraps, the Steam sign-in

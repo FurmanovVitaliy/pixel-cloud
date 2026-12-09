@@ -1,0 +1,16 @@
+[Unit]
+Description=PixelCloud station: the sessions' network, the internet without the local network
+Requires=docker.service
+After=docker.service
+# A restart of docker restarts this unit, which puts the rules back.
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/pixel-cloud-station/pixel-cloud-station session-net up
+# Its stop leaves the rules: rules for a bridge that is gone harm nothing, and a network never stays without
+# them; uninstall removes both.
+
+[Install]
+WantedBy=multi-user.target docker.service

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>OAuth Callback</title>
+    
+    <style nonce="{{ .Nonce }}">{{ .Style }}</style>
+</head>
+<body>
+    <div class="status-container">
+        <!-- Initial Loading State -->
+        <div class="loader"></div>
+        <p class="message">Connecting to GitHub...</p>
+
+        <!-- Success State (hidden by default) -->
+        <svg class="success-icon" viewBox="0 0 24 24" fill="none" stroke="var(--accent-color)" stroke-width="2">
+            <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p class="message" hidden>Authorization succeeded!<br>Closing window...</p>
+    </div>
+
+    <script nonce="{{ .Nonce }}">
+        const payload = {{ .Payload }};
+        const targetOrigin = "https://{{ .ClientAddress }}";
+
+        (function sendData() {
+            setTimeout(() => {
+                document.querySelector('.loader').style.display = 'none';
+                document.querySelector('.success-icon').previousElementSibling.style.display = 'none';
+                document.querySelectorAll('.message')[1].style.display = 'block';
+            }, 1000);
+
+            if (window.opener) {
+                console.log("[Popup] Sending data to parent");
+                window.opener.postMessage(payload, targetOrigin);
+            } else {
+                console.warn("[Popup] window.opener not found");
+            }
+
+            setTimeout(() => {
+                console.log("[Popup] Closing window");
+                window.close();
+            }, 3000);
+        })();
+    </script>
+</body>
+</html>
