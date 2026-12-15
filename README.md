@@ -18,27 +18,81 @@ Android TV, for you and the people you invite.
 [How it works](#how-it-fits-together) ·
 [Contribute](CONTRIBUTING.md)
 
-<img src=".github/assets/home.webp" alt="The PixelCloud home page" width="900">
+<a href="https://youtu.be/hCejbBg6_PY"><img src=".github/assets/play.gif" alt="Forza Horizon 4 streamed to a browser; click to watch the video on YouTube" width="900"></a>
+
+**~50 ms median frame delay at 1080p on clean Wi-Fi** ·
+H.265 / H.264 / AV1 on AMD and Intel GPUs ·
+browser and Android TV clients
 
 </div>
 
-## Why PixelCloud
+## For players
 
-- **Nothing to install for players.** A browser with WebRTC is enough: desktop, laptop, tablet or
-  phone. Android TV has its own app and signs in with a short code.
-- **Your hardware, your games.** The games stay installed on your own PC. The default **circle
-  mode** streams DRM-free games, such as GOG titles, to a small circle of people you invite.
-- **Built for latency first.** The stream trades frame rate before picture quality and picture
-  quality before delay. On a clean 1080p Wi-Fi path the measured frame delay is about 50 ms at the
-  median ([methodology and numbers](.agents/engineering/performance.md)).
-- **One clean container per session.** Each play session runs in its own container on the station,
-  with the player's saves kept between sessions.
-- **Gamepad-first, touch-friendly.** The whole site can be driven with a gamepad; without one, a
-  phone or tablet shows an on-screen gamepad over the game.
-- **Optional Steam mode.** Each player signs in with their own Steam account and plays the games
-  they own.
-- **Operator tooling included.** A local owner panel enrolls and revokes stations, signs station
-  releases, manages WireGuard peers and backups, and shows the services' status and logs.
+- **Nothing to install.** A browser with WebRTC is enough: desktop, laptop, tablet or phone.
+  Android TV has its own app and signs in with a short code shown on the screen.
+- **Play with a gamepad, a keyboard or a touch screen.** The whole site can be driven with a
+  gamepad; on a phone or tablet without one, an on-screen gamepad appears over the game.
+- **Your saves follow you.** Saves are kept between sessions and on every station of the
+  deployment. They are encrypted under your devices' keys, so the server stores them without being
+  able to read them.
+- **A dropped connection does not end the game.** If the network drops, the session pauses on the
+  station and you can come back to it.
+- **Your own Steam library** in Steam mode: sign in with your Steam account and play the games you
+  own that are installed on the station.
+
+## For hosts
+
+- **Your hardware, your games.** Games stay installed on your own Linux PC. Nothing is uploaded to
+  a third party, and no game store account is shared between players.
+- **Latency first.** The stream gives up frame rate before picture quality, and picture quality
+  before delay. Bitrate control was tuned against clean and noisy Wi-Fi, 4G, long-RTT and
+  bufferbloat profiles ([methodology and numbers](.agents/engineering/performance.md)).
+- **Modern games, not only retro.** At 1440p over H.265 a station has run Stalker 2 for over half
+  an hour without a capture error. Compiled shaders are cached per station, so a game's second
+  launch on that station does not compile them again.
+- **One clean container per session.** Each session runs in its own Docker container, which is
+  removed when the session ends. In circle mode the container has no network at all.
+- **Invite-only by default.** Players register with an invitation code; email confirmation and
+  password reset are built in.
+- **A cheap VPS is enough for the control plane.** The heavy work happens on the station; the VPS
+  runs the site, accounts, signaling and a TURN relay for players with no direct path.
+- **The VPS is not trusted with your players.** Browsers check each station against a certificate
+  signed by the owner's key, which never leaves the owner's PC, so a compromised VPS cannot swap in
+  a rogue station.
+- **Operator tooling included.** A local owner panel enrolls and revokes stations, publishes
+  signed station releases, manages WireGuard peers and backups, and shows service status and logs.
+
+## Two ways to share games
+
+| | Circle mode (default) | Steam mode (optional) |
+|---|---|---|
+| Games | DRM-free games in folders on the station, such as GOG titles | Steam games installed on the station |
+| Who can play a game | every invited player | a player whose Steam account owns it; the hub checks ownership through the Steam Web API |
+| Player's store account | none | the player's own, linked with Steam sign-in |
+| Session container | no network, read-only root filesystem | own Docker network and a writable root, so Steam can run |
+| Operator needs | nothing beyond the deployment | an own Steam Web API key and compliance with Steam's terms |
+
+In Steam mode the player signs in to Steam inside the stream once. On a station the owner marks as
+trusted, the sign-in is kept for the next session: the browser encrypts it under the player's
+device keys, so the control plane stores it without being able to read it. A deployment runs in
+one mode at a time.
+
+## How it compares
+
+PixelCloud is not the only way to stream games from your own PC. This is where it differs:
+
+| | PixelCloud | Sunshine + Moonlight | Wolf (Games on Whales) | Steam Remote Play |
+|---|---|---|---|---|
+| Player installs | nothing (browser); an app on Android TV | Moonlight app | Moonlight app | Steam or Steam Link app |
+| Accounts and invitations for other people | built in | no | no | Steam friends |
+| Container per session | yes | no, streams the host's desktop | yes | no |
+| Works outside the home network out of the box | yes, through the VPS and a TURN relay | needs port forwarding or a VPN | needs port forwarding or a VPN | through Steam's relay |
+| NVIDIA GPUs | not yet ([#5](https://github.com/FurmanovVitaliy/pixel-cloud/issues/5)) | yes | yes | yes |
+| Station OS | Linux | Windows, Linux, macOS | Linux | Windows, Linux, macOS |
+
+If you want to stream your own desktop to yourself on a LAN, Sunshine + Moonlight is the simpler
+choice. PixelCloud is for sharing a gaming PC with a small circle of people over the internet,
+from a browser.
 
 ## A look around
 
@@ -95,7 +149,7 @@ flowchart LR
 
 | Part | Requirements |
 |---|---|
-| Station | A Linux gaming PC with Docker, an AMD or Intel GPU with VA-API, access to `/dev/uinput`, and WireGuard. The games are installed locally. |
+| Station | A Linux gaming PC with Docker, an AMD or Intel GPU with VA-API, access to `/dev/uinput`, and WireGuard. The games are installed locally. NVIDIA (NVENC) is not supported yet: [#5](https://github.com/FurmanovVitaliy/pixel-cloud/issues/5), help wanted. |
 | Control plane | An always-on Linux host with Docker, a public IPv4 address and a domain. The deployment template targets Debian and terminates TLS with Caddy. |
 | Player | A browser with WebRTC and a gamepad, or an Android TV device. |
 
@@ -108,7 +162,11 @@ flowchart LR
 | Configure, upgrade, troubleshoot | [`docs/README.md`](docs/README.md) |
 | Build the Android TV app | [`tv-native/README.md`](tv-native/README.md) |
 
+<!-- DRAFT: how long a first install takes, once measured on a clean machine (#6, #7). -->
+
 Known limitations are listed in [`docs/known-limitations.md`](docs/known-limitations.md).
+
+### Security notice
 
 > [!CAUTION]
 > **The station is not a trusted environment. Run it only on hardware you control.** During a
@@ -137,15 +195,11 @@ Contributions are welcome — code, documentation, testing on new hardware, or i
   [Discussions](https://github.com/FurmanovVitaliy/pixel-cloud/discussions).
 - Report vulnerabilities privately as described in [`SECURITY.md`](SECURITY.md).
 
-| I want to… | Read |
-|---|---|
-| Find technical documents by task | [`.agents/README.md`](.agents/README.md) |
-| Understand the station | [`station-node/README.md`](station-node/README.md) |
-| See the public decision records | [`.agents/decisions/README.md`](.agents/decisions/README.md) |
-| Read the documentation rules | [`AGENTS.md`](AGENTS.md), then [`.agents/AGENTS.md`](.agents/AGENTS.md) |
-| Run the smoke test | [`scripts/smoke/README.md`](scripts/smoke/README.md) |
+Technical documents by task are in [`.agents/README.md`](.agents/README.md); the reasons behind
+the design are in the [public decision records](.agents/decisions/README.md).
 
-### Repository layout
+<details>
+<summary>Repository layout</summary>
 
 | Path | What it contains |
 |---|---|
@@ -160,6 +214,8 @@ Contributions are welcome — code, documentation, testing on new hardware, or i
 | `scripts/` | build, test and smoke-run helpers |
 | `docs/` | operator and contributor documentation |
 | `.agents/` | agent map, documentation policy, public ADRs and templates |
+
+</details>
 
 ## License
 
