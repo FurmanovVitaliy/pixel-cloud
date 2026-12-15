@@ -68,6 +68,30 @@ it('takes a press shorter than a frame', () => {
   expect(opened).toEqual(['/details'])
 })
 
+it('opens the first section on RB and the last on LB where none is open', () => {
+  const pad = fakePad()
+  const opened = sections(['/library', '/details', '/account'])
+  window.history.replaceState(null, '', '/')
+  stop = startPadNavigation()
+  vi.advanceTimersByTime(20)
+
+  pad.buttons[RB]!.pressed = true
+  vi.advanceTimersByTime(40)
+  pad.buttons[RB]!.pressed = false
+  vi.advanceTimersByTime(40)
+  // Back home, after the pad's memory of that step has gone stale.
+  window.history.replaceState(null, '', '/')
+  vi.advanceTimersByTime(2000)
+
+  const LB = 4
+  pad.buttons[LB]!.pressed = true
+  vi.advanceTimersByTime(40)
+  pad.buttons[LB]!.pressed = false
+  vi.advanceTimersByTime(40)
+
+  expect(opened).toEqual(['/library', '/account'])
+})
+
 it('pages on through the sections before the page has drawn the last one', () => {
   const pad = fakePad()
   const opened = sections(['/library', '/details', '/account'])
