@@ -58,12 +58,12 @@ detekt {
 }
 
 dependencies {
-    implementation "io.github.webrtc-sdk:android:150.7871.09"
-    implementation "com.squareup.okhttp3:okhttp:4.12.0"
-    implementation "org.bouncycastle:bcprov-jdk18on:1.78.1"
-    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
+    implementation "io.github.webrtc-sdk:android:150.7871.10"
+    implementation "com.squareup.okhttp3:okhttp:5.5.1"
+    implementation "org.bouncycastle:bcprov-jdk18on:1.87"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0"
     // QR on the sign-in screen. core encodes; the picture is drawn here.
-    implementation "com.google.zxing:core:3.5.3"
+    implementation "com.google.zxing:core:3.5.4"
     testImplementation "junit:junit:4.13.2"
-    testImplementation "org.json:json:20240303"
+    testImplementation "org.json:json:20260814"
 }
