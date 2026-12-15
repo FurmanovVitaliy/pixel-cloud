@@ -94,15 +94,17 @@ export function AccountPage() {
     // the hard line under the profile.
     <div className="flex h-full flex-col pt-8 sm:pt-10 short:pt-3" onScrollCapture={trackScrollTop}>
       <PixelField at="50% 25%" fixed={false} />
-      {/* A phone on its side keeps the profile to one low row, so the sections have the height. */}
+      {/* On a short phone screen, the stats wrap before squeezing the profile. */}
       <div className="flex shrink-0 flex-wrap items-center gap-4 border-b border-line pb-6 sm:gap-5 sm:pb-8 short:pb-3">
         <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-raised text-[22px] font-bold text-ink uppercase sm:size-16 sm:text-[26px] short:size-10 short:text-[18px]">
           {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="size-full object-cover" /> : user.username[0]}
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 short:max-lg:basis-48">
           <h1 className="truncate text-h1 font-bold tracking-[-0.02em] short:text-h2">{user.username}</h1>
           <p className="flex min-w-0 gap-2 text-[15px] text-muted">
-            <span className="truncate">{user.email}</span>
+            <span className="truncate short:max-lg:text-clip short:max-lg:whitespace-normal short:max-lg:wrap-anywhere">
+              {user.email}
+            </span>
             {user.role === 'ADMIN' && <span className="shrink-0 font-sans font-semibold text-ink">Admin</span>}
           </p>
         </div>
@@ -111,7 +113,7 @@ export function AccountPage() {
         {!stats.isError && (
           <div
             aria-hidden={!stats.data || undefined}
-            className={`max-lg:order-last max-lg:basis-full max-sm:flex max-sm:justify-center sm:max-lg:pl-[84px] short:order-none short:basis-auto short:pl-0! ${stats.data ? '' : 'invisible'}`}
+            className={`max-lg:order-last max-lg:basis-full max-sm:flex max-sm:justify-center sm:max-lg:pl-[84px] short:basis-auto short:pl-0! ${stats.data ? '' : 'invisible'}`}
           >
             <StatsStrip stats={stats.data} />
           </div>

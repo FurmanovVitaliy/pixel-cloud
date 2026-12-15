@@ -50,6 +50,9 @@ PixelCloud provides two player clients:
 - **Device keys:** generated on-device and persisted in IndexedDB (browser) or Android Keystore (`tv-native`) for unwrapping player save keys (`K_d`) and tracking archive versions.
 - **Router routes (`frontend/src/router.tsx`):** `/`, `/demo`, `/demo/game/:id`, `/demo/session/:gameId`, `/login`, `/tv`, `/register`, `/forgot-password`, `/verify-email`, `/library`, `/game/:id`, `/session/:gameId`, `/account`, `/details` (with legacy redirects `/reset`, `/faq`, `/about`, `/legal`, `/downloads`, `/info`). Visitors without an account see the `Demo` tab instead of `Library` while the optional guest showcase (`../services/demo.md`) answers with a game.
 
+On short viewports below the desktop breakpoint, the account header wraps long
+email addresses rather than clipping them (`frontend/src/pages/AccountPage.tsx`).
+
 ## Main flows
 
 - `../flows/authentication.md`
