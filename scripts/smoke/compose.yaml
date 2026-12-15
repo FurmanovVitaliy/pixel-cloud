@@ -15,7 +15,7 @@ services:
     volumes:
       - postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "sso"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "sso"]
       interval: 1s
       retries: 60
   # A Redis for each service, as on the VPS (deploy/vps/config/redis-*.conf): the service's ACL user

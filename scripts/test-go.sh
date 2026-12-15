@@ -26,10 +26,10 @@ trap cleanup EXIT
 docker run -d --rm --name "$tag-postgres" -e POSTGRES_PASSWORD=test -p "127.0.0.1:$pg_port:5432" postgres:17 >/dev/null
 docker run -d --rm --name "$tag-redis" -p "127.0.0.1:$redis_port:6379" redis:7.4 >/dev/null
 for _ in $(seq 60); do
-    docker exec "$tag-postgres" pg_isready -U postgres -q 2>/dev/null && break
+    docker exec "$tag-postgres" pg_isready -h 127.0.0.1 -U postgres -q 2>/dev/null && break
     sleep 1
 done
-docker exec "$tag-postgres" pg_isready -U postgres -q
+docker exec "$tag-postgres" pg_isready -h 127.0.0.1 -U postgres -q
 
 export AUTH_TEST_POSTGRES_DSN="postgres://postgres:test@127.0.0.1:$pg_port/postgres?sslmode=disable"
 export AUTH_TEST_REDIS_ADDR="127.0.0.1:$redis_port"

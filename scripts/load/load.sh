@@ -24,7 +24,7 @@ for svc in auth hub; do
   docker run -d --rm --name "$tag-redis-$svc" -p "127.0.0.1:${!port_var}:6379" redis:7.4 \
     redis-server --maxmemory 512mb --maxmemory-policy noeviction --appendonly yes --appendfsync everysec >/dev/null
 done
-for _ in $(seq 60); do docker exec "$tag-postgres" pg_isready -q -U postgres && break; sleep 1; done
+for _ in $(seq 60); do docker exec "$tag-postgres" pg_isready -h 127.0.0.1 -q -U postgres && break; sleep 1; done
 
 echo "== auth: VerifyAccess"
 (cd "$root/services/auth" && AUTH_LOAD_POSTGRES="postgres://postgres:load@127.0.0.1:$pg_port/postgres?sslmode=disable" \
