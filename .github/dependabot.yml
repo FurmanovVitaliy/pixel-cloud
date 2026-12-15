@@ -53,6 +53,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # v6 bundles a caching component under separate, non-open-source license terms.
+      - dependency-name: gradle/actions/setup-gradle
+        update-types: ["version-update:semver-major"]
     groups:
       actions:
         patterns: ["*"]
