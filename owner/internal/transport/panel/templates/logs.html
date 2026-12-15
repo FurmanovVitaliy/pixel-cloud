@@ -1,0 +1,24 @@
+{{define "content"}}
+<div class="head">
+<h1>Logs</h1>
+<p class="lede">journald on the VPS, kept in memory there. A restart of the VPS clears it.</p>
+<form id="log-form" class="toolbar" action="/logs" hx-get="/logs/lines" hx-target="#log" hx-swap="outerHTML"
+      hx-trigger="change, submit, input changed delay:500ms from:input[name=grep]">
+  <label>Service
+    <select name="service">
+      {{range .Services}}<option{{if eq . $.Query.Service}} selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <label>Lines
+    <select name="lines">
+      {{range .Counts}}<option{{if eq . $.Query.Lines}} selected{{end}}>{{.}}</option>{{end}}
+    </select>
+  </label>
+  <label>Search <input type="search" name="grep" value="{{.Query.Grep}}" maxlength="200" size="24"></label>
+  <label class="check"><input type="checkbox" name="errors" value="1"{{if .Query.Errors}} checked{{end}}> Errors only</label>
+  <label class="check"><input type="checkbox" name="follow" value="1"{{if .Follow}} checked{{end}}> Follow</label>
+  <button class="plain">Refresh</button>
+</form>
+</div>
+{{template "log-lines" .}}
+{{end}}

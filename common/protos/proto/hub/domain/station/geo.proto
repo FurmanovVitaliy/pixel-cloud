@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package hub.domain.station;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/hub/domain/station";
+
+// Represents geographical data of a station
+message GeoData {
+    string country = 1;
+    string region = 2;
+    string city = 3;
+    double latitude = 4;
+    double longitude = 5;
+    string timezone = 6;
+}
+

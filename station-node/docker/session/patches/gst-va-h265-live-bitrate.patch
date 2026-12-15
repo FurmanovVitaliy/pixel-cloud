@@ -1,0 +1,311 @@
+vah265enc: a bitrate set while encoding in CBR goes to the next frame, without a new sequence.
+
+GStreamer 1.28's vah265enc reopens the VA encoder on any change of "bitrate" and starts again
+with an IDR: on a player's network each change was a key frame of 130-400 KB. The VA
+rate-control parameter may come with any picture; Mesa's radeonsi takes it from the next frame.
+Applies to gst-plugins-bad 1.28.7.
+
+The CPB is a quarter of a second of the bitrate instead of 2 s, at the start and at each live
+bitrate: it bounds the largest frame, and the first key frame after the capture stopped for a
+loading game was 400-504 KB at 8 Mbit/s, half a second of the stream at once. Below half a second upstream takes only its own
+default; this is that default. A live bitrate takes its own quarter, not the opening bitrate's.
+
+A new frame rate alone in the input caps, at or below the rate the encoder was opened at, also
+goes to the next frame without a new sequence: upstream reopens the encoder on any new caps, and
+each switch of the station between 60 and 30 fps was a key frame. The frame rate
+parameter goes before the rate control's, as the driver divides the bitrate into each frame's
+budget by it. The VUI timing of the SPS takes the new rate at the next IDR; the level stays the
+opened rate's, so above it the encoder is reopened, as upstream does.
+
+The GOP may be up to 32768 frames instead of 1024: the encoder gave a key frame every 1024
+frames (17 s at 60 fps) that nobody asked for, 110-290 KB each at 9-15 Mbit/s, and the page cut
+the bitrate 0.6 s after 9 of its 21 cuts in a test session; the browser asks for a key
+frame when it needs one. The POC stays within the 16 bits H.265 allows; the map of the GOP's
+frames is allocated apart from the instance, which GLib takes up to 64 KB.
+
+A min-qp set while encoding in CBR goes to the next frame the same way: on AMD's VCN neither the
+HRD buffer nor a max frame size bounds an I-frame, only min-qp does, and a scene cut at
+min-qp 1 was 1.4 MB at 25 Mbit/s — hundreds of packets lost on a path with room.
+Upstream takes a new min-qp only at its next reopen.
+
+--- a/sys/va/gstvah265enc.c
++++ b/sys/va/gstvah265enc.c
+@@ -135,7 +135,10 @@
+ #define MAX_PPS_HDR_SIZE 274
+ #define MAX_SLICE_HDR_SIZE 33660
+ 
+-#define MAX_GOP_SIZE  1024
++/* PixelCloud: 32768, not 1024: a key frame every 1024 frames (17 s at 60 fps) the browser did not
++ * ask for; 110-290 KB each, and the page cut the bitrate after 9 of 21 of them. The
++ * POC stays within 16 bits, the most H.265 has. */
++#define MAX_GOP_SIZE  32768
+ 
+ /* The max tiles in column according to spec A1 */
+ #define MAX_COL_TILES 20
+@@ -302,7 +305,8 @@
+     guint32 highest_pyramid_level;
+     /* If open GOP, I frames within a GOP. */
+     guint32 num_iframes;
+-    /* A map of all frames types within a GOP. */
++    /* A map of all frames types within a GOP. PixelCloud: MAX_GOP_SIZE of them, apart from the
++     * instance: GLib takes an instance of up to 64 KB, and 32768 of them are 640 KB. */
+     struct
+     {
+       guint8 slice_type;
+@@ -311,7 +315,7 @@
+       /* Only for b pyramid */
+       gint left_ref_poc_diff;
+       gint right_ref_poc_diff;
+-    } frame_types[MAX_GOP_SIZE];
++    } *frame_types;
+ 
+     /* Max poc within a GOP. */
+     guint32 max_pic_order_cnt;
+@@ -357,6 +361,22 @@
+     guint cpb_length_bits;
+   } rc;
+ 
++  /* PixelCloud: a bitrate set while encoding in CBR, applied from the next frame without a new
++   * sequence; 0 for none. */
++  gint live_bitrate;
++
++  /* PixelCloud: a frame rate that came in new caps while encoding in CBR, applied from the next
++   * frame without a new sequence; the rate the encoder was opened at bounds it, since the level
++   * is that rate's. */
++  gint live_framerate;
++
++  /* PixelCloud: a min-qp set while encoding in CBR, plus one (0 for none), applied from the next
++   * frame without a new sequence: on AMD's VCN only min-qp bounds the I-frame of a new scene, and
++   * the station sets it by the bitrate. */
++  gint live_min_qp;
++  gint opened_fps_n;
++  gint opened_fps_d;
++
+   GstH265VPS vps_hdr;
+   GstH265SPS sps_hdr;
+ };
+@@ -1853,6 +1873,8 @@
+   return (*b)->poc - (*a)->poc;
+ }
+ 
++static void _h265_calculate_bitrate_hrd (GstVaH265Enc * self);
++
+ static gboolean
+ _h265_encode_one_frame (GstVaH265Enc * self, GstVideoCodecFrame * gst_frame)
+ {
+@@ -1878,6 +1900,51 @@
+   if (self->aud && !_h265_add_aud (self, frame))
+     return FALSE;
+ 
++  {
++    guint live = (guint) g_atomic_int_exchange (&self->live_bitrate, 0);
++    gboolean fps = g_atomic_int_exchange (&self->live_framerate, FALSE);
++    guint min_qp = (guint) g_atomic_int_exchange (&self->live_min_qp, 0);
++    if (min_qp > 0) {
++      self->rc.min_qp = MIN (min_qp - 1, self->rc.max_qp);
++      GST_INFO_OBJECT (self, "min-qp %u from frame poc %d without a new sequence",
++          self->rc.min_qp, frame->poc);
++    }
++    if (fps) {
++      base->frame_duration = gst_util_uint64_scale (GST_SECOND,
++          GST_VIDEO_INFO_FPS_D (&base->in_info),
++          GST_VIDEO_INFO_FPS_N (&base->in_info));
++      GST_INFO_OBJECT (self, "framerate %d/%d from frame poc %d without a new sequence",
++          GST_VIDEO_INFO_FPS_N (&base->in_info),
++          GST_VIDEO_INFO_FPS_D (&base->in_info), frame->poc);
++    }
++    if (live > 0) {
++      self->rc.max_bitrate = live;
++      self->rc.target_bitrate = live;
++      /* Not the property: it holds the CPB of the bitrate the encoder opened at. */
++      self->rc.cpb_size = 0;
++      _h265_calculate_bitrate_hrd (self);
++      GST_INFO_OBJECT (self, "bitrate %u kbps from frame poc %d without a new sequence",
++          live, frame->poc);
++    }
++    if (live > 0 || fps || min_qp > 0) {
++      /* An IDR sends all of them below. The frame rate goes first: the driver divides the
++       * bitrate by it into each frame's budget. */
++      if (frame->poc != 0) {
++        if (fps && !gst_va_base_enc_add_frame_rate_parameter (base,
++                frame->base.picture))
++          return FALSE;
++        if (!gst_va_base_enc_add_rate_control_parameter (base, frame->base.picture,
++                self->rc.rc_ctrl_mode, self->rc.max_bitrate_bits,
++                self->rc.target_percentage, self->rc.qp_i, self->rc.min_qp,
++                self->rc.max_qp, self->rc.mbbrc))
++          return FALSE;
++        if (!gst_va_base_enc_add_hrd_parameter (base, frame->base.picture,
++                self->rc.rc_ctrl_mode, self->rc.cpb_length_bits))
++          return FALSE;
++      }
++    }
++  }
++
+   /* Repeat the VPS/SPS for IDR. */
+   if (frame->poc == 0) {
+     VAEncSequenceParameterBufferHEVC sequence;
+@@ -2029,7 +2096,7 @@
+ static void
+ frame_setup_from_gop (GstVaH265Enc * self, GstVaH265EncFrame * frame, guint i)
+ {
+-  g_assert (i < 1024);
++  g_assert (i < MAX_GOP_SIZE);
+ 
+   frame->type = self->gop.frame_types[i].slice_type;
+   frame->is_ref = self->gop.frame_types[i].is_ref;
+@@ -2574,7 +2641,9 @@
+   self->gop.ip_period = 0;
+   self->gop.low_delay_b_mode = FALSE;
+   self->gop.highest_pyramid_level = 0;
+-  memset (self->gop.frame_types, 0, sizeof (self->gop.frame_types));
++  if (self->gop.frame_types)
++    memset (self->gop.frame_types, 0,
++        MAX_GOP_SIZE * sizeof (*self->gop.frame_types));
+   self->gop.cur_frame_index = 0;
+   self->gop.max_pic_order_cnt = 0;
+   self->gop.log2_max_pic_order_cnt = 0;
+@@ -3225,8 +3294,10 @@
+   }
+ 
+   if (self->rc.cpb_size == 0) {
+-    /* We cache 2 second coded data by default. */
+-    self->rc.cpb_size = self->rc.max_bitrate * 2;
++    /* PixelCloud: a quarter of a second of coded data, not 2 s: the CPB bounds the largest
++     * frame, and the first key frame after the capture stops for seconds was 400-504 KB at
++     * 8 Mbit/s — half a second of the stream at once on a 4G path. */
++    self->rc.cpb_size = MAX (self->rc.max_bitrate / 4, 1);
+     GST_INFO_OBJECT (self, "Adjust cpb_size to: %d", self->rc.cpb_size);
+   }
+ 
+@@ -3816,8 +3887,8 @@
+   }
+ 
+   /* Do not use a too huge GOP size. */
+-  if (self->gop.idr_period > 1024) {
+-    self->gop.idr_period = 1024;
++  if (self->gop.idr_period > MAX_GOP_SIZE) {
++    self->gop.idr_period = MAX_GOP_SIZE;
+     GST_INFO_OBJECT (self, "Lowering the GOP size to %d", self->gop.idr_period);
+   }
+ 
+@@ -4643,6 +4714,8 @@
+     GST_ERROR_OBJECT (self, "Failed to open the VA encoder.");
+     return FALSE;
+   }
++  self->opened_fps_n = GST_VIDEO_INFO_FPS_N (&base->in_info);
++  self->opened_fps_d = GST_VIDEO_INFO_FPS_D (&base->in_info);
+ 
+   max_ref_frames = self->gop.b_pyramid ?
+       self->gop.highest_pyramid_level + 2 : self->gop.num_ref_frames;
+@@ -4719,6 +4792,58 @@
+   return GST_VIDEO_ENCODER_CLASS (parent_class)->start (venc);
+ }
+ 
++/* PixelCloud: whether the new caps differ from those encoding now in the frame rate alone, at or
++ * below the rate the encoder was opened at, while encoding in CBR. */
++static gboolean
++_h265_framerate_only (GstVaH265Enc * self, GstVideoCodecState * state)
++{
++  GstVaBaseEnc *base = GST_VA_BASE_ENC (self);
++  gint fps_n = GST_VIDEO_INFO_FPS_N (&state->info);
++  gint fps_d = GST_VIDEO_INFO_FPS_D (&state->info);
++  GstCaps *was, *now;
++  gboolean same;
++
++  if (!base->input_state || !base->input_state->caps || !base->encoder
++      || !gst_va_encoder_is_open (base->encoder)
++      || self->rc.rc_ctrl_mode != VA_RC_CBR)
++    return FALSE;
++  if (fps_n <= 0 || fps_d <= 0 || self->opened_fps_n <= 0
++      || self->opened_fps_d <= 0)
++    return FALSE;
++  if ((guint64) fps_n * self->opened_fps_d >
++      (guint64) self->opened_fps_n * fps_d)
++    return FALSE;
++
++  was = gst_caps_copy (base->input_state->caps);
++  now = gst_caps_copy (state->caps);
++  gst_structure_remove_field (gst_caps_get_structure (was, 0), "framerate");
++  gst_structure_remove_field (gst_caps_get_structure (now, 0), "framerate");
++  same = gst_caps_is_equal (was, now);
++  gst_caps_unref (was);
++  gst_caps_unref (now);
++  return same;
++}
++
++/* PixelCloud: GStreamer 1.28 reopens the VA encoder on any new caps and starts again with an
++ * IDR; the station switches 60 <-> 30 fps while a player plays, and each
++ * switch was a key frame. A new frame rate alone goes to the next frame instead. */
++static gboolean
++gst_va_h265_enc_set_format (GstVideoEncoder * venc, GstVideoCodecState * state)
++{
++  GstVaBaseEnc *base = GST_VA_BASE_ENC (venc);
++  GstVaH265Enc *self = GST_VA_H265_ENC (venc);
++
++  if (!_h265_framerate_only (self, state))
++    return GST_VIDEO_ENCODER_CLASS (parent_class)->set_format (venc, state);
++
++  gst_video_codec_state_unref (base->input_state);
++  base->input_state = gst_video_codec_state_ref (state);
++  GST_VIDEO_INFO_FPS_N (&base->in_info) = GST_VIDEO_INFO_FPS_N (&state->info);
++  GST_VIDEO_INFO_FPS_D (&base->in_info) = GST_VIDEO_INFO_FPS_D (&state->info);
++  g_atomic_int_set (&self->live_framerate, TRUE);
++  return TRUE;
++}
++
+ static gboolean
+ gst_va_h265_enc_new_frame (GstVaBaseEnc * base, GstVideoCodecFrame * frame)
+ {
+@@ -4800,6 +4925,9 @@
+ {
+   GstVaH265Enc *self = GST_VA_H265_ENC (instance);
+ 
++  self->gop.frame_types =
++      g_malloc0 (MAX_GOP_SIZE * sizeof (*self->gop.frame_types));
++
+   /* default values */
+   self->prop.key_int_max = 0;
+   self->prop.num_bframes = 0;
+@@ -4864,6 +4992,10 @@
+       break;
+     case PROP_MIN_QP:
+       self->prop.min_qp = g_value_get_uint (value);
++      if (GST_VA_BASE_ENC (self)->encoder
++          && gst_va_encoder_is_open (GST_VA_BASE_ENC (self)->encoder)
++          && self->rc.rc_ctrl_mode == VA_RC_CBR)
++        g_atomic_int_set (&self->live_min_qp, (gint) self->prop.min_qp + 1);
+       break;
+     case PROP_MAX_QP:
+       self->prop.max_qp = g_value_get_uint (value);
+@@ -4911,7 +5043,13 @@
+     case PROP_BITRATE:
+       self->prop.bitrate = g_value_get_uint (value);
+       no_effect = FALSE;
+-      g_atomic_int_set (&GST_VA_BASE_ENC (self)->reconf, TRUE);
++      if (GST_VA_BASE_ENC (self)->encoder
++          && gst_va_encoder_is_open (GST_VA_BASE_ENC (self)->encoder)
++          && self->rc.rc_ctrl_mode == VA_RC_CBR && self->prop.bitrate > 0) {
++        g_atomic_int_set (&self->live_bitrate, (gint) self->prop.bitrate);
++      } else {
++        g_atomic_int_set (&GST_VA_BASE_ENC (self)->reconf, TRUE);
++      }
+       break;
+     case PROP_TARGET_PERCENTAGE:
+       self->prop.target_percentage = g_value_get_uint (value);
+@@ -5062,6 +5200,7 @@
+   g_clear_pointer (&self->partition.num_ctu_in_slice, g_free);
+   g_clear_pointer (&self->partition.tile_ctu_cols, g_free);
+   g_clear_pointer (&self->partition.tile_ctu_rows, g_free);
++  g_clear_pointer (&self->gop.frame_types, g_free);
+ 
+   G_OBJECT_CLASS (parent_class)->dispose (object);
+ }
+@@ -5130,6 +5269,7 @@
+ 
+   venc_class->flush = GST_DEBUG_FUNCPTR (gst_va_h265_enc_flush);
+   venc_class->start = GST_DEBUG_FUNCPTR (gst_va_h265_enc_start);
++  venc_class->set_format = GST_DEBUG_FUNCPTR (gst_va_h265_enc_set_format);
+ 
+   va_enc_class->reset_state = GST_DEBUG_FUNCPTR (gst_va_h265_enc_reset_state);
+   va_enc_class->reconfig = GST_DEBUG_FUNCPTR (gst_va_h265_enc_reconfig);

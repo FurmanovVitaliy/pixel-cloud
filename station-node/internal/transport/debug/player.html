@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PixelCloud station debug player</title>
+<style>
+  body { margin: 0; background: #111; color: #ddd; font: 14px/1.4 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 12px; }
+  button, select, input { padding: 5px 10px; font: inherit; }
+  video { display: block; width: 100vw; max-height: calc(100vh - 110px); background: #000; }
+  pre { margin: 0; padding: 4px 12px; color: #9a9; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <input id="username" value="debug_player" size="14" aria-label="username">
+  <select id="game" aria-label="game"></select>
+  <button id="play">Play</button>
+  <button id="stop" disabled>Stop</button>
+  <span id="state">idle</span>
+  <span id="pad">no gamepad — press any button on it</span>
+</header>
+<video id="video" autoplay playsinline></video>
+<pre id="stats"></pre>
+<script>
+const $ = (id) => document.getElementById(id);
+const stateEl = $('state'), statsEl = $('stats'), video = $('video'), padEl = $('pad');
+let pc = null, statsTimer = null, inputChannel = null, lastInput = '', sessionId = null;
+
+async function api(path, body) {
+  const res = await fetch('/debug/' + path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error ?? res.statusText);
+  return data;
+}
+
+async function loadGames() {
+  const { games } = await api('scanner/games');
+  for (const g of games.flat()) $('game').add(new Option(g.name, g.id));
+}
+
+// Message format of the station input channel: btnN is 0/1 for buttons and the analog
+// value for triggers (btn6, btn7); axes0/axes1 are the left/right sticks.
+function gamepadState(pad) {
+  const state = {};
+  pad.buttons.forEach((b, i) => { state['btn' + i] = (i === 6 || i === 7) ? b.value : (b.pressed ? 1 : 0); });
+  state.axes0 = { x: pad.axes[0] ?? 0, y: pad.axes[1] ?? 0 };
+  state.axes1 = { x: pad.axes[2] ?? 0, y: pad.axes[3] ?? 0 };
+  return state;
+}
+
+function sendInput(state) {
+  if (!inputChannel || inputChannel.readyState !== 'open') return false;
+  inputChannel.send(JSON.stringify(state));
+  return true;
+}
+
+function pollGamepad() {
+  // On the station machine the browser also sees the virtual gamepads of the sessions;
+  // reading one back would loop its state into itself.
+  const pad = navigator.getGamepads().find((p) => p && p.connected && !p.id.includes('virtual-gamepad-'));
+  if (pad) {
+    padEl.textContent = pad.id;
+    const state = gamepadState(pad);
+    const serialized = JSON.stringify(state);
+    if (serialized !== lastInput && sendInput(state)) lastInput = serialized;
+  }
+  requestAnimationFrame(pollGamepad);
+}
+
+function iceGatheringComplete(conn) {
+  if (conn.iceGatheringState === 'complete') return Promise.resolve();
+  return new Promise((resolve) => {
+    conn.addEventListener('icegatheringstatechange', () => {
+      if (conn.iceGatheringState === 'complete') resolve();
+    });
+  });
+}
+
+function showStats() {
+  const prev = {};
+  const kbps = (r) => (prev[r.kind] ? Math.round((r.bytesReceived - prev[r.kind].bytesReceived) * 8 / 1000) : 0);
+  const jitterMs = (r) =>
+    (r.jitterBufferEmittedCount ? Math.round(r.jitterBufferDelay / r.jitterBufferEmittedCount * 1000) : 0);
+  statsTimer = setInterval(async () => {
+    const lines = {};
+    for (const r of (await pc.getStats()).values()) {
+      if (r.type !== 'inbound-rtp') continue;
+      if (r.kind === 'video') {
+        lines.video = `video  ${r.frameWidth}x${r.frameHeight}  ${r.framesPerSecond ?? 0} fps  ${kbps(r)} kbit/s  ` +
+          `lost ${r.packetsLost}  dropped ${r.framesDropped}  jitter buffer ${jitterMs(r)} ms`;
+      } else {
+        lines.audio = `audio  ${kbps(r)} kbit/s  lost ${r.packetsLost}  level ${(r.audioLevel ?? 0).toFixed(3)}  ` +
+          `jitter buffer ${jitterMs(r)} ms`;
+      }
+      prev[r.kind] = r;
+    }
+    statsEl.textContent = [lines.video, lines.audio].filter(Boolean).join('\n');
+  }, 1000);
+}
+
+async function play() {
+  $('play').disabled = true;
+  sessionId = 'debug-' + Date.now().toString(36);
+  stateEl.textContent = 'creating session…';
+  await api('session/create', { session_id: sessionId, username: $('username').value, game_id: $('game').value });
+  $('stop').disabled = false;
+
+  stateEl.textContent = 'requesting offer…';
+  const { offer, candidates } = await api('session/stream', { session_id: sessionId });
+
+  pc = new RTCPeerConnection();
+  // Both tracks go into one stream so the video element also plays the sound.
+  const stream = new MediaStream();
+  video.srcObject = stream;
+  pc.ontrack = (e) => stream.addTrack(e.track);
+  pc.onconnectionstatechange = () => { stateEl.textContent = pc.connectionState; };
+  pc.ondatachannel = (e) => { inputChannel = e.channel; lastInput = ''; };
+
+  await pc.setRemoteDescription(offer);
+  for (const c of candidates) await pc.addIceCandidate(c);
+  await pc.setLocalDescription(await pc.createAnswer());
+  await iceGatheringComplete(pc);
+  await api('session/answer', { session_id: sessionId, sdp: pc.localDescription.sdp });
+  showStats();
+}
+
+async function stop() {
+  clearInterval(statsTimer);
+  if (pc) pc.close();
+  pc = null;
+  inputChannel = null;
+  $('stop').disabled = true;
+  if (sessionId) await api('session/stop', { session_id: sessionId }).catch(() => {});
+  sessionId = null;
+  stateEl.textContent = 'stopped';
+  $('play').disabled = false;
+}
+
+const fail = (e) => { stateEl.textContent = 'error: ' + e.message; $('play').disabled = false; };
+$('play').onclick = () => play().catch(fail);
+$('stop').onclick = () => stop().catch(fail);
+loadGames().catch(fail);
+requestAnimationFrame(pollGamepad);
+</script>
+</body>
+</html>

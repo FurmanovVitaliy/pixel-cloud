@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Keeps the VPS's disk from filling with old versions: in the registry each image keeps its two
+# newest tags, the tag the services run (IMAGE_TAG) and the session image the stations are
+# pinned to (/srv/pixel-cloud/station/session-image); Docker drops the images nothing runs.
+# A weekly timer runs it (pixel-cloud-prune.timer); -n only tells what would go.
+#
+# Never `garbage-collect --delete-untagged`: registry 2.8 counts the manifests inside an image
+# index as untagged and deletes them, and the index no longer pulls. Here the
+# manifests to keep are worked out from the kept tags, their indexes included, and only the
+# others are let go before an ordinary garbage-collect.
+set -euo pipefail
+set -a; source /opt/pixel-cloud/.env; set +a
+
+# Docker runs only after pixel-cloud-unlock opened the encrypted volume: nothing to do before.
+if ! systemctl is-active --quiet docker; then
+  echo "docker is not running (the volume is locked?): nothing pruned"
+  exit 0
+fi
+
+dry=
+[[ ${1:-} == -n ]] && dry=1
+keep=${PIXEL_CLOUD_PRUNE_KEEP:-2}
+store=/srv/pixel-cloud/registry/docker/registry/v2
+pinned=$(sed -n 's/.*@\(sha256:[0-9a-f]\{64\}\)$/\1/p' /srv/pixel-cloud/station/session-image 2>/dev/null || true)
+
+plan=$(python3 - "$store" "$keep" "${IMAGE_TAG:-}" "$pinned" <<'EOF'
+import json, os, sys
+
+store, keep, image_tag, pinned = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
+repos = os.path.join(store, "repositories")
+
+def blob(digest):
+    algo, hexd = digest.split(":")
+    with open(os.path.join(store, "blobs", algo, hexd[:2], hexd, "data"), "rb") as f:
+        return f.read()
+
+def with_children(digest, seen):
+    if digest in seen:
+        return
+    seen.add(digest)
+    try:
+        manifest = json.loads(blob(digest))
+    except (OSError, ValueError):
+        return
+    for child in manifest.get("manifests", []):
+        with_children(child["digest"], seen)
+
+for ns in sorted(os.listdir(repos)):
+    for name in sorted(os.listdir(os.path.join(repos, ns))):
+        repo = os.path.join(repos, ns, name)
+        tags_dir = os.path.join(repo, "_manifests", "tags")
+        tags = {}
+        for tag in os.listdir(tags_dir):
+            link = os.path.join(tags_dir, tag, "current", "link")
+            if os.path.exists(link):
+                tags[tag] = (os.path.getmtime(link), open(link).read().strip())
+        newest = sorted(tags, key=lambda t: tags[t][0], reverse=True)[:keep]
+        kept_tags = {t for t in tags if t in newest or t == image_tag or tags[t][1] == pinned}
+        manifests = set()
+        for t in kept_tags:
+            with_children(tags[t][1], manifests)
+        # The stations' image stays even if its tag went: they pull it by digest.
+        if pinned:
+            with_children(pinned, manifests)
+        for t in sorted(set(tags) - kept_tags):
+            print("tag", os.path.join(tags_dir, t))
+        revisions = os.path.join(repo, "_manifests", "revisions", "sha256")
+        for hexd in sorted(os.listdir(revisions)):
+            if "sha256:" + hexd not in manifests:
+                print("revision", os.path.join(revisions, hexd))
+EOF
+)
+
+tags=$(grep -c '^tag ' <<<"$plan" || true)
+revisions=$(grep -c '^revision ' <<<"$plan" || true)
+echo "registry: $tags old tags, $revisions manifests to let go"
+if [[ -n $dry ]]; then
+  sed 's#/srv/pixel-cloud/registry/docker/registry/v2/repositories/##' <<<"$plan"
+  exit 0
+fi
+
+if (( tags + revisions > 0 )); then
+  cd /opt/pixel-cloud
+  docker compose stop registry >/dev/null
+  trap 'docker compose start registry >/dev/null' EXIT
+  while read -r _ path; do rm -rf -- "$path"; done <<<"$plan"
+  docker compose run --rm --no-deps registry garbage-collect /etc/docker/registry/config.yml >/dev/null
+  docker compose start registry >/dev/null
+  trap - EXIT
+fi
+docker image prune -a -f | tail -1
+du -sh /srv/pixel-cloud/registry

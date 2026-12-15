@@ -1,0 +1,101 @@
+# The guest showcase's station: a station-node on the VPS itself, CPU-encoded, one game, no
+# saves. Its hub is the showcase's service (compose, profile demo) on loopback, never the hub:
+# the station is no part of the players' system. setup-host.sh renders it into
+# /opt/pixel-cloud/templates/demo-station.yaml and pixel-cloud-demo-station installs it once as
+# /srv/pixel-cloud/demo-station/config.yaml; the image line follows every publish
+# (deploy/vps/owner/publish.sh demo).
+environment: prod
+
+logger:
+  level: info
+  json: true
+  source: false
+
+hub_client:
+  # The showcase's service, on loopback; its certificate is its own, made by
+  # pixel-cloud-demo-station, and the station trusts only it.
+  target: '127.0.0.1:44050'
+  secure: true
+  ca: /srv/pixel-cloud/demo/station.pem
+
+tls:
+  cert: /srv/pixel-cloud/demo/station.pem
+
+scanner:
+  rescan_interval: 30m
+  parallel_workers: 1
+  enable_local_scanner: true
+
+scanner_search:
+  catalogs:
+    - /srv/pixel-cloud/demo-station/games
+  target_names:
+    - Freedoom
+  target_extensions:
+    - '.x86_64'
+  excluded_dirs:
+    - temp
+    - cache
+  max_parallel_scans: 1
+
+monitoring:
+  collection_interval: 30s
+  enable_cpu: true
+  enable_ram: true
+  enable_gpu: false
+  enable_network: true
+  history_size: 10
+
+debug_api:
+  enabled: false
+
+session:
+  # Its own prefix: the station removes containers of its prefix when it starts, and compose's
+  # must not be among them.
+  container_prefix: pc-demo-
+  max_sessions: 1
+  drivers:
+    sandbox: docker
+    input: uinput
+    media: software
+  # Pulled from the VPS's registry when the local copy is gone (pixel-cloud-prune drops
+  # images nothing runs); pixel-cloud-demo-station sets the tag of each publish.
+  image: 127.0.0.1:${REGISTRY_PORT}/pixel-cloud/session-demo:unset
+  users_dir: /srv/pixel-cloud/demo-station/users
+  game_user: pixelcloud-demo-game
+  network_mode: none
+  socket_dir: /run/pixel-cloud-demo/pixel-cloud
+  pids_limit: 512
+  memory_limit: 1200m
+  rtp_host: 127.0.0.1
+  stop_timeout: 10s
+  start_timeout: 90s
+  reconnect_timeout: 15s
+  ice_servers:
+    - 'stun:stun.l.google.com:19302'
+  # Open from the internet in nftables when DEMO_ICE_MIN_PORT is set in pixel-cloud.env.
+  ice_port_min: ${DEMO_ICE_MIN_PORT}
+  ice_port_max: ${DEMO_ICE_MAX_PORT}
+  ice_port_guesses: 0
+  video:
+    width: 1280
+    height: 720
+    fps: 30
+    bitrate: 2500
+    min_bitrate: 800
+    station_bitrate: 4000
+    gop: 60
+    pkt_size: 1400
+    profile: constrained-baseline
+    h265: false
+    av1: false
+  audio:
+    bitrate: 96000
+    frame_ms: 10
+  steam:
+    network: pixel-cloud-session
+    seccomp: /srv/pixel-cloud/demo-station/resources/seccomp/steam.json
+
+resources:
+  controllers_dir: /srv/pixel-cloud/demo-station/resources/inputs/controllers
+  listeners_file: /srv/pixel-cloud/demo-station/resources/listeners/listeners.json

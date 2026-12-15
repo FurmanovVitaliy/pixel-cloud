@@ -1,0 +1,30 @@
+{
+  "name": "Nintendo Switch Pro Controller",
+  "vendor": "057e",
+  "product": "2009",
+  "buttons": {
+    "btn0": "ButtonSouth",
+    "btn1": "ButtonEast", 
+    "btn2": "ButtonWest",
+    "btn3": "ButtonNorth",
+    "btn4": "ButtonBumperLeft",
+    "btn5": "ButtonBumperRight",
+    "btn6": "ButtonSelect",
+    "btn7": "ButtonStart",
+    "btn8": "ButtonThumbLeft",
+    "btn9": "ButtonThumbRight",
+    "btn10": "ButtonDpadUp",
+    "btn11": "ButtonDpadDown",
+    "btn12": "ButtonDpadLeft",
+    "btn13": "ButtonDpadRight",
+    "btn14": "ButtonMode"
+  },
+  "sticks": {
+    "left": "axes0",
+    "right": "axes1"
+  },
+  "triggers": {
+    "left": "btn6",
+    "right": "btn7"
+  }
+} 

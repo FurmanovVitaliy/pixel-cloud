@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package hub.domain.webrtc;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/hub/domain/webrtc";
+
+// Represents SDP (Session Description Protocol) for WebRTC connection
+message SessionDescription {
+    string sdp = 1;
+    string type = 2; // "offer" or "answer"
+}
+
+// Represents ICE (Interactive Connectivity Establishment) candidate
+message IceCandidate {
+    string candidate = 1;
+    string sdp_mid = 2;
+    int32 sdp_mline_index = 3;
+}
+
+// Types of WebRTC signaling messages
+enum WebRTCMessageType {
+    MESSAGE_TYPE_OFFER = 0;
+    MESSAGE_TYPE_ANSWER = 1;
+    MESSAGE_TYPE_CANDIDATE = 2;
+    MESSAGE_TYPE_CLOSE = 3;
+    MESSAGE_TYPE_ERROR = 4;
+}
+
+// WebRTC signaling message for establishing peer connections
+message WrtcSignalingMessage {
+    string session_id = 1;
+    WebRTCMessageType message_type = 2;
+    oneof payload {
+        SessionDescription session_description = 3;
+        IceCandidate ice_candidate = 4;
+    }
+    string error = 5;
+    string station_name = 6;
+    // station_cert is the owner-signed StationCert of the station; the hub puts it on the offer
+    // it passes to the player, whose browser checks the offer's DTLS fingerprint by it.
+    // Empty when the station has none.
+    bytes station_cert = 7;
+}
+

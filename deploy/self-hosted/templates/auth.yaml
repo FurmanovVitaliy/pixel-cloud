@@ -1,0 +1,87 @@
+app:
+  name: sso-service
+  version: 0.1.0
+  secret: '${APP_SECRET}'
+
+environment: ${ENVIRONMENT}
+
+logger:
+  level: info
+  json: true
+  source: false
+
+a_token_ttl: 15m
+r_token_ttl: 44640m
+
+grpc:
+  host: '0.0.0.0'
+  port: 44044
+  tls_enabled: true
+  timeout: 20s
+
+admin_grpc:
+  host: '127.0.0.1'
+  port: 44049
+  client_ca: /tls/ca.pem
+
+postgres:
+  host: 'postgres'
+  port: 5432
+  username: 'auth'
+  password: '${POSTGRES_AUTH_PASSWORD}'
+  database: 'sso'
+  max_conns: 20
+  min_conns: 0
+  max_attempts: 5
+  retry_delay: 5s
+  conn_timeout: 5s
+  query_timeout: 5s
+  sslmode: disable
+
+redis:
+  host: 'redis-auth'
+  port: 6379
+  username: auth
+  password: '${REDIS_AUTH_PASSWORD}'
+  db: 0
+  max_attempts: 5
+  retry_delay: 5s
+  dial_timeout: 5s
+  read_timeout: 5s
+  pool_size: 20
+  pool_timeout: 2s
+
+tls:
+  cert: /tls/auth.pem
+  key: /tls/auth.key
+  ca: /tls/ca.pem
+
+geoip:
+  path: '${GEOIP_CONTAINER_PATH}'
+
+registration:
+  open: ${REGISTRATION_OPEN}
+  oauth_creates_users: false
+
+login_limit:
+  failures: 10
+  window: 15m
+
+providers:
+  github:
+    id: '${GITHUB_CLIENT_ID}'
+    secret: '${GITHUB_CLIENT_SECRET}'
+    callback: '${GITHUB_CALLBACK}'
+  steam:
+    return_to: '${STEAM_RETURN_TO}'
+    realm: '${STEAM_REALM}'
+    timeout: 10s
+    web_api_key: '${STEAM_WEB_API_KEY}'
+
+email:
+  hmac_key: '${EMAIL_HMAC_KEY}'
+  enc_key: '${EMAIL_ENC_KEY}'
+
+mail:
+  resend_api_key: '${RESEND_API_KEY}'
+  from: '${MAIL_FROM}'

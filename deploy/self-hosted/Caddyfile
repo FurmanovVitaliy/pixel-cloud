@@ -1,0 +1,57 @@
+# Self-hosted PixelCloud edge proxy (Caddy).
+# Serves the built frontend and proxies API + WebSocket routes to gateway over mTLS/TLS.
+{
+	auto_https disable_redirects
+}
+
+https://{$DOMAIN:localhost}, https://127.0.0.1 {
+	tls /tls/cert.pem /tls/key.pem
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		X-Frame-Options DENY
+		# No other window keeps a handle on the site's; the page asks for no camera, place, payment
+		# or USB device (the microphone stays for the play page's trial of it).
+		Cross-Origin-Opener-Policy same-origin
+		Permissions-Policy "camera=(), geolocation=(), payment=(), usb=()"
+		-Server
+	}
+
+	@api path /auth /auth/* /games /games/* /play /play/* /stations/*
+	handle @api {
+		reverse_proxy https://gateway:8000 {
+			transport http {
+				tls_trust_pool file /tls/ca.pem
+			}
+		}
+	}
+
+	# The files the page names carry a hash and never change: a browser keeps them a year without
+	# asking again. One that is not there is a 404, not the page, and is not kept.
+	handle /assets/* {
+		root * /srv/frontend
+		@there file
+		header @there Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# The home page's clips and posters: megabytes, replaced under the same names only when the
+	# clips are prepared anew; a day's keeping spares a returning visitor fetching them again.
+	handle /hero/* {
+		root * /srv/frontend
+		header Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+		file_server
+	}
+
+	handle {
+		# The page is asked for anew each time: after a publish a browser would otherwise go on
+		# with the old one.
+		header Cache-Control no-cache
+		root * /srv/frontend
+		try_files {path} /index.html
+		file_server
+	}
+}

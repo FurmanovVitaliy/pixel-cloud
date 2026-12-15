@@ -1,0 +1,61 @@
+# The guest showcase's service on the VPS (compose, profile demo): the visitors' API behind
+# Caddy (/demo/api/*) and the hub of the showcase's station, both on loopback. setup-host.sh
+# renders it into /opt/pixel-cloud/templates/demo.yaml and pixel-cloud-demo-station installs
+# it once as /srv/pixel-cloud/config/demo.yaml.
+app:
+  name: demo
+  version: 0.1.0
+
+environment: prod
+
+logger:
+  level: info
+  json: true
+  source: false
+
+http_server:
+  host: '127.0.0.1'
+  port: 8090
+
+station:
+  host: '127.0.0.1'
+  port: 44050
+  tls_enabled: true
+  cert: /demo/station.pem
+  key: /demo/station.key
+
+site_origin: 'https://${DOMAIN}'
+behind_proxy: true
+stun_urls:
+  - 'stun:stun.l.google.com:19302'
+
+limits:
+  session_duration: 5m
+  disconnect_timeout: 15s
+  plays_per_minute: 5
+  signaling_messages_per_second: 10
+  signaling_message_burst: 50
+
+games:
+  # The card's pictures are IGDB's (igdb.com/games/freedoom), served from its CDN as the players'
+  # library's are.
+  - match: freedoom
+    name: Freedoom + Chocolate Doom
+    url: https://freedoom.github.io/
+    poster: https://images.igdb.com/igdb/image/upload/t_cover_big/co3922.jpg
+    screenshots:
+      - https://images.igdb.com/igdb/image/upload/t_screenshot_huge/hbhatubqxmtogu4ztvz4.jpg
+      - https://images.igdb.com/igdb/image/upload/t_screenshot_huge/m8827pcd6g1mg5ln6cib.jpg
+      - https://images.igdb.com/igdb/image/upload/t_screenshot_huge/u9jcvxae1tenouqt0xy5.jpg
+      - https://images.igdb.com/igdb/image/upload/t_screenshot_huge/jfxgqwyd0cy8wzu8kth5.jpg
+      - https://images.igdb.com/igdb/image/upload/t_screenshot_huge/mkpwt898jrgl2rso6gdj.jpg
+      - https://images.igdb.com/igdb/image/upload/t_screenshot_huge/dozzojmzjhacqlnsowrl.jpg
+    summary: >-
+      Freedoom is a project aiming to create open content for the free and open source Doom engine.
+      Its single-player campaign runs here on Chocolate Doom, streamed live over WebRTC from an
+      isolated sandbox, without an account.
+    genres: [Shooter]
+    release_date: 2003
+    age_rating: 16+
+    publisher: Freedoom
+    developer: Freedoom, Simon Howard (Chocolate Doom)

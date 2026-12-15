@@ -1,0 +1,91 @@
+environment: ${ENVIRONMENT}
+
+logger:
+  level: info
+  json: false
+  source: false
+
+hub_client:
+  target: '127.0.0.1:${HUB_PORT}'
+  secure: true
+  ca: '${STATE_DIR}/tls/ca.pem'
+
+tls:
+  cert: '${STATE_DIR}/tls/cert.pem'
+  key: '${STATE_DIR}/tls/key.pem'
+
+scanner:
+  rescan_interval: 30m
+  parallel_workers: 2
+  enable_local_scanner: true
+
+scanner_search:
+  steam_libraries: ${STATION_STEAM_LIBRARIES_YAML}
+  catalogs: ${STATION_CATALOGS_YAML}
+  target_names: []
+  target_extensions:
+    - '.exe'
+    - '.x86_64'
+  excluded_dirs:
+    - 'temp'
+    - 'cache'
+    - 'logs'
+    - 'backup'
+    - 'uninstall'
+    - 'system32'
+    - 'windows'
+  max_parallel_scans: 2
+
+monitoring:
+  collection_interval: 5s
+  gpu_type: 'auto'
+  network_interface: ''
+  enable_cpu: true
+  enable_ram: true
+  enable_gpu: true
+  enable_network: true
+  history_size: 10
+
+debug_api:
+  enabled: ${STATION_DEBUG_API}
+
+session:
+  max_sessions: 1
+  image: '${SESSION_IMAGE}'
+  container_prefix: pcself-station-
+  users_dir: '${STATE_DIR}/station/users'
+  socket_dir: '/tmp/pcself-run'
+  game_user: '${STATION_GAME_USER}'
+  render_node: /dev/dri/renderD128
+  network_mode: none
+  pids_limit: 8192
+  rtp_host: ${STATION_RTP_HOST}
+  stop_timeout: 10s
+  start_timeout: 60s
+  reconnect_timeout: 2m
+  ice_servers: []
+  ice_port_min: 47400
+  ice_port_max: 47499
+  ice_port_guesses: -1
+  steam:
+    network: ${STATION_STEAM_NETWORK}
+    dns:
+      - '1.1.1.1'
+      - '8.8.8.8'
+    seccomp: '${REPO_ROOT}/station-node/config/seccomp/steam.json'
+  video:
+    width: 1920
+    height: 1080
+    fps: 60
+    bitrate: ${VIDEO_BITRATE}
+    min_bitrate: 3000
+    gop: 600
+    pkt_size: 1400
+    profile: constrained-baseline
+  audio:
+    bitrate: 128000
+    frame_ms: 10
+
+resources:
+  controllers_dir: '${REPO_ROOT}/station-node/config/inputs/controllers'
+  listeners_file: '${REPO_ROOT}/station-node/config/listeners/listeners.json'

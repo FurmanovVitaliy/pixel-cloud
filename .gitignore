@@ -1,0 +1,40 @@
+#Proto generation
+common/protos/gen-go
+common/protos/bin
+common/protos/vendor
+
+#Configs (real values stay local, commit only *.example.yaml)
+config/*.yaml
+!config/*.example.yaml
+station-node/config/local.yaml
+
+#Sensitive data
+tls/*.pem
+tls/*.txt
+.env
+
+#Local-only
+services/hub/opt/*.mmdb
+
+# The hub's copies of players' data (saves.dir)
+/data/
+
+# Build, tool, and editor artifacts
+.cache/
+.vscode/
+__pycache__/
+node_modules/
+*.log
+
+# Local working files, never published.
+/.internal/
+/.smoke/
+/deploy/self-hosted/state/*
+!/deploy/self-hosted/state/README.md
+!/deploy/self-hosted/state/tls/
+/deploy/self-hosted/state/tls/*
+!/deploy/self-hosted/state/tls/.gitkeep
+!/deploy/self-hosted/state/geoip/
+/deploy/self-hosted/state/geoip/*
+!/deploy/self-hosted/state/geoip/.gitkeep
+/deploy/self-hosted/.env

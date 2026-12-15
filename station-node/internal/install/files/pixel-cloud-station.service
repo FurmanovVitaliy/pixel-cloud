@@ -1,0 +1,22 @@
+[Unit]
+Description=PixelCloud station
+After=network-online.target docker.service wg-quick@pixelcloud.service pixel-cloud-station-net.service
+Wants=network-online.target docker.service wg-quick@pixelcloud.service pixel-cloud-station-net.service
+
+[Service]
+User=pixelcloud
+Group=pixelcloud
+# The kernel's lines of a failed session's time go into its report.
+SupplementaryGroups=systemd-journal
+WorkingDirectory=/var/lib/pixel-cloud-station
+ExecStart=/opt/pixel-cloud-station/pixel-cloud-station -config /etc/pixel-cloud-station/config.yaml
+Restart=on-failure
+RestartSec=5
+# /run/pixel-cloud-station: the RTP sockets of the sessions.
+RuntimeDirectory=pixel-cloud-station
+RuntimeDirectoryMode=0700
+# On stop the station uploads the players' data to the hub, up to 2 min.
+TimeoutStopSec=150
+
+[Install]
+WantedBy=multi-user.target

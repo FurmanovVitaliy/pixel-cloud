@@ -1,0 +1,15 @@
+# The guest showcase's station. pixel-cloud-unlock starts it once the encrypted volume is open;
+# it is not enabled at boot, when /srv/pixel-cloud is still locked.
+[Unit]
+Description=PixelCloud guest showcase station
+After=docker.service
+Requires=docker.service
+RequiresMountsFor=/srv/pixel-cloud
+
+[Service]
+Type=simple
+ExecStart=/srv/pixel-cloud/demo-station/bin/pixel-cloud-station -config /srv/pixel-cloud/demo-station/config.yaml
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=pixel-cloud-demo
+Environment=XDG_RUNTIME_DIR=/run/pixel-cloud-demo

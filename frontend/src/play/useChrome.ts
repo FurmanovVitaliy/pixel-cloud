@@ -1,0 +1,31 @@
+import { useEffect, useState } from 'react'
+
+// How long the stream's controls stay after the last wake.
+export const CHROME_MS = 2500
+
+// useChrome tells whether the stream's controls show while the game streams: they fade out and come
+// back when the mouse moves or a finger touches the screen. A tap moves no pointer, so on a phone
+// or a tablet the touch itself is what brings them back; a mouse click is the game's.
+export function useChrome(streaming: boolean): boolean {
+  const [chrome, setChrome] = useState(true)
+  useEffect(() => {
+    if (!streaming) return
+    let timer = window.setTimeout(() => setChrome(false), CHROME_MS)
+    const wake = () => {
+      setChrome(true)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => setChrome(false), CHROME_MS)
+    }
+    const touched = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') wake()
+    }
+    window.addEventListener('pointermove', wake)
+    window.addEventListener('pointerdown', touched)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('pointermove', wake)
+      window.removeEventListener('pointerdown', touched)
+    }
+  }, [streaming])
+  return chrome
+}

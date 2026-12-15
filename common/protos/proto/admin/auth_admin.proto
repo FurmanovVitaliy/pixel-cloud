@@ -1,0 +1,121 @@
+syntax = "proto3";
+
+package admin;
+
+option go_package = "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/admin";
+
+import "validate/validate.proto";
+
+// AuthAdmin is the owner's view of auth: users, their login sessions and the
+// invites. It listens only on the VPS's loopback and takes only the owner's panel
+// certificate; it never goes through the gateway. Times are Unix seconds.
+service AuthAdmin {
+    rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {}
+    rpc ListLoginSessions(ListLoginSessionsRequest) returns (ListLoginSessionsResponse) {}
+    rpc RevokeLoginSession(RevokeLoginSessionRequest) returns (RevokeLoginSessionResponse) {}
+    // SetBlocked blocks a user, ending their login sessions, or lets them in again.
+    rpc SetBlocked(SetBlockedRequest) returns (SetBlockedResponse) {}
+    rpc CreateInvite(CreateInviteRequest) returns (CreateInviteResponse) {}
+    rpc ListInvites(ListInvitesRequest) returns (ListInvitesResponse) {}
+    rpc RevokeInvite(RevokeInviteRequest) returns (RevokeInviteResponse) {}
+    // DeleteUser ends the user's login sessions and deletes the account. The player's copy in
+    // the hub is the hub's (HubAdmin.DeleteSaves). The last ADMIN is not deleted.
+    rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse) {}
+}
+
+// User: the email is opened for the owner here only.
+message User {
+    int64 id = 1;
+    string email = 2;
+    string username = 3;
+    // role: 0 USER, 1 ADMIN.
+    int32 role = 4;
+    bool blocked = 5;
+    string provider = 6;
+}
+
+// ListUsersRequest asks for a page of users by id: those after after_id (0: from the first), no
+// more than page_size (0: 100).
+message ListUsersRequest {
+    int32 page_size = 1 [(validate.rules).int32 = {gte: 0, lte: 500}];
+    int64 after_id = 2 [(validate.rules).int64.gte = 0];
+}
+
+message ListUsersResponse {
+    repeated User users = 1;
+    // next_after_id is the after_id of the next page; 0 when this page is the last.
+    int64 next_after_id = 2;
+}
+
+message LoginSession {
+    string id = 1;
+    int64 user_id = 2;
+    string app_name = 3;
+    string device = 4;
+    string country = 5;
+    int64 created = 6;
+    int64 last_active = 7;
+    bool revoked = 8;
+}
+
+// ListLoginSessionsRequest asks for the login sessions of a page of users, as ListUsersRequest
+// pages them.
+message ListLoginSessionsRequest {
+    int32 page_size = 1 [(validate.rules).int32 = {gte: 0, lte: 500}];
+    int64 after_user_id = 2 [(validate.rules).int64.gte = 0];
+}
+
+message ListLoginSessionsResponse {
+    repeated LoginSession sessions = 1;
+    // next_after_user_id is the after_user_id of the next page; 0 when this page is the last.
+    int64 next_after_user_id = 2;
+}
+
+message RevokeLoginSessionRequest {
+    string id = 1 [(validate.rules).string = {min_len: 1, max_len: 128}];
+}
+
+message RevokeLoginSessionResponse {}
+
+message SetBlockedRequest {
+    int64 user_id = 1 [(validate.rules).int64 = {gt: 0}];
+    bool blocked = 2;
+}
+
+message SetBlockedResponse {}
+
+message Invite {
+    int64 id = 1;
+    int32 role = 2;
+    int64 created = 3;
+    int64 expires = 4;
+}
+
+message CreateInviteRequest {
+    int32 role = 1 [(validate.rules).int32 = {in: [0, 1]}];
+}
+
+// CreateInviteResponse carries the code once: auth keeps only its hash.
+message CreateInviteResponse {
+    int64 id = 1;
+    string code = 2;
+    int64 expires = 3;
+}
+
+message ListInvitesRequest {}
+
+message ListInvitesResponse {
+    repeated Invite invites = 1;
+}
+
+message RevokeInviteRequest {
+    int64 id = 1 [(validate.rules).int64 = {gt: 0}];
+}
+
+message RevokeInviteResponse {}
+
+message DeleteUserRequest {
+    int64 user_id = 1 [(validate.rules).int64 = {gt: 0}];
+}
+
+message DeleteUserResponse {}

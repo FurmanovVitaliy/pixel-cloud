@@ -1,0 +1,27 @@
+{{define "content"}}
+<h1>VPS</h1>
+{{if .NoVPS}}
+<p>No VPS in the <a href="/settings">settings</a> yet.</p>
+{{else}}
+{{with .Failed}}{{template "error" .}}{{end}}
+<div class="pulse" aria-label="Volume">
+  <div class="{{if eq .Locked true}}alert{{else if eq .Locked false}}ok{{end}}"><b>{{if eq .Locked true}}locked{{else if eq .Locked false}}open{{else}}unknown{{end}}</b><span>encrypted volume</span></div>
+</div>
+<div class="split">
+<section class="card">
+  {{if eq .Locked true}}
+  <p>The encrypted volume is <strong>locked</strong>: the site does not answer and the stations do not
+    connect until it is opened.</p>
+  {{else if eq .Locked false}}
+  <p>The encrypted volume is open.</p>
+  {{end}}
+  <form hx-post="/vps/unlock" hx-target="#result" class="stack">
+    <label>LUKS passphrase <input type="password" name="passphrase" autocomplete="off" required></label>
+    <button>Unlock and start</button>
+  </form>
+  <p class="muted small">The passphrase goes to the VPS once and is kept nowhere.</p>
+</section>
+<div id="result" class="result"></div>
+</div>
+{{end}}
+{{end}}

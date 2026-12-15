@@ -1,0 +1,3 @@
+#!/bin/sh
+# Scanned by the circle-mode library as the one demo game. The session image runs it.
+exec /opt/pixel-cloud/freedoom-launch.sh

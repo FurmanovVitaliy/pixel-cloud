@@ -1,0 +1,60 @@
+# The smoke stack's gateway: rendered by scripts/smoke/smoke.sh into .smoke/conf/.
+app:
+  name: gateway-service
+  version: 0.1.0
+
+environment: dev
+
+logger:
+  level: debug
+  json: false
+  source: true
+
+http_server:
+  host: '127.0.0.1'
+  port: '${SMOKE_GATEWAY_PORT}'
+  idle_timeout: 120s
+  read_timeout: 60s
+  write_timeout: 150s
+
+cors:
+  allowed_origins:
+    - 'https://127.0.0.1:${SMOKE_GATEWAY_PORT}'
+  allowed_methods:
+    - GET
+    - POST
+    - PUT
+    - DELETE
+  allowed_headers:
+    - Content-Type
+    - Authorization
+    - Origin
+  exposed_headers:
+    - Content-Length
+  allow_credentials: true
+  max_age: 300
+  debug: false
+
+# Every test request comes from 127.0.0.1: one address makes all the writes of a run. The limits on
+# guesses and on signaling stay as in production; the tests check them.
+limits:
+  writes_per_minute: 6000
+
+clients:
+  auth_client:
+    route: '/auth'
+    address: '127.0.0.1:${SMOKE_AUTH_PORT}'
+    timeout: 4s
+    secure: true
+  hub_client:
+    route: ''
+    address: '127.0.0.1:${SMOKE_HUB_GATEWAY_PORT}'
+    timeout: 130s
+    secure: true
+  ca: '${SMOKE_DIR}/ca/rootCA.pem'
+  cert: '${SMOKE_DIR}/tls/gateway.pem'
+  key: '${SMOKE_DIR}/tls/gateway.key'
+
+tls:
+  cert: '${SMOKE_DIR}/tls/cert.pem'
+  key: '${SMOKE_DIR}/tls/key.pem'

@@ -1,0 +1,38 @@
+# The smoke stack's databases, on loopback ports of their own. scripts/smoke/smoke.sh runs it
+# with its environment. The database lives in the project's own volume: down --wipe drops it.
+name: pcsmoke
+services:
+  postgres:
+    image: postgres:17
+    # As on the VPS (deploy/vps/compose.yaml).
+    command: ["postgres", "-c", "log_min_duration_statement=200ms", "-c", "idle_in_transaction_session_timeout=60s"]
+    environment:
+      POSTGRES_DB: sso
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${SMOKE_POSTGRES_PASSWORD:?}
+    ports:
+      - "127.0.0.1:${SMOKE_POSTGRES_PORT:?}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "sso"]
+      interval: 1s
+      retries: 60
+  # A Redis for each service, as on the VPS (deploy/vps/config/redis-*.conf): the service's ACL user
+  # without administrative or keyspace-wide commands, a memory limit that refuses writes.
+  redis-auth:
+    image: redis:7.4
+    command: ["redis-server", "--user", "default", "off",
+      "--user", "auth", "on", ">${SMOKE_REDIS_PASSWORD:?}", "~*", "&*", "+@all", "-@dangerous",
+      "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:${SMOKE_REDIS_PORT:?}:6379"
+  redis-hub:
+    image: redis:7.4
+    command: ["redis-server", "--user", "default", "off",
+      "--user", "hub", "on", ">${SMOKE_REDIS_HUB_PASSWORD:?}", "~*", "&*", "+@all", "-@dangerous",
+      "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:${SMOKE_REDIS_HUB_PORT:?}:6379"
+volumes:
+  postgres:

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Writes the players' data to stdout as a tar: the auth database, the players' copies and the
+# hub's Redis (enrolled stations, the players' keys, statistics). The
+# operator's machine pulls it over SSH and encrypts it there: no backup
+# password is on the VPS. The keys in config/ are not in it: the operator keeps them
+# apart.
+set -euo pipefail
+mountpoint -q /srv/pixel-cloud || { echo "the volume is locked: pixel-cloud-unlock first" >&2; exit 1; }
+
+work=$(mktemp -d /srv/pixel-cloud/backup.XXXXXX)
+trap 'rm -rf "$work"' EXIT
+docker compose --project-directory /opt/pixel-cloud -f /opt/pixel-cloud/compose.yaml \
+  exec -T postgres pg_dump -U postgres -d sso -Fc >"$work/sso.dump"
+# Uncompressed: a deduplicating backup tool finds what did not change between backups.
+# The hub's append-only files as they are: Redis loads a file cut in the middle of its last write
+# (aof-load-truncated), so a copy taken while it runs restores up to that write.
+tar -cf - -C "$work" sso.dump -C /srv/pixel-cloud saves redis-hub

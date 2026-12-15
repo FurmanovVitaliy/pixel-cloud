@@ -1,0 +1,46 @@
+import { QueryClient } from '@tanstack/react-query'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { authApi } from '../api/auth'
+import { gamesApi } from '../api/games'
+import { prefetchFirst } from './prefetch'
+
+vi.mock('../api/games', () => ({
+  gamesApi: {
+    list: vi.fn(async () => ({})),
+    current: vi.fn(async () => null),
+    stats: vi.fn(async () => ({})),
+    get: vi.fn(async () => ({})),
+  },
+  sized: (url: string) => url,
+}))
+vi.mock('../api/auth', () => ({
+  authApi: { me: vi.fn(async () => null), sessions: vi.fn(async () => []) },
+}))
+
+beforeEach(() => vi.clearAllMocks())
+
+const asked = () => ({
+  me: vi.mocked(authApi.me).mock.calls.length,
+  catalog: vi.mocked(gamesApi.list).mock.calls.length,
+  current: vi.mocked(gamesApi.current).mock.calls.length,
+  sessions: vi.mocked(authApi.sessions).mock.calls.length,
+  stats: vi.mocked(gamesApi.stats).mock.calls.length,
+  game: vi.mocked(gamesApi.get).mock.calls.map((c) => c[0]),
+})
+
+// The first page's data leaves with the login, not after it: each address asks for what its page shows.
+it('asks for the login and the first page data at once', () => {
+  prefetchFirst(new QueryClient(), '/account')
+  expect(asked()).toEqual({ me: 1, catalog: 1, current: 0, sessions: 1, stats: 1, game: [] })
+  vi.clearAllMocks()
+  prefetchFirst(new QueryClient(), '/library')
+  expect(asked()).toEqual({ me: 1, catalog: 1, current: 1, sessions: 0, stats: 0, game: [] })
+  vi.clearAllMocks()
+  prefetchFirst(new QueryClient(), '/game/a%20b')
+  expect(asked()).toEqual({ me: 1, catalog: 0, current: 0, sessions: 0, stats: 0, game: ['a b'] })
+})
+
+it('asks only for the login on a page without data of the player', () => {
+  prefetchFirst(new QueryClient(), '/details')
+  expect(asked()).toEqual({ me: 1, catalog: 0, current: 0, sessions: 0, stats: 0, game: [] })
+})

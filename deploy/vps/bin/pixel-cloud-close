@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Turns the firewall on: from outside only 443 and WireGuard, SSH only from the
+# owner's PC in the tunnel. Run it from an SSH session that came through the tunnel: it refuses
+# otherwise, so the owner does not lock themselves out.
+set -euo pipefail
+set -a; source /opt/pixel-cloud/.env; set +a
+
+peer=${SSH_CONNECTION%% *}
+if [[ $peer != "$OWNER_TUNNEL_ADDR" ]]; then
+  echo "this SSH session comes from ${peer:-nowhere}, not from $OWNER_TUNNEL_ADDR in the tunnel: closing now would lock you out" >&2
+  exit 1
+fi
+nft -c -f /opt/pixel-cloud/nftables.conf
+install -m 0644 /opt/pixel-cloud/nftables.conf /etc/nftables.conf
+systemctl enable --now nftables
+systemctl restart nftables
+echo "closed: from outside only 443/tcp, ${WG_PORT}/udp and the relay's ports"

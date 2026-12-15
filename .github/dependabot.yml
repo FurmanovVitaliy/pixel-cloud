@@ -1,0 +1,58 @@
+# Weekly update pull requests, one per ecosystem: each group is a single pull request, so CI runs
+# once for the whole set instead of once per dependency.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directories:
+      - /common/protos
+      - /common/trust
+      - /common/utils
+      - /owner
+      - /services/auth
+      - /services/demo
+      - /services/gateway
+      - /services/hub
+      - /station-node
+      - /tests/e2e
+    schedule:
+      interval: weekly
+    groups:
+      go:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      frontend:
+        patterns: ["*"]
+
+  - package-ecosystem: gradle
+    directory: /tv-native
+    schedule:
+      interval: weekly
+    groups:
+      tv-native:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories:
+      - /services/auth
+      - /services/demo
+      - /services/gateway
+      - /services/hub
+      - /station-node/docker/session
+    schedule:
+      interval: weekly
+    groups:
+      images:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

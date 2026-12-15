@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Installs or updates the guest showcase on the VPS (docs/deploy/vps.md, the guest showcase):
+# its service (compose, profile demo) and its station, whose hub the service is. publish.sh demo
+# runs it after it put the station's binary and resources in
+# /srv/pixel-cloud/demo-station/incoming and pushed the image to the VPS's registry:
+#
+#   pixel-cloud-demo-station <tag>     install that publish and restart the station
+#   pixel-cloud-demo-station --remove  stop the showcase and drop its station (the data stays)
+set -euo pipefail
+set -a; source /opt/pixel-cloud/.env; set +a
+
+unit=pixel-cloud-station-demo.service
+dir=/srv/pixel-cloud/demo-station
+
+if [[ ${1:-} == --remove ]]; then
+  systemctl disable --now "$unit" 2>/dev/null || true
+  rm -f "/etc/systemd/system/$unit"
+  systemctl daemon-reload
+  docker compose --project-directory /opt/pixel-cloud -f /opt/pixel-cloud/compose.yaml rm -s -f demo >/dev/null
+  echo "the showcase is stopped; $dir and /srv/pixel-cloud/demo stay (take demo out of COMPOSE_PROFILES too)"
+  exit 0
+fi
+
+tag=${1:?usage: $0 <tag> | --remove}
+[[ $tag =~ ^[0-9a-f]{7,40}$ ]] || { echo "a bad tag: $tag" >&2; exit 1; }
+mountpoint -q /srv/pixel-cloud || { echo "/srv/pixel-cloud is locked: run pixel-cloud-unlock first" >&2; exit 1; }
+[[ ,${COMPOSE_PROFILES:-}, == *,demo,* ]] ||
+  { echo "set COMPOSE_PROFILES=demo in pixel-cloud.env and run setup-host.sh again: the showcase's service runs only with it" >&2; exit 1; }
+[[ -n ${DEMO_ICE_MIN_PORT:-} && -n ${DEMO_ICE_MAX_PORT:-} ]] ||
+  { echo "set DEMO_ICE_MIN_PORT and DEMO_ICE_MAX_PORT in pixel-cloud.env and run setup-host.sh again" >&2; exit 1; }
+
+# The showcase's own certificate: its service presents it to the station on loopback, and the
+# station trusts it alone. It is no part of the owner's CA: the showcase never meets the hub.
+echo "- the showcase's certificate"
+install -d -m 0755 /srv/pixel-cloud/demo
+if [[ ! -s /srv/pixel-cloud/demo/station.key ]]; then
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 -subj /CN=pixel-cloud-demo \
+    -addext subjectAltName=IP:127.0.0.1 -keyout /srv/pixel-cloud/demo/station.key -out /srv/pixel-cloud/demo/station.pem 2>/dev/null
+fi
+# The service runs as 10001; the station, as root, reads the certificate only.
+chown 10001:10001 /srv/pixel-cloud/demo/station.key
+chmod 0600 /srv/pixel-cloud/demo/station.key
+chmod 0644 /srv/pixel-cloud/demo/station.pem
+[[ -f /srv/pixel-cloud/config/demo.yaml ]] || install -m 0644 /opt/pixel-cloud/templates/demo.yaml /srv/pixel-cloud/config/demo.yaml
+
+echo "- the game's user"
+id pixelcloud-demo-game >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin pixelcloud-demo-game
+
+echo "- $dir"
+install -d -m 0755 "$dir" "$dir/bin" "$dir/games/Freedoom" "$dir/users"
+install -m 0755 /opt/pixel-cloud/demo/freedoom.x86_64 "$dir/games/Freedoom/freedoom.x86_64"
+rm -rf "$dir/resources"
+mv "$dir/incoming/resources" "$dir/resources"
+install -m 0755 "$dir/incoming/pixel-cloud-station" "$dir/bin/pixel-cloud-station"
+rm -rf "$dir/incoming"
+# The owner's edits stay; only the image follows the publish. A config whose hub is not the
+# showcase's service (one from before the showcase was a service of its own) would join the
+# players' hub: it is put aside for the template's.
+if [[ -f $dir/config.yaml ]] && ! grep -q "^  target: '127.0.0.1:44050'" "$dir/config.yaml"; then
+  mv "$dir/config.yaml" "$dir/config.yaml.old"
+  echo "  $dir/config.yaml named another hub: kept as config.yaml.old, the template's installed"
+fi
+[[ -f $dir/config.yaml ]] || install -m 0600 /opt/pixel-cloud/templates/demo-station.yaml "$dir/config.yaml"
+image="127.0.0.1:$REGISTRY_PORT/pixel-cloud/session-demo:$tag"
+sed -i "s|^\(  image:\).*|\1 $image|" "$dir/config.yaml"
+
+echo "- the image $image"
+docker pull -q "$image" >/dev/null
+
+echo "- the showcase's service"
+docker compose --project-directory /opt/pixel-cloud -f /opt/pixel-cloud/compose.yaml up -d demo
+
+echo "- the station"
+# Not enabled at boot (pixel-cloud-unlock starts it): a unit installed before may have been.
+systemctl disable "$unit" 2>/dev/null || true
+install -m 0644 /opt/pixel-cloud/demo/$unit "/etc/systemd/system/$unit"
+systemctl daemon-reload
+systemctl restart "$unit"
+systemctl --no-pager --lines=0 status "$unit" | head -3

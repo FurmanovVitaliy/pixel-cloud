@@ -1,0 +1,93 @@
+# The smoke stack's station: rendered by scripts/smoke/smoke.sh into .smoke/conf/.
+# Everything it may share with a station already running on this machine is moved
+# out of its way: container prefix, ICE ports, sockets, players' directories, debug port.
+environment: dev
+
+logger:
+  level: debug
+  json: false
+  source: true
+
+hub_client:
+  target: 127.0.0.1:${SMOKE_HUB_STATIONS_PORT}
+  secure: true
+  ca: '${SMOKE_DIR}/ca/rootCA.pem'
+
+tls:
+  cert: '${SMOKE_DIR}/tls/cert.pem'
+  key: '${SMOKE_DIR}/tls/key.pem'
+
+scanner:
+  rescan_interval: 30m
+  parallel_workers: 2
+  enable_local_scanner: true
+
+scanner_search:
+  steam_libraries: []
+  catalogs:
+    - '${SMOKE_GAMES_DIR}'
+  target_names: []
+  target_extensions:
+    - '.exe'
+    - '.x86_64'
+  excluded_dirs:
+    - 'temp'
+    - 'cache'
+    - 'logs'
+    - 'backup'
+    - 'uninstall'
+    - 'system32'
+    - 'windows'
+  max_parallel_scans: 2
+
+monitoring:
+  collection_interval: 5s
+  gpu_type: 'auto'
+  network_interface: ''
+  enable_cpu: true
+  enable_ram: true
+  enable_gpu: true
+  enable_network: true
+  history_size: 10
+
+debug_api:
+  enabled: true # the test reads the station's sessions here
+  port: '${SMOKE_STATION_DEBUG_PORT}'
+  allowed_ips:
+    - '127.0.0.1'
+  timeout: 30s
+
+session:
+  max_sessions: 1
+  image: '${SMOKE_SESSION_IMAGE}'
+  container_prefix: pcsmoke-station-
+  users_dir: '${SMOKE_DIR}/station/users'
+  socket_dir: '${SMOKE_DIR}/station/run'
+  game_user: ''
+  render_node: /dev/dri/renderD128
+  network_mode: none
+  pids_limit: 8192
+  rtp_host: 127.0.0.1
+  stop_timeout: 10s
+  start_timeout: 60s
+  reconnect_timeout: 2m
+  ice_servers: []
+  ice_port_min: ${SMOKE_ICE_PORT_MIN}
+  ice_port_max: ${SMOKE_ICE_PORT_MAX}
+  ice_port_guesses: -1
+  video:
+    width: 1920
+    height: 1080
+    fps: 60
+    bitrate: 15000
+    min_bitrate: 3000
+    gop: 600
+    pkt_size: 1400
+    profile: constrained-baseline
+  audio:
+    bitrate: 128000
+    frame_ms: 10
+
+resources:
+  controllers_dir: '${SMOKE_REPO}/station-node/config/inputs/controllers'
+  listeners_file: '${SMOKE_REPO}/station-node/config/listeners/listeners.json'

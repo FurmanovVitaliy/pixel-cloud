@@ -1,0 +1,72 @@
+# The smoke stack's auth: rendered by scripts/smoke/smoke.sh into .smoke/conf/.
+app:
+  name: sso-service
+  version: 0.1.0
+  secret: '${SMOKE_APP_SECRET}'
+
+# dev, not local: local makes the gateway put a fixed client address in X-Forwarded-For.
+environment: dev
+
+logger:
+  level: debug
+  json: false
+  source: true
+
+a_token_ttl: 15m
+r_token_ttl: 60m
+
+grpc:
+  host: '127.0.0.1'
+  port: ${SMOKE_AUTH_PORT}
+  tls_enabled: true
+  timeout: 20s
+
+postgres:
+  host: '127.0.0.1'
+  port: ${SMOKE_POSTGRES_PORT}
+  username: 'auth' # auth's own role, made by the migrator: rows of its tables only
+  password: '${SMOKE_POSTGRES_AUTH_PASSWORD}'
+  database: 'sso'
+  max_conns: 10
+  min_conns: 0
+  max_attempts: 5
+  retry_delay: 2s
+  conn_timeout: 5s
+  query_timeout: 5s
+  sslmode: disable
+
+redis:
+  host: '127.0.0.1'
+  port: ${SMOKE_REDIS_PORT}
+  username: auth
+  password: '${SMOKE_REDIS_PASSWORD}'
+  db: 0
+  max_attempts: 5
+  retry_delay: 2s
+  dial_timeout: 5s
+  read_timeout: 5s
+  pool_size: 10
+
+tls:
+  cert: '${SMOKE_DIR}/tls/auth.pem'
+  key: '${SMOKE_DIR}/tls/auth.key'
+  ca: '${SMOKE_DIR}/ca/rootCA.pem' # the gateway and the hub only, each to its methods
+
+geoip:
+  path: '' # no GeoLite2 file: sessions name no place
+
+registration:
+  open: false # only by invite, as the test registers
+  oauth_creates_users: false
+
+login_limit:
+  failures: 10
+  window: 15m
+
+email:
+  hmac_key: '${SMOKE_EMAIL_HMAC_KEY}'
+  enc_key: '${SMOKE_EMAIL_ENC_KEY}'
+
+# No mail key: the e-mails go to the log, where the test reads the code.
+mail:
+  resend_api_key: ''

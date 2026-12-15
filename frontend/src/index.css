@@ -1,0 +1,859 @@
+@import '@fontsource-variable/montserrat';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import 'tailwindcss';
+
+/* Dark by use scene: played on a couch or at a desk with the room lights low. */
+@theme {
+  /* Montserrat for what is scanned (headings, nav, controls, labels); Atkinson for what is
+     read — it stays legible from the couch. */
+  --font-sans: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-text: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale: each step shrinks with the screen down to its phone size. */
+  --text-display: clamp(2.5rem, 1.6rem + 3.2vw, 4rem);
+  --text-display--line-height: 1.02;
+  --text-h1: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  --text-h1--line-height: 1.1;
+  --text-h2: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  --text-h2--line-height: 1.25;
+  --text-body: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --text-body--line-height: 1.55;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.2;
+
+  --color-ground: #161616;
+  --color-surface: #202020;
+  --color-raised: #2a2a2a;
+  --color-line: #343434;
+  --color-ink: #f3f1ec;
+  --color-muted: #a9a59d;
+  --color-faint: #7b7871;
+  --color-ember: #f5a524;
+  /* The lighter pixels of the focus corners, beside the ember one at the vertex. */
+  --color-spark: #ffd166;
+  --color-danger: #ff6b5e;
+  --color-ok: #6fd39a;
+
+  /* Motion. Everything that comes in or moves settles on ease-out-expo; what leaves the screen
+     speeds up on ease-in-quick; a shared element that travels (a cover, a switch's marker) moves
+     on ease-move. */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-quick: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  /* The iOS navigation curve: fast out of the hand, then it settles. Sheets and pages. */
+  --ease-nav: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* The durations, one scale for the whole site (used as duration-(--dur-2)). A response to a press
+   is the shortest; a leaving element is about a third shorter than its entrance. */
+:root {
+  --dur-1: 100ms; /* a press, a small element leaving */
+  --dur-2: 160ms; /* hover, colour, a menu or a tooltip coming in, a value changing */
+  --dur-3: 220ms; /* a menu leaving a list, a panel's content coming in */
+  --dur-4: 280ms; /* a popover, a sheet leaving */
+  --dur-5: 360ms; /* the longest move inside a screen */
+  --dur-sheet: 480ms; /* a sheet coming in on the iOS curve */
+  --dur-sheet-out: 280ms; /* and going */
+  --dur-move: 340ms; /* a shared marker travelling: a switch's light, the bar's ember line */
+  --dur-slow: 500ms; /* a dot growing into the progress bar, a cover's light changing */
+  /* Moves no input asked for: the shot that changes on its own, the home page's next clip. */
+  --dur-crossfade: 900ms;
+  --dur-scene: 1400ms;
+}
+/* The site bar's height. A phone on its side has under 400px of height: a 72px bar took a fifth of
+   it, and the library's covers and the game's screenshots ended under the screen's edge. */
+:root {
+  --nav-h: 72px;
+}
+@media (max-height: 500px) {
+  :root {
+    --nav-h: 56px;
+  }
+}
+/* The site's column on an ultrawide screen: as wide as the height allows (a 16:9 stage with the
+   page's side padding), so the bar, the library, Details, the account and the game share one pair
+   of edges. Read by Nav, Layout and the filter window. */
+:root {
+  --col-ultra: calc(100dvh * 1.75 + 10rem);
+  /* Where the bar's content starts from the screen's left edge: Nav's padding (px-5 sm:px-10
+     lg:px-20) beside its centred column (1600px, --col-ultra on an ultrawide screen). The home
+     page's words line up with it. Keep in step with Nav. */
+  --nav-edge: 1.25rem;
+}
+@media (min-width: 640px) {
+  :root {
+    --nav-edge: 2.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --nav-edge: calc(max(0px, (100vw - 1600px) / 2) + 5rem);
+  }
+}
+@media (min-width: 1920px) and (min-aspect-ratio: 2/1) {
+  :root {
+    --nav-edge: calc(max(0px, (100vw - var(--col-ultra)) / 2) + 5rem);
+  }
+}
+/* Reduced motion: a sheet is simply there, and gone. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-sheet: 1ms;
+    --dur-sheet-out: 1ms;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    /* A phone paints its own grey flash over a tapped control, over the control's own press. */
+    -webkit-tap-highlight-color: transparent;
+    /* No font inflation when a phone turns on its side. */
+    -webkit-text-size-adjust: 100%;
+  }
+  /* A tap is a click at once: no wait to see whether a second tap zooms. */
+  a,
+  button,
+  label,
+  summary,
+  [role='button'],
+  [role='checkbox'],
+  [role='radio'],
+  [role='option'] {
+    touch-action: manipulation;
+  }
+  /* A finger held on a control does not select its label or open the callout. Text stays
+     selectable everywhere else. */
+  button,
+  [role='button'],
+  [role='option'] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* The scroll areas keep scrolling by wheel, touch and keys, but draw no bar: inside the
+     centred page column a bar would stand in the middle of a wide screen. */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  /* No page scrolls: every screen fits the viewport, and the library scrolls only its grid. */
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  ::selection {
+    background: var(--color-ember);
+    color: #1a1206;
+  }
+  /* The focus ring is drawn by FocusRing over the page, the same for every control. */
+  :focus,
+  :focus-visible {
+    outline: none;
+  }
+  input {
+    caret-color: var(--color-ember);
+  }
+  /* Read text and typed values take the text face; everything else stays Montserrat. */
+  p,
+  dd,
+  input,
+  textarea {
+    font-family: var(--font-text);
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+}
+
+/* A touch screen: no mouse or trackpad that hovers. Downloads for a computer hide there, with a
+   word on where to find them instead. */
+@custom-variant touch (@media (hover: none), (pointer: coarse));
+
+/* An ultrawide screen (21:9 and wider at a desktop width): the account takes three columns. */
+@custom-variant ultra (@media (min-width: 1920px) and (min-aspect-ratio: 2/1));
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The press of every control: it gives under the finger, the mouse or the gamepad's A at once and
+   comes back at the control's own pace. A transform, so it never moves the layout; the control's
+   transition must list transform. The pad's A marks its control data-pressed for a moment. */
+@utility press {
+  &:active:not(:disabled),
+  &[data-pressed] {
+    transform: scale(0.97);
+    transition-duration: var(--dur-1);
+    transition-timing-function: var(--ease-out-expo);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled),
+    &[data-pressed] {
+      transform: none;
+    }
+  }
+}
+
+/* A small text link or control keeps its look, but a finger gets a target near 44px tall: an
+   unseen area around it takes the tap. Not for an element that draws its own ::before. */
+@utility hit-area {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -12px -6px;
+  }
+}
+
+/* A 36px control (the quiet buttons, the search, Filters, the order, the segments, the chips)
+   reaches 44px under a finger: 4px of unseen target above and below. Controls in a column stand
+   8px apart, so the targets of neighbours meet and never overlap. A mouse keeps the drawn box. */
+@utility tap-44 {
+  @media (pointer: coarse) {
+    position: relative;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -4px 0;
+    }
+  }
+}
+
+/* Gamepad button names (PadHint) show only while the gamepad is in use; they stand beside
+   what they work on, positioned so nothing moves when they appear. */
+.pad-hint {
+  display: none;
+}
+[data-input='gamepad'] .pad-hint {
+  display: inline-flex;
+}
+
+/* A notice arrives where it is shown. */
+@keyframes alert-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* The white pill on a touch screen: no hover says it is live, so a soft light breathes around it.
+   Only opacity moves, on a layer of its own. */
+@keyframes glow-pulse {
+  50% {
+    opacity: 1;
+  }
+}
+@utility glow-pulse {
+  @media (hover: none) and (prefers-reduced-motion: no-preference) {
+    &:not(:disabled)::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: 0 0 24px 2px rgb(243 241 236 / 0.32);
+      opacity: 0;
+      pointer-events: none;
+      animation: glow-pulse 2.8s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+/* A menu leaves the way it came, quicker. */
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+/* The one authored entrance: the home page and the sign-in screens rise into place once, on
+   load. Opacity and a short lift only: a blur in the keyframes made every frame of it costly.
+   Already visible under reduced motion, since the animation is the only thing that hides it. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@utility rise {
+  animation: rise 0.4s var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@utility skeleton {
+  background: linear-gradient(90deg, var(--color-surface) 30%, var(--color-raised) 50%, var(--color-surface) 70%) 0 0 /
+    200% 100%;
+  animation: shimmer 1.6s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* A hand-drawn line draws itself once; the path carries pathLength="1". The arrowhead waits
+   for the line, then appears. */
+@keyframes draw-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@utility draw-in {
+  stroke-dasharray: 1;
+  animation: draw-in 0.7s var(--ease-out-expo) 0.3s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility draw-in-tip {
+  animation: fade-in 0.2s ease-out 0.85s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* A question asked in place (log out everywhere): it comes in beside where it was asked. */
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes drawer-out {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes carousel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Home page stage: a frame filling the screen under the navigation bar, inset from the other
+   edges, the same clip blurred around it, the words inside it and centred top to bottom. On
+   wide landscape screens the words sit on the frame's left over a side shade; on narrow or
+   portrait ones over a shade rising from the foot. The type is sized by the screen's height as
+   well as its width, so a short landscape screen still holds every word. */
+/* A phone either way round: narrow in portrait, low in landscape. */
+@custom-variant compact {
+  @media (max-width: 639px) {
+    @slot;
+  }
+  @media (max-height: 500px) {
+    @slot;
+  }
+}
+/* The filter panel is a bottom sheet on a phone and a tablet — any screen up to 1024px, a touch one
+   up to 1199px (an iPad Pro 11 in landscape); a side drawer elsewhere. Keep in step with NARROW
+   in FilterPanel.tsx. */
+@custom-variant sheet {
+  @media (max-width: 1024px) {
+    @slot;
+  }
+  @media (pointer: coarse) and (max-width: 1199px) {
+    @slot;
+  }
+}
+@custom-variant drawer {
+  @media (min-width: 1025px) and (pointer: fine) {
+    @slot;
+  }
+  @media (min-width: 1200px) {
+    @slot;
+  }
+}
+/* The non-TV filter window lines up with the right edge of the page column, under Filters.
+   The sheet (a phone, a tablet) does not use it. Keep the widths in step with Layout and Nav. */
+@media (min-width: 1025px) and (pointer: fine), (min-width: 1200px) {
+  .filter-pop {
+    left: auto;
+    right: max(5rem, calc((100vw - 1600px) / 2 + 5rem));
+  }
+}
+@media (min-width: 1920px) and (min-aspect-ratio: 2/1) {
+  .filter-pop {
+    left: auto;
+    right: max(5rem, calc((100vw - var(--col-ultra)) / 2 + 5rem));
+  }
+}
+@custom-variant wide (@media (min-aspect-ratio: 1/1) and (min-width: 768px));
+/* A screen whose long side is its width, from a small tablet's up, and a phone on its side: the
+   game page stands its words beside the screenshots (stacked, the screenshots of a phone on its
+   side ended under the screen's edge). A portrait tablet, however wide, stacks them like a phone.
+   stacked is exactly not beside. */
+@custom-variant beside {
+  @media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
+    @slot;
+  }
+  @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+    @slot;
+  }
+}
+@custom-variant stacked {
+  @media not all and (min-aspect-ratio: 1/1) {
+    @slot;
+  }
+  @media (max-width: 1023px) and (min-height: 501px) {
+    @slot;
+  }
+}
+/* A screen taller than wide: the game page centres its words and screenshots in the height. */
+@custom-variant portrait (@media (max-aspect-ratio: 1/1));
+/* A phone on its side: little height, so the vertical gaps shrink. */
+@custom-variant short (@media (max-height: 500px));
+/* A tablet held upright, narrower than a laptop: four covers across left each narrower than a
+   phone's two, so the library grid takes three. */
+@custom-variant tablet-portrait (@media (min-width: 640px) and (max-width: 1023px) and (max-aspect-ratio: 1/1));
+
+/* The edges of a switch's light marker (segmentMarker.ts): registered, so each edge can travel on
+   its own and the marker stretches toward the picked segment before it settles there. */
+@property --seg-l {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@property --seg-r {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@property --seg-t {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@property --seg-b {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+.hero-stage {
+  --m: clamp(12px, 2.4vw, 44px);
+  --top: calc(var(--nav-h) + var(--m));
+  --fw: calc(100vw - 2 * var(--m));
+  --fh: calc(100dvh - var(--top) - var(--m));
+}
+.hero-frame {
+  position: absolute;
+  left: var(--m);
+  top: var(--top);
+  width: var(--fw);
+  height: var(--fh);
+}
+
+/* A scroll area that is cut by the screen's edge fades out at its foot, so the cut reads as
+   "more below" while the scrollbars stay hidden; the padding lets the last line scroll clear
+   of the fade. */
+@utility scroll-fade {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  padding-bottom: 40px;
+  /* A column scrolling up and down would otherwise also slide sideways under a finger. */
+  overflow-x: hidden;
+}
+
+/* The library grid. The foot fades like scroll-fade: the screen always cuts it. The head
+   stays solid at rest, then dissolves over the same 40px once the grid moves. LibraryPage
+   publishes the scroll position as --scroll-top; the mask does not scroll with the covers,
+   so a cover sliding under the toolbar fades out instead of ending on a hard edge. */
+@utility scroll-fade-head {
+  --scroll-top: 0px;
+  --fade-reach: 40px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 min(var(--scroll-top), var(--fade-reach)),
+    #000 calc(100% - var(--fade-reach)),
+    transparent
+  );
+  padding-bottom: var(--fade-reach);
+  scroll-padding-top: var(--fade-reach);
+  overflow-x: hidden;
+}
+
+/* While the gamepad moves through the library, the covers it is not on step back. The pad marks
+   its control (data-pad-focus): an inactive browser window matches no :focus. */
+@utility dim-unfocused {
+  [data-input='gamepad'] &:has([data-pad-focus]) li:not(:has([data-pad-focus])) .tile-cover {
+    opacity: 0.55;
+  }
+}
+
+/* After the first move, the load-in rise would play again under the slide. The slide is the move. */
+html.nav-moved .rise {
+  animation: none;
+}
+
+/* A details tab: the text moves like a strip of pages. The new text comes from the side its tab
+   sits on while the old one leaves on the other, a gap apart and in step, so both are seen
+   together on the way. */
+@keyframes pane-from-right {
+  from {
+    transform: translate3d(calc(100% + 48px), 0, 0);
+  }
+}
+@keyframes pane-from-left {
+  from {
+    transform: translate3d(calc(-100% - 48px), 0, 0);
+  }
+}
+@keyframes pane-to-left {
+  to {
+    transform: translate3d(calc(-100% - 48px), 0, 0);
+  }
+}
+@keyframes pane-to-right {
+  to {
+    transform: translate3d(calc(100% + 48px), 0, 0);
+  }
+}
+.pane-in-right {
+  animation: pane-from-right 520ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.pane-in-left {
+  animation: pane-from-left 520ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.pane-out-left {
+  animation: pane-to-left 520ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.pane-out-right {
+  animation: pane-to-right 520ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+/* The root snapshot is only what is not a named page. It stays put: the bar is its own layer. */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(page),
+::view-transition-group(site-nav),
+::view-transition-old(site-nav),
+::view-transition-new(site-nav) {
+  animation: none;
+}
+::view-transition-group(site-nav) {
+  z-index: 30;
+}
+/* Play covers the screen, so the bar is not left floating over the sheet. */
+html[data-nav='present']::view-transition-group(site-nav),
+html[data-nav='dismiss']::view-transition-group(site-nav) {
+  display: none;
+}
+/* Same page (search, filters, a hash): the browser's own crossfade stays off. A cut (the pad
+   paging fast) does not animate either. */
+html[data-nav='none']::view-transition-group(*),
+html[data-nav='none']::view-transition-old(*),
+html[data-nav='none']::view-transition-new(*),
+html[data-nav='cut']::view-transition-group(*),
+html[data-nav='cut']::view-transition-old(*),
+html[data-nav='cut']::view-transition-new(*) {
+  animation-duration: 0s;
+  animation-delay: 0s;
+}
+
+html[data-nav='push']::view-transition-old(page) {
+  z-index: 1;
+  animation: page-push-out 480ms var(--ease-nav) both;
+}
+html[data-nav='push']::view-transition-new(page) {
+  z-index: 2;
+  animation: page-push-in 480ms var(--ease-nav) both;
+  box-shadow: -32px 0 64px rgba(0, 0, 0, 0.45);
+}
+html[data-nav='pop']::view-transition-old(page) {
+  z-index: 2;
+  animation: page-pop-out 480ms var(--ease-nav) both;
+  box-shadow: -32px 0 64px rgba(0, 0, 0, 0.45);
+}
+html[data-nav='pop']::view-transition-new(page) {
+  z-index: 1;
+  animation: page-pop-in 480ms var(--ease-nav) both;
+}
+html[data-nav='tab-forward']::view-transition-old(page) {
+  animation: page-tab-out-left 420ms var(--ease-nav) both;
+}
+html[data-nav='tab-forward']::view-transition-new(page) {
+  animation: page-tab-in-right 420ms var(--ease-nav) both;
+}
+html[data-nav='tab-back']::view-transition-old(page) {
+  animation: page-tab-out-right 420ms var(--ease-nav) both;
+}
+html[data-nav='tab-back']::view-transition-new(page) {
+  animation: page-tab-in-left 420ms var(--ease-nav) both;
+}
+html[data-nav='present']::view-transition-old(page) {
+  z-index: 1;
+  animation: page-sheet-back 460ms var(--ease-nav) both;
+}
+html[data-nav='present']::view-transition-new(page) {
+  z-index: 2;
+  animation: page-sheet-in 460ms var(--ease-nav) both;
+}
+html[data-nav='dismiss']::view-transition-old(page) {
+  z-index: 2;
+  animation: page-sheet-out 460ms var(--ease-nav) both;
+}
+html[data-nav='dismiss']::view-transition-new(page) {
+  z-index: 1;
+  animation: page-sheet-fore 460ms var(--ease-nav) both;
+}
+
+/* swap: a sign-in form gives way to the next in place. The two pages cross-fade on one curve, so
+   what they share (the light behind, the mark) stays as it is, and the form changes. */
+html[data-nav='swap']::view-transition-old(page) {
+  animation: page-swap-out var(--dur-3) var(--ease-move) both;
+}
+html[data-nav='swap']::view-transition-new(page) {
+  animation: page-swap-in var(--dur-3) var(--ease-move) both;
+}
+/* The mark of the sign-in screens travels to where the next form puts it, never fading. */
+::view-transition-group(auth-logo) {
+  animation-duration: var(--dur-3);
+  animation-timing-function: var(--ease-move);
+}
+::view-transition-old(auth-logo) {
+  display: none;
+}
+::view-transition-new(auth-logo) {
+  animation: none;
+}
+/* Coming from a page without it, or leaving for one, it fades with the page. */
+::view-transition-new(auth-logo):only-child {
+  animation: fade-in var(--dur-3) var(--ease-move) both;
+}
+::view-transition-old(auth-logo):only-child {
+  display: block;
+  animation: fade-out var(--dur-3) var(--ease-move) both;
+}
+@keyframes page-swap-out {
+  to {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+}
+@keyframes page-swap-in {
+  from {
+    opacity: 0;
+    transform: scale(1.01);
+  }
+}
+
+/* dive: from the home page into the library, through the frame. The home page grows past the
+   player and dissolves; the library comes up out of the depth behind it. surface is the way back. */
+html[data-nav='dive']::view-transition-old(page),
+html[data-nav='surface']::view-transition-old(page) {
+  z-index: 2;
+  mix-blend-mode: normal;
+}
+html[data-nav='dive']::view-transition-new(page),
+html[data-nav='surface']::view-transition-new(page) {
+  z-index: 1;
+  mix-blend-mode: normal;
+}
+html[data-nav='dive']::view-transition-old(page) {
+  animation: page-grow-out var(--dur-4) var(--ease-in-quick) both;
+}
+html[data-nav='dive']::view-transition-new(page) {
+  animation: page-rise-in 460ms var(--ease-out-expo) 80ms both;
+}
+html[data-nav='surface']::view-transition-old(page) {
+  animation: page-sink-out var(--dur-4) var(--ease-in-quick) both;
+}
+html[data-nav='surface']::view-transition-new(page) {
+  animation: page-fall-in 460ms var(--ease-out-expo) 80ms both;
+}
+@keyframes page-grow-out {
+  to {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+@keyframes page-rise-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes page-sink-out {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes page-fall-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes page-push-in {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+@keyframes page-push-out {
+  to {
+    transform: translate3d(-30%, 0, 0);
+    filter: brightness(0.55);
+  }
+}
+@keyframes page-pop-out {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+@keyframes page-pop-in {
+  from {
+    transform: translate3d(-30%, 0, 0);
+    filter: brightness(0.55);
+  }
+}
+@keyframes page-tab-in-right {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+@keyframes page-tab-out-left {
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+@keyframes page-tab-in-left {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+@keyframes page-tab-out-right {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+@keyframes page-sheet-in {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+@keyframes page-sheet-back {
+  to {
+    transform: translate3d(0, -4%, 0) scale(0.94);
+    filter: brightness(0.45);
+  }
+}
+@keyframes page-sheet-out {
+  to {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+@keyframes page-sheet-fore {
+  from {
+    transform: translate3d(0, -4%, 0) scale(0.94);
+    filter: brightness(0.45);
+  }
+}
+
+/* The cover and the screenshot frame share `.hero`: the rectangle moves.
+   The old picture stays opaque underneath, so the frame never opens a hole.
+   The browser's plus-lighter crossfade is turned off. */
+::view-transition-group(.hero) {
+  animation-duration: 520ms;
+  animation-timing-function: var(--ease-nav);
+  overflow: hidden;
+  border-radius: 16px;
+  z-index: 25;
+  background-color: var(--color-ground);
+}
+::view-transition-old(.hero),
+::view-transition-new(.hero) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+  animation: none;
+}
+::view-transition-new(.hero) {
+  animation: hero-reveal 120ms linear both;
+}
+@keyframes hero-reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pane-in-right,
+  .pane-in-left {
+    animation: none;
+  }
+  /* No slide: the old text goes at once. */
+  .pane-out-left,
+  .pane-out-right {
+    animation: fade-in 1ms reverse both;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* Safari on a phone zooms the page into a field whose text is under 16px, and leaves it zoomed.
+   Outside the layers, so it wins over a field's own smaller size wherever the pointer is a finger. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

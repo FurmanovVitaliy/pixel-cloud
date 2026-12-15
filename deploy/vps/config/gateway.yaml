@@ -1,0 +1,49 @@
+# gateway on the VPS, behind Caddy.
+app:
+  name: gateway-service
+  version: 0.1.0
+
+environment: prod
+
+logger:
+  level: info
+  json: true
+  source: false
+
+http_server:
+  host: '127.0.0.1'
+  port: '8000'
+  idle_timeout: 120s
+  read_timeout: 60s
+  write_timeout: 150s
+
+behind_proxy: true
+
+cors:
+  allowed_origins:
+    - 'https://${DOMAIN}'
+  allowed_methods: [GET, POST, PUT, DELETE]
+  allowed_headers: [Content-Type, Authorization, Origin]
+  exposed_headers: [Content-Length]
+  allow_credentials: true
+  max_age: 300
+  debug: false
+
+clients:
+  auth_client:
+    route: '/auth'
+    address: 'localhost:44044'
+    timeout: 4s
+    secure: true
+  hub_client:
+    route: ''
+    address: 'localhost:44047'
+    timeout: 130s
+    secure: true
+  ca: /tls/ca.pem # auth and the hub are checked by the owner's CA
+  cert: /tls/gateway.pem # what the gateway shows them (spiffe://pixelcloud/gateway)
+  key: /tls/gateway.key
+
+tls: # the gateway's certificate from the owner's CA; Caddy checks it by ca.pem
+  cert: /tls/gateway.pem
+  key: /tls/gateway.key

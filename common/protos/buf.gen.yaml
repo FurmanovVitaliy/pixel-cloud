@@ -1,0 +1,18 @@
+# buf generate (make generate-proto): the plugins are the versions make install-deps puts in bin/,
+# the imported protos the ones buf.lock pins.
+version: v2
+plugins:
+  - local: bin/protoc-gen-go
+    out: gen-go
+    opt: paths=source_relative
+  - local: bin/protoc-gen-go-grpc
+    out: gen-go
+    opt: paths=source_relative
+  - local: bin/protoc-gen-grpc-gateway
+    out: gen-go
+    opt: paths=source_relative
+  - local: bin/protoc-gen-validate
+    out: gen-go
+    opt:
+      - lang=go
+      - paths=source_relative

@@ -1,0 +1,228 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ViewTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useSwipe } from '../lib/useSwipe'
+import { PadHint } from '../nav/PadHint'
+
+const AUTOPLAY_MS = 5000
+// A swipe past this share of the frame, or a flick this fast, turns the screenshot.
+const TURN_SHARE = 0.2
+const FLICK_PX_PER_MS = 0.35
+// The gap between two shots side by side under the finger, and their way to rest once it lifts.
+const GAP_PX = 16
+const SETTLE = 'transform var(--dur-4) var(--ease-nav)'
+
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// ScreenshotCarousel shows one 16:9 image at a time and moves on by itself. It pauses while
+// the pointer or the keyboard is on it, while the tab is hidden, and for reduced motion.
+export function ScreenshotCarousel({
+  images,
+  title,
+  onChange,
+  // The library cover flies into this frame. Other cards stay in the page snapshot.
+  transitionName,
+}: {
+  images: string[]
+  title: string
+  onChange?: (index: number) => void
+  transitionName?: string
+}) {
+  const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [reduced] = useState(still)
+  const count = images.length
+  // A swipe moves the shots straight under the finger; after it the frame shows the new one at
+  // once, without the cross-fade the timer and the dots use.
+  const [instant, setInstant] = useState(false)
+  const frame = useRef<HTMLDivElement>(null)
+
+  const go = useCallback(
+    (i: number) => {
+      const next = (i + count) % count
+      setIndex(next)
+      onChange?.(next)
+    },
+    [count, onChange],
+  )
+
+  // The shot a swipe brought in is current now: the inline places go, with no transition, and the
+  // frame's own fade is back for the next turn.
+  useLayoutEffect(() => {
+    if (!instant) return
+    for (const img of shots(frame.current)) img.removeAttribute('style')
+    const f = requestAnimationFrame(() => setInstant(false))
+    return () => cancelAnimationFrame(f)
+  }, [instant])
+
+  // Under the finger: the shown shot and the one it uncovers (the next to the left, the previous to
+  // the right) lie side by side and follow it.
+  const place = (dx: number, transition: string) => {
+    const imgs = shots(frame.current)
+    const w = frame.current?.offsetWidth ?? 1
+    const side = dx < 0 ? 1 : -1
+    const near = imgs[(index + side + count) % count]
+    const cur = imgs[index]
+    if (!cur || !near) return
+    for (const img of imgs) if (img !== cur && img !== near) img.removeAttribute('style')
+    cur.style.cssText = `transition:${transition};transform:translate3d(${dx}px,0,0);opacity:1;scale:1`
+    near.style.cssText = `transition:${transition};transform:translate3d(${dx + side * (w + GAP_PX)}px,0,0);opacity:1;scale:1`
+  }
+  const swipe = useSwipe({
+    onStart: () => setPaused(true),
+    onMove: (dx) => place(dx, 'none'),
+    onEnd: (dx, v) => {
+      const w = frame.current?.offsetWidth ?? 1
+      const turn = Math.abs(dx) > w * TURN_SHARE || (Math.abs(v) > FLICK_PX_PER_MS && Math.sign(v) === Math.sign(dx))
+      const side = dx < 0 ? 1 : -1
+      const cur = shots(frame.current)[index]
+      const done = () => {
+        if (turn) go(index + side)
+        setInstant(true)
+        setPaused(false)
+      }
+      if (reduced || !cur) return done()
+      place(turn ? -side * (w + GAP_PX) : 0, SETTLE)
+      // The move ends on transitionend; a timer stands in if the browser drops it.
+      let ended = false
+      const finish = () => {
+        if (ended) return
+        ended = true
+        cur.removeEventListener('transitionend', finish)
+        done()
+      }
+      cur.addEventListener('transitionend', finish)
+      window.setTimeout(finish, 400)
+    },
+  })
+
+  useEffect(() => {
+    if (paused || reduced || count < 2) return
+    const timer = window.setTimeout(() => {
+      if (!document.hidden) go(index + 1)
+    }, AUTOPLAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [index, paused, reduced, count, go])
+
+  if (count === 0) return null
+
+  return (
+    <section
+      aria-roledescription="carousel"
+      aria-label={`${title} screenshots`}
+      onPointerEnter={() => setPaused(true)}
+      onPointerLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') go(index + 1)
+        else if (e.key === 'ArrowLeft') go(index - 1)
+      }}
+      className="group relative w-full min-w-0 max-w-full"
+    >
+      <HeroFrame name={transitionName}>
+        <div
+          ref={frame}
+          {...(count > 1 ? swipe : {})}
+          // The page keeps its vertical scroll here; the frame takes the sideways swipe.
+          className="relative aspect-video w-full touch-pan-y overflow-hidden rounded-[16px] bg-surface shadow-[0_30px_70px_-20px_rgba(0,0,0,0.8)]"
+        >
+          {images.map((src, i) => (
+            <img
+              key={src}
+              src={src}
+              alt={i === index ? `${title}, screenshot ${i + 1} of ${count}` : ''}
+              aria-hidden={i !== index}
+              // The shown shot and the next one load at once, so the next fades in whole, not as it arrives.
+              loading={i === index || i === (index + 1) % count ? 'eager' : 'lazy'}
+              data-shot
+              draggable={false}
+              className={`absolute inset-0 size-full object-cover select-none ${instant ? 'transition-none' : 'transition-[opacity,scale] duration-(--dur-crossfade) ease-in-out'} ${
+                i === index ? 'scale-100 opacity-100' : 'scale-[1.03] opacity-0'
+              }`}
+            />
+          ))}
+          {count > 1 && (
+            <>
+              <Arrow side="left" onClick={() => go(index - 1)} />
+              <Arrow side="right" onClick={() => go(index + 1)} />
+            </>
+          )}
+        </div>
+      </HeroFrame>
+
+      {count > 1 && (
+        // The dots are the page's pad tabs: LT and RT step through them (padNavigation).
+        <div className="mt-4 flex items-center justify-center gap-2">
+          <PadHint label="LT" />
+          <div
+            className="flex items-center gap-1.5"
+            role="group"
+            aria-label="Choose a screenshot"
+            data-pad-tabs
+            data-pad-keep-focus
+            data-pad-skip
+          >
+            {images.map((src, i) => (
+              <button
+                key={src}
+                type="button"
+                aria-label={`Screenshot ${i + 1}`}
+                aria-current={i === index}
+                data-pad-item
+                onClick={() => go(i)}
+                className="relative grid h-6 place-items-center px-1.5 before:absolute before:inset-x-0 before:-inset-y-2.5"
+              >
+                <span
+                  className={`relative block h-[5px] overflow-hidden rounded-full transition-[width,background-color] duration-(--dur-slow) ease-out-expo ${
+                    i === index ? 'w-8 bg-ink/30' : 'w-[5px] bg-ink/35 hover:bg-ink/70'
+                  }`}
+                >
+                  {i === index && (
+                    <span
+                      key={`${index}-${paused}`}
+                      className="absolute inset-y-0 left-0 block w-full origin-left rounded-full bg-ink"
+                      style={{
+                        animation: paused || reduced ? undefined : `carousel-progress ${AUTOPLAY_MS}ms linear forwards`,
+                      }}
+                    />
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+          <PadHint label="RT" />
+        </div>
+      )}
+    </section>
+  )
+}
+
+function shots(frame: HTMLElement | null): HTMLElement[] {
+  return frame ? Array.from(frame.querySelectorAll<HTMLElement>('[data-shot]')) : []
+}
+
+// Without a name the frame is ordinary. With one, it is the place the library cover lands.
+function HeroFrame({ name, children }: { name?: string; children: ReactNode }) {
+  if (!name) return children
+  return (
+    <ViewTransition name={name} share="hero" default="none" enter="none" exit="none" update="none">
+      {children}
+    </ViewTransition>
+  )
+}
+
+function Arrow({ side, onClick }: { side: 'left' | 'right'; onClick: () => void }) {
+  const Icon = side === 'left' ? ChevronLeft : ChevronRight
+  return (
+    <button
+      type="button"
+      aria-label={side === 'left' ? 'Previous screenshot' : 'Next screenshot'}
+      // The pad turns the screenshots with LT and RT; the d-pad passes over the arrows.
+      data-pad-skip
+      onClick={onClick}
+      className={`absolute top-1/2 ${side === 'left' ? 'left-3' : 'right-3'} grid size-11 -translate-y-1/2 place-items-center rounded-[8px] bg-ground/70 text-ink opacity-0 backdrop-blur-sm transition-[opacity,background-color] duration-(--dur-2) group-hover:opacity-100 hover:bg-ground/90 focus-visible:opacity-100`}
+    >
+      <Icon className="size-5" aria-hidden />
+    </button>
+  )
+}

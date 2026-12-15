@@ -1,0 +1,236 @@
+# golangci-lint configuration for PixelCloud (Go workspace, gRPC).
+# Format: golangci-lint v2 (`version: "2"`). The config is not compatible with v1;
+# to go back to v1 use `golangci-lint migrate`.
+#
+# The project is a go.work of several modules with no go.mod at the root, so
+# `golangci-lint run ./...` does not work from the root. Run it per module:
+#   for m in common/protos common/trust common/utils owner services/auth \
+#            services/gateway services/hub station-node; do (cd $m && golangci-lint run ./...); done
+
+version: "2"
+
+run:
+  # v2 sets no timeout by default (0); the first run on a cold cache is slow.
+  timeout: 5m
+  tests: true
+
+linters:
+  # Do not inherit the default set; the list below is complete and explicit.
+  default: none
+
+  enable:
+    # ── Correctness & safety ──────────────────────────────────────────
+    - govet
+    - staticcheck
+    - unused
+    - errcheck
+    - errorlint
+    - nilerr
+    - forcetypeassert
+    - copyloopvar
+    - durationcheck
+    - reassign
+
+    # ── Style & readability ───────────────────────────────────────────
+    - gocritic
+    - revive
+    - wsl_v5
+    - whitespace
+    - godot
+    - misspell
+    - dupword
+    - predeclared
+    - errname
+    - asciicheck
+
+    # ── Complexity ────────────────────────────────────────────────────
+    - gocyclo
+    - nestif
+    - funlen
+    - dupl
+
+    # ── Performance ───────────────────────────────────────────────────
+    - perfsprint
+    - unconvert
+    - ineffassign
+    - goconst
+
+    # ── Security & resources ──────────────────────────────────────────
+    - gosec
+    - bidichk
+    - bodyclose
+    - noctx
+    - containedctx
+    - fatcontext
+    - sqlclosecheck
+    - rowserrcheck
+
+    # ── Logging ───────────────────────────────────────────────────────
+    # The project logs through log/slog.
+    - sloglint
+    - loggercheck
+
+    # ── Testing ───────────────────────────────────────────────────────
+    - thelper
+    - paralleltest
+    - testifylint
+    - usetesting
+
+    # ── Modernization & meta ──────────────────────────────────────────
+    - modernize # needs golangci-lint >= v2.6.0
+    - exptostd
+    - intrange
+    - usestdlibvars
+    - exhaustive
+    - nolintlint
+
+  settings:
+    errcheck:
+      check-type-assertions: true
+      check-blank: false
+
+    govet:
+      enable-all: true
+      disable:
+        # fieldalignment orders fields to save bytes: noisy, and it
+        # conflicts with the readability of domain structs.
+        - fieldalignment
+
+    staticcheck:
+      checks:
+        - all
+        # ST1000: do not require a package comment on every package.
+        - -ST1000
+
+    revive:
+      rules:
+        - name: exported
+        - name: unexported-return
+        - name: receiver-naming
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: indent-error-flow
+        - name: var-naming
+        - name: package-comments
+          disabled: true
+
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - style
+        - performance
+        - opinionated
+      disabled-checks:
+        # Conflicts with explicit parameter naming in gRPC handlers.
+        - hugeParam
+        - unnamedResult
+
+    gocyclo:
+      min-complexity: 13
+
+    nestif:
+      min-complexity: 5
+
+    funlen:
+      lines: 120
+      statements: 80
+      ignore-comments: true
+
+    dupl:
+      threshold: 100
+
+    goconst:
+      min-len: 3
+      min-occurrences: 4
+      ignore-tests: true
+
+    exhaustive:
+      # Count default as coverage: proto enums almost always have one.
+      default-signifies-exhaustive: true
+
+    sloglint:
+      # Key-value pairs only, no mixing with attrs.
+      kv-only: false
+      attr-only: false
+      no-mixed-args: true
+      context: scope
+      static-msg: false
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+
+    godot:
+      scope: declarations
+      capital: false
+
+    misspell:
+      locale: US
+
+    wsl_v5:
+      allow-first-in-block: true
+      allow-whole-block: false
+
+  exclusions:
+    # Generated code (protoc included) is not linted.
+    generated: lax
+    paths:
+      - common/protos/gen-go
+      - common/protos/vendor
+      - common/protos/bin
+    rules:
+      # Tests may be long, duplicated and make "unsafe" calls.
+      - path: _test\.go
+        linters:
+          - dupl
+          - funlen
+          - gocyclo
+          - gosec
+          - errcheck
+          - forcetypeassert
+          - containedctx
+      # main.go/cmd: initialization may be long linear functions.
+      - path: cmd/.*\.go
+        linters:
+          - funlen
+          - gocyclo
+      # Migrations and scripts are not library code.
+      - path: migrations/.*\.go
+        linters:
+          - godot
+          - revive
+
+formatters:
+  enable:
+    - gofmt
+    - gofumpt
+  settings:
+    gofumpt:
+      extra:
+        group-params: true
+  exclusions:
+    paths:
+      - common/protos/gen-go
+      - common/protos/vendor
+
+issues:
+  # Show everything, not only the first 3 identical issues.
+  max-issues-per-linter: 0
+  max-same-issues: 0
+  # Gradual adoption on existing code: uncomment to lint only
+  # new or changed lines.
+  # new-from-rev: HEAD~1
+
+output:
+  formats:
+    text:
+      path: stdout
+      print-linter-name: true
+      colors: true
+  sort-order:
+    - file
+    - linter

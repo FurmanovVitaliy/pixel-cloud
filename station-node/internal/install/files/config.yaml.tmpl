@@ -1,0 +1,99 @@
+# Written by `pixel-cloud-station install`; the station reads it at start.
+environment: prod
+
+logger:
+  level: info
+  json: true
+  source: false
+
+hub_client:
+  target: {{q .HubTarget}} # the hub inside the WireGuard tunnel
+  secure: true
+  ca: {{q .HubCA}}
+
+tls:
+  cert: {{q .HubCA}}
+  key: ''
+
+scanner:
+  rescan_interval: 30m
+  parallel_workers: 2
+  enable_local_scanner: true
+
+scanner_search:
+  steam_libraries: # the Steam libraries of the steam mode
+{{- range .SteamLibraries}}
+    - {{q .}}
+{{- end}}
+  catalogs: # the folders with games of the circle mode
+{{- range .Catalogs}}
+    - {{q .}}
+{{- end}}
+  target_extensions:
+    - '.exe'
+    - '.x86_64'
+  excluded_dirs:
+    - 'temp'
+    - 'cache'
+    - 'logs'
+    - 'backup'
+    - 'uninstall'
+    - 'system32'
+    - 'windows'
+  max_parallel_scans: 2
+
+monitoring:
+  collection_interval: 5s
+  gpu_type: 'auto'
+  network_interface: ''
+  enable_cpu: true
+  enable_ram: true
+  enable_gpu: true
+  enable_network: true
+  history_size: 10
+
+debug_api:
+  enabled: false
+
+session:
+  max_sessions: {{.MaxSessions}} # players this machine serves at once
+  image: {{q .Image}}
+  users_dir: {{q .UsersDir}} # the players' data
+  render_node: {{q .RenderNode}}
+  network_mode: none # the game gets no network; its RTP comes through unix sockets
+  steam:
+    network: pixel-cloud-session # the installer's: the internet without the local network
+    dns: ['1.1.1.1', '9.9.9.9'] # the station's own resolver is on the local network, closed to it
+    seccomp: /etc/pixel-cloud-station/seccomp/steam.json # Docker's default and Steam's namespaces
+  socket_dir: /run/pixel-cloud-station # RuntimeDirectory of the systemd unit
+  game_user: pixelcloud-game # the games run as this user, not the station's
+  rtp_host: 127.0.0.1
+  stop_timeout: 10s
+  start_timeout: 60s
+  reconnect_timeout: 5m
+  dtls_cert: {{q .DTLSCert}} # its fingerprint is in the owner's StationCert
+  identity_key: {{q .IdentityKey}} # signs the browser's handshake
+  ice_servers:
+    - 'stun:stun.l.google.com:19302'
+  video:
+    width: 1920
+    height: 1080
+    max_height: 1440
+    fps: 60
+    bitrate: 35000
+    min_bitrate: 3000
+    gop: 32768
+    # FlexFEC beside the video: fec_repair repair packets for every fec_media video packets;
+    # either 0 turns it off.
+    fec_media: 10
+    fec_repair: 1
+    pkt_size: 1400
+    profile: constrained-baseline
+    h265: true
+  audio:
+    bitrate: 128000
+    frame_ms: 10
+
+resources:
+  controllers_dir: {{q .ControllersDir}}
+  listeners_file: {{q .ListenersFile}}

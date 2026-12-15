@@ -1,0 +1,26 @@
+{{define "content"}}
+<div class="head">
+  <p class="crumbs"><a href="/services">Services</a> <span aria-hidden="true">/</span> {{.Service}}</p>
+  <h1>Configuration of {{.Service}}</h1>
+  {{with .Config}}<p class="lede"><code>{{.Path}}</code> on the VPS.
+    {{if .Hidden}}{{.Hidden}} secret value{{if ne .Hidden 1}}s are{{else}} is{{end}} shown as <code>‹hidden:N›</code>: leave the mark to keep it, or type a new value in its place.{{end}}</p>{{end}}
+</div>
+<div id="result"></div>
+{{if .NoVPS}}<p class="muted">No VPS in the <a href="/settings">settings</a> yet.</p>
+{{else}}{{with .Failed}}{{template "error" .}}{{end}}
+{{with .Config}}
+<form class="editor" hx-target="#result">
+  <div id="config-fields">{{template "config-fields" .}}</div>
+  <div class="editor-bar">
+    <span class="muted small">Saving keeps a copy of the old file beside it; the five newest stay. Ctrl+S saves.</span>
+    <a class="btn" href="/services">Cancel</a>
+    <button type="button" class="plain" data-save hx-post="/services/config" hx-include="closest form" hx-target="#result">Save</button>
+    <button type="button" hx-post="/services/config" hx-include="closest form" hx-target="#result" hx-vals='{"restart": "1"}'
+            hx-confirm="Save and restart {{.Service}}? It is down for a few seconds.">Save and restart</button>
+  </div>
+  {{if eq .Service "caddy"}}<p class="muted small">setup-host.sh renders the Caddyfile again from the repository: change
+    <code>deploy/vps/Caddyfile</code> too, or this edit goes with the next run.</p>{{end}}
+</form>
+{{end}}
+{{end}}
+{{end}}

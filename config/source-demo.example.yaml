@@ -1,0 +1,63 @@
+app:
+  name: demo
+  version: 0.1.0
+
+environment: local #local, dev, prod
+
+logger:
+  level: debug #debug, info, warn, error
+  json: false
+  source: true
+
+# The visitors' API (/demo/api/*), behind the site's proxy.
+http_server:
+  host: '127.0.0.1'
+  port: 8090
+
+# The showcase's station connects here, as to its hub. On the VPS it is TLS on loopback, with a
+# certificate the station has as its hub's CA.
+station:
+  host: '127.0.0.1'
+  port: 44050
+  tls_enabled: false
+
+# The site's origin: a browser's request from another is refused. Empty: any (not in prod).
+site_origin: ''
+# The visitor's address is the proxy's X-Forwarded-For, taken from loopback only.
+behind_proxy: false
+# What visitors get to find their way to the station: STUN only, the showcase gives no relay.
+stun_urls:
+  - 'stun:stun.l.google.com:19302'
+
+limits:
+  session_duration: 5m
+  disconnect_timeout: 15s # to connect after the bind, and to come back after leaving
+  plays_per_minute: 5 # sessions one client address starts in a minute; 0: no limit
+  signaling_messages_per_second: 10
+  signaling_message_burst: 50
+
+# The cards of the station's games: match is a part of the game's name or folder. A game
+# without a card shows with the station's name only.
+games:
+  # The card's pictures are IGDB's (igdb.com/games/freedoom), served from its CDN as the players'
+  # library's are.
+  - match: freedoom
+    name: Freedoom + Chocolate Doom
+    url: https://freedoom.github.io/
+    poster: https://images.igdb.com/igdb/image/upload/t_cover_big/co3922.jpg
+    screenshots:
+      - https://images.igdb.com/igdb/image/upload/t_screenshot_huge/hbhatubqxmtogu4ztvz4.jpg
+      - https://images.igdb.com/igdb/image/upload/t_screenshot_huge/m8827pcd6g1mg5ln6cib.jpg
+      - https://images.igdb.com/igdb/image/upload/t_screenshot_huge/u9jcvxae1tenouqt0xy5.jpg
+      - https://images.igdb.com/igdb/image/upload/t_screenshot_huge/jfxgqwyd0cy8wzu8kth5.jpg
+      - https://images.igdb.com/igdb/image/upload/t_screenshot_huge/mkpwt898jrgl2rso6gdj.jpg
+      - https://images.igdb.com/igdb/image/upload/t_screenshot_huge/dozzojmzjhacqlnsowrl.jpg
+    summary: >-
+      Freedoom is a project aiming to create open content for the free and open source Doom engine.
+      Its single-player campaign runs here on Chocolate Doom, streamed live over WebRTC from an
+      isolated sandbox, without an account.
+    genres: [Shooter]
+    release_date: 2003
+    age_rating: 16+
+    publisher: Freedoom
+    developer: Freedoom, Simon Howard (Chocolate Doom)
