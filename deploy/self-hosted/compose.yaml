@@ -27,7 +27,7 @@ services:
       - ./state/data/postgres:/var/lib/postgresql/data
       - ./state/config/postgres-password:/run/secrets/postgres-password:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "sso"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "sso"]
       interval: 5s
       retries: 20
 
