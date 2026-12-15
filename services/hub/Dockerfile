@@ -23,7 +23,7 @@ COPY services/hub/ ./services/hub/
 WORKDIR /src/services/hub
 RUN CGO_ENABLED=0 go build -trimpath -o /out/app ./cmd/hub
 
-FROM alpine:3.21
+FROM alpine:3.25
 
 RUN apk add --no-cache ca-certificates && adduser -D -H -u 10001 app
 

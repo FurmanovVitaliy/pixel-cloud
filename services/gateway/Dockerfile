@@ -23,7 +23,7 @@ COPY services/gateway/ ./services/gateway/
 WORKDIR /src/services/gateway
 RUN CGO_ENABLED=0 go build -trimpath -o /out/app ./cmd/gateway
 
-FROM alpine:3.21
+FROM alpine:3.25
 
 RUN apk add --no-cache ca-certificates && adduser -D -H -u 10001 app
 
