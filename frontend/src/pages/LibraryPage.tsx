@@ -37,11 +37,18 @@ const GRID =
 export function LibraryPage() {
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
-  const picked = params.getAll('genre')
-  const pickedStars = params
-    .getAll('stars')
-    .map(Number)
-    .filter((n) => STAR_COUNTS.includes(n))
+  // The address gives new arrays each render; their contents are what the memos below follow.
+  const genreKey = params.getAll('genre').join('\n')
+  const starsKey = params.getAll('stars').join()
+  const picked = useMemo(() => (genreKey ? genreKey.split('\n') : []), [genreKey])
+  const pickedStars = useMemo(
+    () =>
+      starsKey
+        .split(',')
+        .map(Number)
+        .filter((n) => STAR_COUNTS.includes(n)),
+    [starsKey],
+  )
   const year = (key: string) => {
     const v = Number(params.get(key))
     return Number.isInteger(v) && v > 0 ? v : null
@@ -49,7 +56,7 @@ export function LibraryPage() {
   const from = year('from')
   const to = year('to')
   const [panel, setPanel] = useState(false)
-  const closePanel = useCallback(() => setPanel(false), [])
+  const closePanel = useCallback(() => setPanel(false), [setPanel])
   const sort = (params.get('sort') as SortKey) || storedSort() || 'name'
   // The TV app keeps the toolbar to the search: the filters and the order are one panel that the
   // gamepad pulls out past the left edge and pushes back past its right one.
@@ -93,15 +100,6 @@ export function LibraryPage() {
     if (before.current?.isConnected) before.current.focus({ preventScroll: true })
     before.current = null
   }, [tv, panel])
-  // X clears the filters, as it does in the filters' window, while no window is open.
-  useEffect(() => {
-    if (filterCount === 0) return
-    const onButton = (e: Event) => {
-      if ((e as CustomEvent<string>).detail === 'x' && !document.querySelector('[aria-modal="true"]')) clearFilters()
-    }
-    window.addEventListener('pad:button', onButton)
-    return () => window.removeEventListener('pad:button', onButton)
-  })
   const pickShow = (v: Show) => {
     storeShow(v)
     set('show', v)
@@ -148,9 +146,7 @@ export function LibraryPage() {
   const starCounts = useMemo(() => STAR_COUNTS.map((n) => pool.filter((g) => starsOf(g) === n).length), [pool])
   const shown = useMemo(
     () => filterGames(pool, { query, genres: picked, from, to, stars: pickedStars }, sort),
-    // picked and pickedStars are new arrays each render; their contents are what matter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pool, query, picked.join('\n'), pickedStars.join(), from, to, sort],
+    [pool, query, picked, pickedStars, from, to, sort],
   )
   const filterCount = picked.length + pickedStars.length + (from !== null || to !== null ? 1 : 0)
 
@@ -179,6 +175,15 @@ export function LibraryPage() {
       p.delete('to')
       return p
     }, SAME_PAGE)
+  // X clears the filters, as it does in the filters' window, while no window is open.
+  useEffect(() => {
+    if (filterCount === 0) return
+    const onButton = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === 'x' && !document.querySelector('[aria-modal="true"]')) clearFilters()
+    }
+    window.addEventListener('pad:button', onButton)
+    return () => window.removeEventListener('pad:button', onButton)
+  })
   const yearLabel =
     from !== null && to !== null
       ? from === to
