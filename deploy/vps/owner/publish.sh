@@ -61,6 +61,15 @@ if [[ $what == tv ]]; then
   export ANDROID_SIGNING_PROPERTIES PIXEL_CLOUD_SITE
   (cd tv-native && echo "sdk.dir=$android_sdk" > local.properties \
     && mise exec gradle@9.9.4 java@temurin-17 -- gradle -q clean testDebugUnitTest assembleRelease)
+  code=$(sed -n 's/.*"versionCode": *\([0-9]*\).*/\1/p' tv-native/app/build/outputs/apk/release/output-metadata.json)
+  # A TV offers and Android installs only a higher version, and the version counts commits: a
+  # branch with fewer commits than the one published would reach no TV, and one with more would
+  # hold every TV above main until main caught up. What the VPS says is only compared.
+  published=$(ssh "$vps" 'cat /srv/pixel-cloud/station/pixelcloud-tv.json 2>/dev/null || true' | sed -n 's/.*"versionCode": *\([0-9]*\).*/\1/p' | head -1)
+  if [[ $published =~ ^[0-9]{1,9}$ ]] && ((code <= published)); then
+    echo "the site already offers the TV app $published and this build is $code: no TV would take it; publish a commit with more history than the one published" >&2
+    exit 1
+  fi
   out="$owner_dir/out"
   apk="$out/pixelcloud-tv-$tag.apk"
   cp tv-native/app/build/outputs/apk/release/app-release.apk "$apk"
@@ -70,7 +79,6 @@ if [[ $what == tv ]]; then
   mise exec java@temurin-17 -- "$apksigner" verify "$apk"
   cert=$(mise exec java@temurin-17 -- "$apksigner" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
   "$owner_dir/pixel-cloud-owner" sign -dir "$owner_dir" "$apk"
-  code=$(sed -n 's/.*"versionCode": *\([0-9]*\).*/\1/p' tv-native/app/build/outputs/apk/release/output-metadata.json)
   printf '{"versionCode":%s,"versionName":"0.%s","certSha256":"%s"}\n' "$code" "$code" "$cert" > "$apk.json"
   ssh "$vps" 'install -d /srv/pixel-cloud/station'
   # The signature first, the version last: the app never sees a version without its signed APK.
