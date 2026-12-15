@@ -252,24 +252,26 @@ object Keys {
         }
         state.keys.optJSONObject("pending")?.let { p ->
             mine(p)?.let { w ->
-                runCatching {
-                    val key = Crypto.unwrapDataKey(u.devicePrivate, b(u.device.publicKey), b(w), state.player)
-                    req.put(
-                        "pendingVersion",
-                        p.optString("archiveVersion"),
-                    ).put("pendingWrap", Crypto.b64(Crypto.wrapDataKey(pub, key, state.player)))
-                }
+                val _ =
+                    runCatching {
+                        val key = Crypto.unwrapDataKey(u.devicePrivate, b(u.device.publicKey), b(w), state.player)
+                        req.put(
+                            "pendingVersion",
+                            p.optString("archiveVersion"),
+                        ).put("pendingWrap", Crypto.b64(Crypto.wrapDataKey(pub, key, state.player)))
+                    }
             }
         }
         state.keys.optJSONObject("steamSignIn")?.let { s ->
             mine(s)?.let { w ->
-                runCatching {
-                    val key = Crypto.unwrapSignInKey(u.devicePrivate, b(u.device.publicKey), b(w), state.player)
-                    req.put(
-                        "steamSignInVersion",
-                        s.optString("version"),
-                    ).put("steamSignInWrap", Crypto.b64(Crypto.wrapSignInKey(pub, key, state.player)))
-                }
+                val _ =
+                    runCatching {
+                        val key = Crypto.unwrapSignInKey(u.devicePrivate, b(u.device.publicKey), b(w), state.player)
+                        req.put(
+                            "steamSignInVersion",
+                            s.optString("version"),
+                        ).put("steamSignInWrap", Crypto.b64(Crypto.wrapSignInKey(pub, key, state.player)))
+                    }
             }
         }
         return req

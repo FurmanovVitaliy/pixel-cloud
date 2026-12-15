@@ -60,7 +60,7 @@ if [[ $what == tv ]]; then
   ANDROID_SIGNING_PROPERTIES=$android_signing
   export ANDROID_SIGNING_PROPERTIES PIXEL_CLOUD_SITE
   (cd tv-native && echo "sdk.dir=$android_sdk" > local.properties \
-    && mise exec gradle@8.10.2 java@temurin-17 -- gradle -q clean testDebugUnitTest assembleRelease)
+    && mise exec gradle@9.9.4 java@temurin-17 -- gradle -q clean testDebugUnitTest assembleRelease)
   out="$owner_dir/out"
   apk="$out/pixelcloud-tv-$tag.apk"
   cp tv-native/app/build/outputs/apk/release/app-release.apk "$apk"

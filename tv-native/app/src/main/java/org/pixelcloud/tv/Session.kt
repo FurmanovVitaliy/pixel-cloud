@@ -11,7 +11,7 @@ object Session {
     // the server still logs out here. Called from any thread.
     fun logOut(ctx: Context) =
         thread {
-            runCatching { Api.logout() }
+            val _ = runCatching { Api.logout() }
             Api.clearCookies()
             Api.loginSession = null
             Keys.forget()

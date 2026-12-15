@@ -33,7 +33,7 @@
 | Item | Value |
 |---|---|
 | Package / `applicationId` | `org.pixelcloud.tv` |
-| Stack | Kotlin 2.0.20, Android Gradle Plugin 8.5.2, Gradle 8.10.2, Java 17 (`temurin-17`) |
+| Stack | Kotlin 2.5.0 (built into the Android Gradle Plugin), Android Gradle Plugin 9.5.3, Gradle 9.9.4, Java 17 (`temurin-17`) |
 | Build-time config | `PIXEL_CLOUD_SITE` (default `https://example.com`), `OWNER_KEY` (`~/.config/pixel-cloud-owner/owner.pub`), `ANDROID_SIGNING_PROPERTIES` (default `tv-signing.properties` in the owner directory) |
 | Checks (`scripts/ci.sh tv`) | `gradle ktlintCheck detekt testDebugUnitTest assembleDebug` (`allWarningsAsErrors = true`) |
 

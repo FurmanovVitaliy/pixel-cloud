@@ -177,7 +177,7 @@ object Api {
 
     private fun parse(res: okhttp3.Response): JSONObject =
         res.use {
-            val text = it.body?.string().orEmpty()
+            val text = it.body.string()
             val data = if (text.isBlank()) JSONObject() else JSONObject(text)
             if (!it.isSuccessful) {
                 val fields = data.optJSONObject("fields")?.let { f -> " " + f.toString() } ?: ""

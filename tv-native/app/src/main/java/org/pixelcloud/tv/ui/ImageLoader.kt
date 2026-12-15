@@ -75,7 +75,7 @@ object ImageLoader {
         val bytes =
             Api.http.newCall(Request.Builder().url(url).build()).execute().use {
                 if (!it.isSuccessful) return null
-                it.body?.bytes() ?: return null
+                it.body.bytes()
             }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)

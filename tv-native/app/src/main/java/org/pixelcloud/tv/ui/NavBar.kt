@@ -32,8 +32,8 @@ class NavBar(private val activity: Activity, private val current: Section?) : Li
     private val L = SiteLook
     private val extra = FrameLayout(activity)
     private lateinit var name: TextView
-    private lateinit var padDot: View
-    private lateinit var padName: TextView
+    private var padDot: View
+    private var padName: TextView
     private var libraryLink: View? = null
     private var accountLink: View? = null
 

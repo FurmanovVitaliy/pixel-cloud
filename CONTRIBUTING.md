@@ -37,7 +37,7 @@ supported tool versions:
 - **Docker:** required for `scripts/test-go.sh` (runs throwaway `postgres:17` and `redis:7.4`
   containers), building service images, and running `scripts/smoke/smoke.sh`
 - **Node.js (LTS) + npm:** for `frontend/`
-- **Java 17 (Temurin) + Gradle 8.10.2:** for `tv-native/` (optional if you do not touch the TV app)
+- **Java 17 (Temurin) + Gradle 9.9.4:** for `tv-native/` (optional if you do not touch the TV app)
 
 If you modify `.proto` files in `common/protos/proto/`, regenerate the Go bindings before running Go
 tests:

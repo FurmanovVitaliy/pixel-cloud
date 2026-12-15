@@ -132,39 +132,39 @@ class PlaySession(
                 req,
                 object : WebSocketListener() {
                     override fun onOpen(
-                        ws: WebSocket,
+                        webSocket: WebSocket,
                         response: Response,
                     ) {
-                        ws.send(JSONObject().put("session_id", sessionId).put("message_type", "answer").toString())
+                        webSocket.send(JSONObject().put("session_id", sessionId).put("message_type", "answer").toString())
                     }
 
                     override fun onMessage(
-                        ws: WebSocket,
+                        webSocket: WebSocket,
                         text: String,
-                    ) = loop.execute { if (ws === socket) onMessage(text) }
+                    ) = loop.execute { if (webSocket === socket) onMessage(text) }
 
                     // OkHttp reports the server's close frame in onClosing; onClosed comes only after ours.
                     override fun onClosing(
-                        ws: WebSocket,
+                        webSocket: WebSocket,
                         code: Int,
                         reason: String,
                     ) {
-                        ws.close(1000, null)
-                        loop.execute { if (ws === socket) onClose(code) }
+                        webSocket.close(1000, null)
+                        loop.execute { if (webSocket === socket) onClose(code) }
                     }
 
                     override fun onClosed(
-                        ws: WebSocket,
+                        webSocket: WebSocket,
                         code: Int,
                         reason: String,
-                    ) = loop.execute { if (ws === socket) onClose(code) }
+                    ) = loop.execute { if (webSocket === socket) onClose(code) }
 
                     override fun onFailure(
-                        ws: WebSocket,
+                        webSocket: WebSocket,
                         t: Throwable,
                         response: Response?,
                     ) = loop.execute {
-                        if (ws === socket) onClose(response?.code?.let { if (it == 401) 4401 else 1006 } ?: 1006)
+                        if (webSocket === socket) onClose(response?.code?.let { if (it == 401) 4401 else 1006 } ?: 1006)
                     }
                 },
             )

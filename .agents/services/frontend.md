@@ -36,7 +36,7 @@ PixelCloud provides two player clients:
 |---|---|
 | `frontend` stack | React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 8, TanStack Query 5 |
 | `frontend` build/test | `npm ci && npm run lint && npm run format:check && npm run dead && npx vitest run && npm run build` |
-| `tv-native` stack | Kotlin 2.0.20, Gradle 8.10.2, Temurin Java 17 (`PIXEL_CLOUD_SITE` build config) |
+| `tv-native` stack | Kotlin 2.5.0, Gradle 9.9.4, Temurin Java 17 (`PIXEL_CLOUD_SITE` build config) |
 | `tv-native` build/test | `gradle ktlintCheck detekt testDebugUnitTest assembleDebug` |
 
 ## Dependencies

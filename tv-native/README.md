@@ -11,7 +11,7 @@ All commands run from the `tv-native/` directory.
 
 Tells the build where the Android SDK is. Once.
 
-    mise exec gradle@8.10.2 java@temurin-17 -- gradle assembleDebug
+    mise exec gradle@9.9.4 java@temurin-17 -- gradle assembleDebug
 
 Builds `app/build/outputs/apk/debug/app-debug.apk`.
 
@@ -28,7 +28,7 @@ Session, video (frame rate and delays once a second), bitrate regulator, keys, u
 
 ## Tests
 
-    mise exec gradle@8.10.2 java@temurin-17 -- gradle testDebugUnitTest
+    mise exec gradle@9.9.4 java@temurin-17 -- gradle testDebugUnitTest
 
 Unit tests for the regulator, gamepad, station check and keys (the key code is checked against the site and
 `common/trust`).

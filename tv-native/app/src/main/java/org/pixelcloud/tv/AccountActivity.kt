@@ -388,7 +388,7 @@ class AccountActivity : TvActivity() {
                 dangerButton("Log out everywhere").apply {
                     setOnClickListener {
                         thread {
-                            runCatching { Api.revokeAllSessions() }
+                            val _ = runCatching { Api.revokeAllSessions() }
                             Session.logOut(this@AccountActivity)
                         }
                     }
@@ -513,7 +513,7 @@ class AccountActivity : TvActivity() {
                         Session.logOut(this@AccountActivity)
                     } else {
                         thread {
-                            runCatching { Api.revokeSession(s.sessionId) }
+                            val _ = runCatching { Api.revokeSession(s.sessionId) }
                             runOnUiThread { rebuildSessions() }
                         }
                     }
@@ -566,7 +566,7 @@ class AccountActivity : TvActivity() {
                     L.button(this, "Unlink", SiteLook.Variant.QUIET).apply {
                         setOnClickListener {
                             thread {
-                                runCatching { Api.steamUnlink() }
+                                val _ = runCatching { Api.steamUnlink() }
                                 val u = runCatching { Api.me() }.getOrNull()
                                 // Off the main thread: there the call threw, runCatching ate it and the
                                 // header lost its numbers.
