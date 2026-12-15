@@ -259,6 +259,25 @@ func TestUnregisterStation_IsSafeWhileSessionsAreCreated(t *testing.T) {
 	<-done
 }
 
+// A session asked for while its station is being unregistered (its connection canceled, not yet
+// gone) is refused, and nothing of it is left. The race above reaches this only by chance.
+func TestCreateSession_RefusedWhileTheStationIsUnregistered(t *testing.T) {
+	t.Parallel()
+
+	svc := stations.NewSignalingService(slog.New(slog.DiscardHandler), time.Hour)
+	require.NoError(t, svc.RegisterStation(context.Background(), "station-1"))
+
+	conn, err := svc.GetStationConnection("station-1")
+	require.NoError(t, err)
+	conn.Cancel()
+
+	_, err = svc.CreateSession(context.Background(), "session-1", "station-1", 1, "game-1")
+	require.ErrorIs(t, err, stations.ErrStationNotFound)
+
+	_, err = svc.GetSession("session-1")
+	require.ErrorIs(t, err, stations.ErrSignalingStreamNotFound)
+}
+
 // A closed session reports only the time a client was connected, with its host.
 func TestCloseSession_ReportsConnectedTime(t *testing.T) {
 	t.Parallel()
