@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { EllipsisVertical, Share } from 'lucide-react'
 import { Button } from './ui'
 
@@ -97,7 +98,8 @@ function Arrow() {
 
 // On a touch screen in a browser tab: a window telling how to add the site to the home screen,
 // where it opens without the browser's bars. It comes back on every visit until the site is
-// opened from the home screen.
+// opened from the home screen. It is drawn on the body: inside the page's isolated layer it would
+// stand under the bar, and the arrow pointing past the bar would be hidden by it.
 export function InstallHint() {
   const [show, setShow] = useState(() => window.matchMedia('(pointer: coarse)').matches && !installed())
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
@@ -128,7 +130,7 @@ export function InstallHint() {
   const pointing = !prompt && !menuBelow()
   const glyph = 'mx-1 inline size-[18px] -translate-y-px rounded-[4px] bg-raised p-0.5 text-ink'
 
-  return (
+  return createPortal(
     // Where an arrow points at the browser's button, the window stands right under that corner,
     // the arrow between them; otherwise it sits in the middle of the screen.
     <div
@@ -189,6 +191,7 @@ export function InstallHint() {
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
