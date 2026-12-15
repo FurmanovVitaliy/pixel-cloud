@@ -614,12 +614,10 @@ html[data-nav='push']::view-transition-old(page) {
 html[data-nav='push']::view-transition-new(page) {
   z-index: 2;
   animation: page-push-in 480ms var(--ease-nav) both;
-  box-shadow: -32px 0 64px rgba(0, 0, 0, 0.45);
 }
 html[data-nav='pop']::view-transition-old(page) {
   z-index: 2;
   animation: page-pop-out 480ms var(--ease-nav) both;
-  box-shadow: -32px 0 64px rgba(0, 0, 0, 0.45);
 }
 html[data-nav='pop']::view-transition-new(page) {
   z-index: 1;
@@ -748,10 +746,13 @@ html[data-nav='surface']::view-transition-new(page) {
     transform: translate3d(100%, 0, 0);
   }
 }
+/* The page under the pushed one dims by fading over the dark ground, not by a filter: an
+   opacity is composited in every browser, a filter on a full-screen snapshot need not be, and the
+   slide stuttered on a tablet. The pushed page casts no shadow on it for the same reason. */
 @keyframes page-push-out {
   to {
     transform: translate3d(-30%, 0, 0);
-    filter: brightness(0.55);
+    opacity: 0.55;
   }
 }
 @keyframes page-pop-out {
@@ -762,7 +763,7 @@ html[data-nav='surface']::view-transition-new(page) {
 @keyframes page-pop-in {
   from {
     transform: translate3d(-30%, 0, 0);
-    filter: brightness(0.55);
+    opacity: 0.55;
   }
 }
 @keyframes page-tab-in-right {
