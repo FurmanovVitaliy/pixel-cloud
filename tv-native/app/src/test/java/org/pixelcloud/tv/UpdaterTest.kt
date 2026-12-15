@@ -2,6 +2,7 @@ package org.pixelcloud.tv
 
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.signers.Ed25519Signer
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,6 +28,13 @@ class UpdaterTest {
     @Test fun takesTheOwnersSignature() {
         val apk = "apk".toByteArray()
         assertTrue(Updater.verified(apk, sig(apk), ownerKey))
+    }
+
+    // Builds made before the history began again went up to 35; one at or under that would never
+    // be offered to a TV that has such a build, nor would Android install it over that build.
+    @Test fun versionIsAboveTheBuildsBeforeTheHistoryBeganAgain() {
+        assertTrue(BuildConfig.VERSION_CODE > 35)
+        assertEquals("0.${BuildConfig.VERSION_CODE}", BuildConfig.VERSION_NAME)
     }
 
     @Test fun refusesAnotherFileAKeylessBuildAndNonsense() {

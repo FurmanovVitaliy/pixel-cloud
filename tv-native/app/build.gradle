@@ -7,8 +7,12 @@ def signingPath = System.getenv("ANDROID_SIGNING_PROPERTIES")
 if (signingPath && new File(signingPath).exists()) new File(signingPath).withInputStream { signing.load(it) }
 // The site the app talks to: PIXEL_CLOUD_SITE, as for the station's build (deploy/vps/owner/build.sh).
 def site = System.getenv("PIXEL_CLOUD_SITE") ?: "https://example.com"
-// Each commit a higher version: an update installs only over a lower one.
+// Each commit a higher version: an update installs only over a lower one. The history began again
+// at the first public release, and the builds before it counted their commits into the dozens: the
+// count starts above them, or a TV that has one would never take an update.
+def versionBase = 1000
 def commits = providers.exec { commandLine "git", "rev-list", "--count", "HEAD" }.standardOutput.asText.get().trim().toInteger()
+def version = versionBase + commits
 
 android {
     namespace "org.pixelcloud.tv"
@@ -17,8 +21,8 @@ android {
         applicationId "org.pixelcloud.tv"
         minSdk 26
         targetSdk 34
-        versionCode commits
-        versionName "0.$commits"
+        versionCode version
+        versionName "0.$version"
         buildConfigField "String", "SITE", "\"${site}\""
         // The owner's public key the station check goes by, as publish.sh builds the site.
         def ownerPub = new File(System.getProperty("user.home"), ".config/pixel-cloud-owner/owner.pub")
