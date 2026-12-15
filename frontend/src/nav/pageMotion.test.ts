@@ -1,5 +1,13 @@
 import { expect, it, vi } from 'vitest'
-import { RAPID_MS, classifyNav, motionFor, startPageMotion, type NavPath } from './pageMotion'
+import {
+  MOTION_MOST_MS,
+  RAPID_MS,
+  afterPageMotion,
+  classifyNav,
+  motionFor,
+  startPageMotion,
+  type NavPath,
+} from './pageMotion'
 
 const at = (pathname: string, hash = ''): NavPath => ({ pathname, search: '', hash })
 
@@ -134,4 +142,69 @@ it('cuts a move that comes while the last one is still drawing', async () => {
   listener({ location: at('/game/1') })
   expect(document.documentElement.dataset.nav).toBe('push')
   now.mockRestore()
+})
+
+// What a new page starts on its own (the light, the next screenshots) waits for the slide that
+// brings it in, so the slide keeps its frames; with no move under way it starts at once.
+it('holds back the work of a page that slides in until the slide has drawn', async () => {
+  document.body.innerHTML = '<div data-page="/library"></div>'
+  const page = document.querySelector('[data-page]')!
+  let finish = () => {}
+  document.startViewTransition = vi.fn((arg: { update: () => Promise<void> }) => {
+    const done = arg.update()
+    const finished = new Promise<void>((resolve) => (finish = resolve))
+    return { ready: done, updateCallbackDone: done, finished }
+  }) as unknown as typeof document.startViewTransition
+  const now = vi.spyOn(performance, 'now').mockReturnValue(50_000)
+  let listener: (state: { location: NavPath }) => void = () => {}
+  startPageMotion({
+    state: { location: at('/library') },
+    subscribe: (fn) => {
+      listener = fn
+      return () => {}
+    },
+  })
+
+  listener({ location: at('/game/1') })
+  const ran: string[] = []
+  afterPageMotion(() => ran.push('light'))
+  await document.startViewTransition({
+    update: () => {
+      page.setAttribute('data-page', '/game/1')
+    },
+  }).updateCallbackDone
+  expect(ran).toEqual([])
+
+  finish()
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(ran).toEqual(['light'])
+
+  afterPageMotion(() => ran.push('at once'))
+  expect(ran).toEqual(['light', 'at once'])
+  now.mockRestore()
+})
+
+it('lets the work of a page go when no transition draws the move', () => {
+  vi.useFakeTimers()
+  document.startViewTransition = undefined as unknown as typeof document.startViewTransition
+  const now = vi.spyOn(performance, 'now').mockReturnValue(90_000)
+  let listener: (state: { location: NavPath }) => void = () => {}
+  startPageMotion({
+    state: { location: at('/library') },
+    subscribe: (fn) => {
+      listener = fn
+      return () => {}
+    },
+  })
+
+  listener({ location: at('/game/2') })
+  const ran: string[] = []
+  afterPageMotion(() => ran.push('light'))
+  vi.advanceTimersByTime(MOTION_MOST_MS - 1)
+  expect(ran).toEqual([])
+  vi.advanceTimersByTime(1)
+  expect(ran).toEqual(['light'])
+  now.mockRestore()
+  vi.useRealTimers()
 })
