@@ -1,0 +1,122 @@
+"""steam-launch.sh: the launch waits out Steam's cloud sync, and a launch turned down ends the session."""
+import os
+import re
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = (Path(__file__).resolve().parent.parent / "steam-launch.sh").read_text()
+
+APP = "892970"
+
+
+def function(name):
+    m = re.search(r"^" + name + r"\(\) \{\n.*?^\}\n", SCRIPT, re.S | re.M)
+    if not m:
+        raise AssertionError(f"{name} is not in steam-launch.sh")
+    return m.group(0)
+
+
+def bash(code, env=None, stdin=""):
+    with tempfile.TemporaryDirectory() as tmp:
+        # sleep returns at once: the waits are counted, not slept.
+        sleep = Path(tmp, "sleep")
+        sleep.write_text("#!/bin/sh\n")
+        sleep.chmod(0o755)
+        run_env = dict(os.environ, PATH=f"{tmp}:{os.environ['PATH']}", **(env or {}))
+        return subprocess.run(
+            ["bash", "-c", code], env=run_env, input=stdin, capture_output=True, text=True, check=False
+        )
+
+
+def line(text, app=APP):
+    return f"[2026-12-15 12:59:56] [AppID {app}] {text}\n"
+
+
+# What Steam logs once signed in: its look at the app's cloud saves, then the download of the
+# saves that changed. A launch at the end of the look cancelled that download.
+EVAL = line("Starting sync (eval,)") + line("Need to sync from local change number '0' to global change number '53' (full), but not attempting now") + line("Eval complete")
+DOWNLOAD = line("Starting sync (down,)") + line("Attempting to sync from local change number '0' to global change number '53' (full)")
+SYNCED = line("Download complete, result OK") + line("Successfully synced to ChangeNumber 53")
+
+
+class CloudState(unittest.TestCase):
+    def state(self, log, start=1, app=APP):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "cloud_log.txt")
+            path.write_text(log)
+            done = bash(function("cloud_state") + f'cloud_state "{path}" {start} {app}')
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return done.stdout.strip()
+
+    def test_nothing_before_steam_looks_at_the_app(self):
+        self.assertEqual(self.state(""), "none")
+        self.assertEqual(self.state(EVAL, app="241100"), "none")
+
+    def test_a_download_after_the_look_is_a_sync_that_runs(self):
+        self.assertEqual(self.state(EVAL), "idle")
+        self.assertEqual(self.state(EVAL + DOWNLOAD), "busy")
+        self.assertEqual(self.state(EVAL + DOWNLOAD + SYNCED), "idle")
+
+    def test_lines_of_an_earlier_session_are_not_read(self):
+        earlier = EVAL + DOWNLOAD
+        start = len(earlier.splitlines()) + 1
+        self.assertEqual(self.state(earlier, start), "none")
+
+    def test_a_log_started_anew_is_read_whole(self):
+        self.assertEqual(self.state(EVAL + DOWNLOAD, 1000), "busy")
+
+
+class WaitCloud(unittest.TestCase):
+    def wait(self, log, seconds=5):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "cloud_log.txt")
+            path.write_text(log)
+            code = function("cloud_state") + function("wait_cloud") + f'wait_cloud "{path}" 1 {APP} {seconds}'
+            return bash(code).returncode
+
+    # The race: the look ended and the download began in the second the launch went.
+    def test_a_running_download_is_waited_out(self):
+        self.assertNotEqual(self.wait(EVAL + DOWNLOAD), 0)
+
+    def test_settled_saves_launch(self):
+        self.assertEqual(self.wait(EVAL), 0)
+        self.assertEqual(self.wait(EVAL + DOWNLOAD + SYNCED), 0)
+
+    def test_an_app_steam_never_looks_at_launches_in_the_end(self):
+        self.assertNotEqual(self.wait("", seconds=3), 0)
+
+    def test_the_launch_comes_after_the_wait(self):
+        self.assertLess(SCRIPT.index('wait_cloud "$cloud_log"'), SCRIPT.index('-applaunch "$app_id"'))
+
+
+class LaunchTurnedDown(unittest.TestCase):
+    RELEASE = f"[2026-12-15 13:01:04] ReleaseSession: appID {APP} session fe2dbab3db77ef33 released, 0 left\n"
+
+    def turned_down(self, log, ran):
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = Path(tmp, "ran")
+            if ran:
+                marker.touch()
+            code = f'app_id={APP}; ran="{marker}"\n' + function("launch_turned_down") + "launch_turned_down"
+            return bash(code, stdin=log).returncode == 0
+
+    def test_a_session_ended_before_the_game_ran_is_turned_down(self):
+        self.assertTrue(self.turned_down(f"[x] StartSession: appID {APP} session fe2dbab3db77ef33\n" + self.RELEASE, ran=False))
+
+    def test_the_end_of_a_game_that_ran_is_not(self):
+        self.assertFalse(self.turned_down(self.RELEASE, ran=True))
+
+    def test_another_app_is_not_this_one(self):
+        self.assertFalse(self.turned_down(self.RELEASE.replace(APP, "8929700"), ran=False))
+
+    def test_the_session_ends_with_steam(self):
+        watcher = SCRIPT[SCRIPT.index("if launch_turned_down"):]
+        watcher = watcher[: watcher.index("fi\n")]
+        self.assertIn("shut_down", watcher)
+        self.assertIn("sign_out", watcher)
+
+
+if __name__ == "__main__":
+    unittest.main()

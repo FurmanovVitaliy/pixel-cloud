@@ -88,6 +88,55 @@ shut_down() {
     done
 }
 
+# cloud_state prints the state of the app's cloud saves in Steam's cloud log ($1) from line $2 on:
+# none before Steam looked at them, busy while a sync of them runs, idle once the last one ended.
+# A log shorter than $2 was started anew by Steam, and is read whole.
+cloud_state() {
+    local from="$2"
+    [ "$(wc -l 2>/dev/null <"$1" || echo 0)" -ge $((from - 1)) ] || from=1
+    tail -n "+$from" "$1" 2>/dev/null | awk -v app="[AppID $3]" '
+        index($0, app) == 0 { next }
+        /Starting sync \(/ { state = "busy"; next }
+        /Eval complete|Successfully synced to ChangeNumber|Download complete, result|Upload complete|Job Canceled/ {
+            if (state == "busy") state = "idle"
+        }
+        END { print (state == "" ? "none" : state) }'
+}
+
+# wait_cloud waits, up to $4 seconds, until Steam has looked at the app's cloud saves and no sync of
+# them runs, for two checks in a row: Steam starts a download right as its look ends. A launch
+# in the middle of a sync cancels it, and Steam takes that for a failed sync and asks the player
+# whether to play without their saves.
+wait_cloud() {
+    local idle=0 waited=0
+    while [ "$waited" -lt "$4" ]; do
+        if [ "$(cloud_state "$1" "$2" "$3")" = idle ]; then
+            idle=$((idle + 1))
+            [ "$idle" -ge 2 ] && return 0
+        else
+            idle=0
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    return 1
+}
+
+# launch_turned_down reads Steam's compat log and returns once the app's session ends before the
+# game ran ($ran is not there): the player turned the launch down at one of its dialogs (a failed
+# cloud sync, a game's agreement), and Steam stays at the library with no game to end the session.
+launch_turned_down() {
+    local line
+    while read -r line; do
+        case "$line" in
+        *"ReleaseSession: appID $app_id "*)
+            [ -e "$ran" ] || return 0
+            ;;
+        esac
+    done
+    return 1
+}
+
 # The station's library, and Valve's Proton for a game without a Linux version: Steam installs
 # it into the library as it does its runtimes.
 /opt/pixel-cloud/steam-config.py "$steam_dir" "$library" "${STEAM_COMPAT_TOOL:-proton_experimental}" "$app_id"
@@ -100,13 +149,18 @@ mkdir -p "$PRESSURE_VESSEL_VARIABLE_DIR"
 
 # Steam logs each change of the app's state: once it has been running and is no longer, the game
 # is over, however short it ran, and Steam goes with it.
+ran=/tmp/steam-app-ran
+rm -f "$ran"
 (
     while sleep 2; do keep_sign_in; done &
     content_log="$steam_dir/logs/content_log.txt"
     until [ -f "$content_log" ]; do sleep 1; done
     tail -n 0 -F "$content_log" 2>/dev/null | while read -r line; do
         case "$line" in
-        *"AppID $app_id state changed : "*"App Running"*) running=1 ;;
+        *"AppID $app_id state changed : "*"App Running"*)
+            running=1
+            touch "$ran"
+            ;;
         *"AppID $app_id state changed : "*)
             if [ "${running:-0}" = 1 ]; then
                 log "the game of app $app_id ended, shutting Steam down"
@@ -117,6 +171,17 @@ mkdir -p "$PRESSURE_VESSEL_VARIABLE_DIR"
             ;;
         esac
     done
+) &
+
+# A launch turned down before the game ran ends the session as the game's end does.
+(
+    compat_log="$steam_dir/logs/compat_log.txt"
+    until [ -f "$compat_log" ]; do sleep 1; done
+    if launch_turned_down < <(tail -n 0 -F "$compat_log" 2>/dev/null); then
+        log "the launch of app $app_id was turned down before the game ran, shutting Steam down"
+        sign_out || log "Steam did not sign out of the player's account"
+        shut_down
+    fi
 ) &
 
 # Switching the account in Steam's power menu signs the player out and closes the game, but
@@ -163,6 +228,8 @@ log "starting Steam"
 # The marker below is written when the init after sign-in has finished, so a
 # QR sign-in is waited out too, and a second steam.sh only asks the client that is already up.
 status=0
+cloud_log="$steam_dir/logs/cloud_log.txt"
+cloud_from=$(($( [ -f "$cloud_log" ] && wc -l <"$cloud_log" || echo 0) + 1))
 "$steam_dir/steam.sh" -gamepadui &
 steam_pid=$!
 ui_log="$steam_dir/logs/webhelper_js.txt"
@@ -176,6 +243,12 @@ while ! grep -q "SteamApp Init - After Login total time" "$ui_log" 2>/dev/null; 
     fi
     sleep 1
 done
+# Signed in, Steam looks at the app's cloud saves and downloads what changed: a launch before
+# that ends cancels it and shows the player "Unable to Sync" over saves that are fine.
+log "waiting until Steam has synced the cloud saves of app $app_id"
+if ! wait_cloud "$cloud_log" "$cloud_from" "$app_id" 60; then
+    log "the cloud saves of app $app_id did not settle in 60 s, launching anyway"
+fi
 log "launching app $app_id"
 if ! "$steam_dir/steam.sh" -applaunch "$app_id"; then
     log "Steam did not take the launch of app $app_id"
