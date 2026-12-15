@@ -165,6 +165,19 @@ func TestAttachClient_RejectsClosingSession(t *testing.T) {
 	assert.ErrorIs(t, err, stations.ErrSignalingStreamNotFound, "got %v", err)
 }
 
+func TestRoute_RejectsClosingSession(t *testing.T) {
+	t.Parallel()
+	svc := newSignaling(t, time.Hour)
+	stream, err := svc.CreateSession(context.Background(), "session-1", "station-1", 1, "game-1")
+	require.NoError(t, err)
+
+	// Closed, but not yet removed from the maps: its channels are gone.
+	stream.SafeClose()
+
+	require.ErrorIs(t, svc.RouteToClient(context.Background(), stationMessage()), stations.ErrStreamClosed)
+	assert.ErrorIs(t, svc.RouteToStation(context.Background(), stationMessage()), stations.ErrStreamClosed)
+}
+
 func TestDropQueuedMessages_EmptiesBothChannels(t *testing.T) {
 	t.Parallel()
 	svc := newSignaling(t, time.Hour)
