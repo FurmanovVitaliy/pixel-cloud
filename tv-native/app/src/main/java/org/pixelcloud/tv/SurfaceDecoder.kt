@@ -26,7 +26,7 @@ object VideoSurface {
 }
 
 class DecodeStats {
-    private val lock = Object()
+    private val lock = Any()
     private var received = 0
     private var decoded = 0
     private var shown = 0
@@ -262,8 +262,8 @@ class SurfaceDecoder(private val mime: String, private val name: String) : Video
     private fun stop() {
         running = false
         outThread?.join(200)
-        runCatching { codec?.stop() }
-        runCatching { codec?.release() }
+        val _ = runCatching { codec?.stop() }
+        val _ = runCatching { codec?.release() }
         codec = null
     }
 

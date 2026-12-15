@@ -29,7 +29,7 @@ object Updater {
     private fun get(url: String): ByteArray =
         Api.http.newCall(Request.Builder().url(url).build()).execute().use {
             if (!it.isSuccessful) throw IllegalStateException("$url: ${it.code}")
-            it.body!!.bytes()
+            it.body.bytes()
         }
 
     // verified is common/trust — VerifySignature over the file in memory.

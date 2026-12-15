@@ -108,7 +108,7 @@ class Regulator(
         lossSeconds = if (sample.lostNow > 0 || nacks > 0) LOSSY_SECONDS else maxOf(0, lossSeconds - 1)
         val pin = bufferMs("", state?.leastRtt, frames.spreadMs(), pinned, path == ConnectionPath.LAN, lossSeconds > 0)
         pinned = pin
-        send(latencyMessage(pin))
+        val _ = send(latencyMessage(pin))
         val s = state
         state = if (s != null) nextBitrate(s, sample, queue) else path(all, pair)?.let { startBitrate(it, lastBitrate()) }
         status =
@@ -117,7 +117,9 @@ class Regulator(
                 num(m["keyFramesDecoded"]).toInt(), num(m["pliCount"]).toInt(), m["frameWidth"]?.let { num(it).toInt() },
                 m["frameHeight"]?.let { num(it).toInt() }, num(m["framesPerSecond"]).toInt(), state?.estimate,
             )
-        if (statsToStation) send(statsMessage(status!!, fps))
+        if (statsToStation) {
+            val _ = send(statsMessage(status!!, fps))
+        }
         val target = state?.target ?: return
         last = target to System.currentTimeMillis()
         Log.i(

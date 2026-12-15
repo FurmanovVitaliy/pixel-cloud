@@ -23,7 +23,7 @@ DEADCODE=golang.org/x/tools/cmd/deadcode@v0.53.0
 BUF=github.com/bufbuild/buf/cmd/buf@v1.76.0
 SHELLCHECK_IMAGE=koalaman/shellcheck:v0.10.0
 GITLEAKS_VERSION=8.30.1
-GRADLE_VERSION=8.10.2
+GRADLE_VERSION=9.9.4
 JAVA_VERSION=temurin-17
 
 # The modules of go.work, and tests/e2e, which lives outside it (GOWORK=off).
@@ -110,7 +110,7 @@ if js > 220 * 1024 or css > 25 * 1024:
 
 stage_tv() {
   say "tv-native: unit tests and a debug build"
-  # Gradle 8.10.2 on Java 17: by mise where it is (as tv-native/README.md builds), else the
+  # Gradle 9.9.4 on Java 17: by mise where it is (as tv-native/README.md builds), else the
   # gradle on PATH (CI sets it up in that version).
   local gradle=(gradle)
   command -v mise >/dev/null && gradle=(mise exec "gradle@$GRADLE_VERSION" "java@$JAVA_VERSION" -- gradle)

@@ -65,8 +65,8 @@ abstract class TvActivity : Activity() {
         return super.dispatchKeyEvent(e)
     }
 
-    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
-        PadMap.note(ev.device)
-        return super.dispatchGenericMotionEvent(ev)
+    override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean {
+        PadMap.note(e.device)
+        return super.dispatchGenericMotionEvent(e)
     }
 }
