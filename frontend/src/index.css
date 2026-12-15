@@ -177,7 +177,13 @@
 
 /* A touch screen: no mouse or trackpad that hovers. Downloads for a computer hide there, with a
    word on where to find them instead. */
-@custom-variant touch (@media (hover: none), (pointer: coarse));
+@custom-variant touch {
+  /* A block, not the shorthand: Tailwind splits the shorthand at the comma, and its second half
+     became a selector the browser dropped. */
+  @media (hover: none), (pointer: coarse) {
+    @slot;
+  }
+}
 
 /* An ultrawide screen (21:9 and wider at a desktop width): the account takes three columns. */
 @custom-variant ultra (@media (min-width: 1920px) and (min-aspect-ratio: 2/1));

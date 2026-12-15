@@ -96,7 +96,16 @@ stage_images() {
 
 stage_frontend() {
   say "frontend: install, lint, format, dead, test, build"
-  (cd frontend && npm ci --no-audit --no-fund && npm run lint && npm run format:check && npm run dead && npx vitest run && npm run build)
+  (cd frontend && npm ci --no-audit --no-fund && npm run lint && npm run format:check && npm run dead && npx vitest run)
+  # The CSS build only warns about a selector it cannot make, and the browser then drops the rule:
+  # a variant written so that Tailwind splits it half works. Its warning fails the stage.
+  local build
+  build=$(cd frontend && npm run build 2>&1) || { echo "$build"; return 1; }
+  echo "$build"
+  if grep -q "while optimizing generated CSS" <<<"$build"; then
+    echo "the CSS build warned: a selector or a variant above is broken" >&2
+    return 1
+  fi
   # Bundle size budget (R25): gzipped JS <= 220 KiB, CSS <= 25 KiB.
   python3 -c '
 import gzip, glob, sys
