@@ -381,7 +381,8 @@ function pressed(el: HTMLElement) {
 
 // step moves to the previous or next item of a group the page marks with the attribute — the
 // site's sections or the page's tabs — round from the last to the first, and keeps the focus on
-// it. The open item is the one marked current or pressed. The page's tabs (LT, RT) leave the focus
+// it. The open item is the one marked current or pressed; with none open (the home page) the step
+// goes to the first item, or back to the last. The page's tabs (LT, RT) leave the focus
 // where it is when it is in the page's content: on a cover, the switch to All games keeps the
 // player on that cover.
 function step(group: string, by: 1 | -1) {
@@ -392,10 +393,10 @@ function step(group: string, by: 1 | -1) {
     (el) => el.getClientRects().length > 0,
   )
   if (items.length < 2) return
-  const at = Math.max(openIndex(box, items), 0)
-  const next = items[(at + by + items.length) % items.length]
+  const at = openIndex(box, items)
+  const next = at < 0 ? items[by > 0 ? 0 : items.length - 1] : items[(at + by + items.length) % items.length]
   if (!next) return
-  if (at + by < 0 || at + by >= items.length) wrappedAt = performance.now()
+  if (at >= 0 && (at + by < 0 || at + by >= items.length)) wrappedAt = performance.now()
   stepped.set(box, { item: next, at: performance.now() })
   next.click()
   cue('move')
