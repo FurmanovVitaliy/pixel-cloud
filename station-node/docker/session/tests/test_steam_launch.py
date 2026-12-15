@@ -105,6 +105,18 @@ class LaunchTurnedDown(unittest.TestCase):
     def test_a_session_ended_before_the_game_ran_is_turned_down(self):
         self.assertTrue(self.turned_down(f"[x] StartSession: appID {APP} session fe2dbab3db77ef33\n" + self.RELEASE, ran=False))
 
+    def test_a_secondary_session_released_while_the_game_starts_is_not(self):
+        log = (
+            f"[x] StartSession: appID {APP} session 2aba6cff7e152e57\n"
+            f"[x] StartSession: appID {APP} added secondary session aa48b6d9280a9a2b to session 2aba6cff7e152e57\n"
+            f"[x] ReleaseSession: appID {APP} session aa48b6d9280a9a2b released, 1 left\n"
+        )
+        self.assertFalse(self.turned_down(log, ran=False))
+
+    def test_the_last_session_after_a_secondary_one_is_turned_down(self):
+        log = f"[x] ReleaseSession: appID {APP} session aa48b6d9280a9a2b released, 1 left\n" + self.RELEASE
+        self.assertTrue(self.turned_down(log, ran=False))
+
     def test_the_end_of_a_game_that_ran_is_not(self):
         self.assertFalse(self.turned_down(self.RELEASE, ran=True))
 

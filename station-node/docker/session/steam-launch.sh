@@ -125,11 +125,13 @@ wait_cloud() {
 # launch_turned_down reads Steam's compat log and returns once the app's session ends before the
 # game ran ($ran is not there): the player turned the launch down at one of its dialogs (a failed
 # cloud sync, a game's agreement), and Steam stays at the library with no game to end the session.
+# Only the app's last session counts: a Proton launch adds a secondary session to the first and
+# releases it ("released, 1 left") while the game is still starting.
 launch_turned_down() {
     local line
     while read -r line; do
         case "$line" in
-        *"ReleaseSession: appID $app_id "*)
+        *"ReleaseSession: appID $app_id "*" released, 0 left"*)
             [ -e "$ran" ] || return 0
             ;;
         esac
