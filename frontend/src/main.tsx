@@ -3,7 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 // The DOM build of the provider: it can apply an update outside a transition (flushSync).
 import { RouterProvider } from 'react-router/dom'
-import { isUnauthenticated } from './api/client'
+import { shouldRetryQuery } from './api/client'
 import { FocusRing } from './components/FocusRing'
 import { Tooltip } from './components/Tooltip'
 import { PadKeyboard } from './components/PadKeyboard'
@@ -18,8 +18,7 @@ import { startTvApp } from './tvApp'
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // A 401 has already been through a refresh; asking again does not help.
-      retry: (count, err) => !isUnauthenticated(err) && count < 2,
+      retry: shouldRetryQuery,
       refetchOnWindowFocus: false,
     },
   },
