@@ -5,6 +5,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -19,6 +20,23 @@ func TestDeviceGroups_LeavesOutRootAndWhatIsNotThere(t *testing.T) {
 	null, err := os.Stat("/dev/null")
 	require.NoError(t, err)
 	assert.Empty(t, deviceGroups([]string{"/dev/null", "/dev/pixel-cloud-none"}), "%v is root's", null.Name())
+}
+
+// A device of another group gives the game that group, once however many devices share it. A
+// file of the test's own stands for one, so the test does not hang on the machine's devices.
+func TestDeviceGroups_GivesADevicesGroupOnce(t *testing.T) {
+	t.Parallel()
+
+	if os.Getegid() == 0 {
+		t.Skip("root's group is left out")
+	}
+
+	dir := t.TempDir()
+	a, b := filepath.Join(dir, "a"), filepath.Join(dir, "b")
+	require.NoError(t, os.WriteFile(a, nil, 0o600))
+	require.NoError(t, os.WriteFile(b, nil, 0o600))
+
+	assert.Equal(t, []string{strconv.Itoa(os.Getegid())}, deviceGroups([]string{a, b + ":/dev/b"}))
 }
 
 // The socket root must be set, be a real directory of the station's user, and be closed to

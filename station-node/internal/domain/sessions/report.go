@@ -333,18 +333,24 @@ func (s *Service) versions() map[string]string {
 	}
 
 	if s.cfg.CardNode != "" {
-		device := filepath.Join(sysDRM, filepath.Base(s.cfg.CardNode), "device")
-		if driver, err := os.Readlink(filepath.Join(device, "driver")); err == nil {
-			v["gpu_driver"] = filepath.Base(driver)
-		}
-
-		vendor, _ := os.ReadFile(filepath.Join(device, "vendor"))                //nolint:gosec // G304: the GPU's sysfs entry
-		if id, err := os.ReadFile(filepath.Join(device, "device")); err == nil { //nolint:gosec // G304: likewise
-			v["gpu"] = strings.TrimSpace(string(vendor)) + ":" + strings.TrimSpace(string(id))
-		}
+		gpuVersions(v, sysDRM, s.cfg.CardNode)
 	}
 
 	return v
+}
+
+// gpuVersions adds the driver and the vendor:device of the GPU of card, as drm (sysfs's DRM
+// class) tells of it.
+func gpuVersions(v map[string]string, drm, card string) {
+	device := filepath.Join(drm, filepath.Base(card), "device")
+	if driver, err := os.Readlink(filepath.Join(device, "driver")); err == nil {
+		v["gpu_driver"] = filepath.Base(driver)
+	}
+
+	vendor, _ := os.ReadFile(filepath.Join(device, "vendor"))                //nolint:gosec // G304: the GPU's sysfs entry
+	if id, err := os.ReadFile(filepath.Join(device, "device")); err == nil { //nolint:gosec // G304: likewise
+		v["gpu"] = strings.TrimSpace(string(vendor)) + ":" + strings.TrimSpace(string(id))
+	}
 }
 
 // stationBinary is the start of the sha256 of the station's binary: the station has no version of

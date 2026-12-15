@@ -103,3 +103,26 @@ func TestKernelLines(t *testing.T) {
 	assert.Equal(t, "game.exe[4242]: segfault at 0 ip 0 sp 0 error 4\n", string(kernelLines(out, 60)))
 	assert.Empty(t, kernelLines([]byte("wlan0: associated\n"), reportTail))
 }
+
+// The GPU's driver and vendor:device come from sysfs's DRM class; a card it does not tell of
+// adds nothing. A tree of the test's own stands for sysfs, so the test does not hang on the
+// machine having a GPU.
+func TestGPUVersions(t *testing.T) {
+	t.Parallel()
+
+	drm := t.TempDir()
+	device := filepath.Join(drm, "card1", "device")
+	require.NoError(t, os.MkdirAll(filepath.Join(drm, "drivers", "amdgpu"), 0o755))
+	require.NoError(t, os.MkdirAll(device, 0o755))
+	require.NoError(t, os.Symlink(filepath.Join(drm, "drivers", "amdgpu"), filepath.Join(device, "driver")))
+	require.NoError(t, os.WriteFile(filepath.Join(device, "vendor"), []byte("0x1002\n"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(device, "device"), []byte("0x73bf\n"), 0o600))
+
+	v := map[string]string{}
+	gpuVersions(v, drm, "/dev/dri/card1")
+	assert.Equal(t, map[string]string{"gpu_driver": "amdgpu", "gpu": "0x1002:0x73bf"}, v)
+
+	none := map[string]string{}
+	gpuVersions(none, drm, "/dev/dri/card7")
+	assert.Empty(t, none)
+}
