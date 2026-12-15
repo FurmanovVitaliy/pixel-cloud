@@ -25,7 +25,7 @@ RUN CGO_ENABLED=0 go build -trimpath -o /out/app ./cmd/auth \
  && CGO_ENABLED=0 go build -trimpath -o /out/migrator ./cmd/migrator \
  && CGO_ENABLED=0 go build -trimpath -o /out/invite ./cmd/invite
 
-FROM alpine:3.21
+FROM alpine:3.25
 
 RUN apk add --no-cache ca-certificates && adduser -D -H -u 10001 app
 
