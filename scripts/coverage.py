@@ -51,6 +51,8 @@ def ignored(path, start):
 
 # package dir (relative to the repository) -> [run, total]
 counts = {}
+# package dir -> the blocks no test ran, as path:span, for a package under its floor to name
+missed = {}
 blocks = {}
 for line in open(profile, encoding="utf-8").read().splitlines()[1:]:
     where, statements, count = line.rsplit(" ", 2)
@@ -67,6 +69,8 @@ for where, (count, statements) in blocks.items():
     if count == 0 and ignored(path, start):
         continue
     c = counts.setdefault(os.path.dirname(path), [0, 0])
+    if not count:
+        missed.setdefault(os.path.dirname(path), []).append(f"{path}:{span}")
     c[0] += statements if count else 0
     c[1] += statements
 
@@ -83,6 +87,10 @@ for pattern, floor in mine:
         share = 100.0 * run / total if total else 100.0
         if share + 1e-9 < floor:
             print(f"   coverage: {name} {share:.1f}% < {floor:g}%")
+            # A floor that fails only now and then is a test that misses a branch on a slow run:
+            # naming the blocks shows which.
+            for block in sorted(b for d, bs in missed.items() if d == name or d.startswith(name + "/") for b in bs)[:20]:
+                print(f"     not run: {block}")
             bad = True
 
 print(f"   coverage: {module_dir} {'under its floors' if bad else 'meets its floors'}")
