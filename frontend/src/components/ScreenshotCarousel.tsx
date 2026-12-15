@@ -43,6 +43,9 @@ export function ScreenshotCarousel({
   // once, without the cross-fade the timer and the dots use.
   const [instant, setInstant] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
+  // What is left of the shown shot's time. A pause keeps it, so the shot and its dot carry on
+  // from there instead of starting over.
+  const left = useRef(AUTOPLAY_MS)
 
   const go = useCallback(
     (i: number) => {
@@ -108,12 +111,21 @@ export function ScreenshotCarousel({
     },
   })
 
+  // A new shot gets the full time. This runs before the timer below starts.
+  useEffect(() => {
+    left.current = AUTOPLAY_MS
+  }, [index])
+
   useEffect(() => {
     if (!settled || paused || reduced || count < 2) return
+    const start = performance.now()
     const timer = window.setTimeout(() => {
       if (!document.hidden) go(index + 1)
-    }, AUTOPLAY_MS)
-    return () => window.clearTimeout(timer)
+    }, left.current)
+    return () => {
+      window.clearTimeout(timer)
+      left.current = Math.max(0, left.current - (performance.now() - start))
+    }
   }, [index, paused, reduced, count, go, settled])
 
   if (count === 0) return null
@@ -193,15 +205,19 @@ export function ScreenshotCarousel({
                   }`}
                 >
                   {i === index && (
+                    // A pause holds the bar where it is, so it still shows how much of the shot is left.
                     <span
-                      key={`${index}-${paused}-${settled}`}
+                      key={`${index}-${settled}`}
+                      data-progress
                       className="absolute inset-y-0 left-0 block w-full origin-left rounded-full bg-ink"
-                      style={{
-                        animation:
-                          paused || reduced || !settled
-                            ? undefined
-                            : `carousel-progress ${AUTOPLAY_MS}ms linear forwards`,
-                      }}
+                      style={
+                        reduced || !settled
+                          ? undefined
+                          : {
+                              animation: `carousel-progress ${AUTOPLAY_MS}ms linear forwards`,
+                              animationPlayState: paused ? 'paused' : 'running',
+                            }
+                      }
                     />
                   )}
                 </span>
