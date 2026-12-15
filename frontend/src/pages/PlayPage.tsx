@@ -274,6 +274,13 @@ function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }
     () => (state.phase === 'streaming' && !padMenu ? suspendPadNavigation() : undefined),
     [state.phase, padMenu],
   )
+  // The control the pad was on before the game took it (Leave, while the game connected) lets go
+  // of the focus: its ring would hang over the picture.
+  useEffect(() => {
+    if (state.phase !== 'streaming' || padMenu) return
+    const el = document.activeElement
+    if (el instanceof HTMLElement && el !== document.body) el.blur()
+  }, [state.phase, padMenu])
   // A new phase starts with the pad on the game.
   const [menuPhase, setMenuPhase] = useState(state.phase)
   if (state.phase !== menuPhase) {
