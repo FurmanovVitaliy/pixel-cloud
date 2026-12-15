@@ -54,12 +54,6 @@ Android TV, for you and the people you invite.
 
 <img src=".github/assets/devices.webp" alt="The library and a game's page on a phone and a tablet" width="900">
 
-<br><br>
-
-<img src=".github/assets/filters.webp" alt="Library filters" width="440">
-&nbsp;
-<img src=".github/assets/demo.webp" alt="The guest showcase" width="440">
-
 </div>
 
 > [!TIP]
