@@ -25,10 +25,9 @@ set -euo pipefail
 what=$1 vps=$2
 # Owner directory: keys and built tools (the default of the pixel-cloud-owner binary; build.sh uses the same).
 owner_dir="${PIXEL_CLOUD_OWNER_DIR:-$HOME/.config/pixel-cloud-owner}"
-# The TV app's signing properties and the Android SDK. make-signing-key.sh writes the
-# properties next to the owner's other keys; the panel's Publish button sets no variable.
+# The TV app's signing properties. make-signing-key.sh writes them next to the owner's other
+# keys; the panel's Publish button sets no variable.
 android_signing="${ANDROID_SIGNING_PROPERTIES:-$owner_dir/tv-signing.properties}"
-android_sdk="${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}"
 # Images, the station binary and the TV APK are built on this machine. The site and the owner
 # key are baked in here; a GitHub Release cannot carry a binary that belongs to one deployment.
 cd "$(git rev-parse --show-toplevel)"
@@ -51,6 +50,13 @@ if [[ $what == tv ]]; then
   [[ -f $android_signing ]] || { echo "no signing key ($android_signing): run tv-native/make-signing-key.sh first" >&2; exit 1; }
   # The app talks to the site it was built with (tv-native/app/build.gradle).
   : "${PIXEL_CLOUD_SITE:?set PIXEL_CLOUD_SITE to the site, e.g. https://example.com}"
+  # The Android SDK: the environment's, else the sdk.dir tv-native/README.md has the operator
+  # write once, else Android Studio's default. The panel runs as a service without the
+  # operator's shell environment, so the sdk.dir already there must not give way to a guess.
+  android_sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+  [[ -n $android_sdk || ! -f tv-native/local.properties ]] || android_sdk=$(sed -n 's/^sdk\.dir=//p' tv-native/local.properties | tail -1)
+  android_sdk="${android_sdk:-$HOME/Android/Sdk}"
+  [[ -d $android_sdk/build-tools ]] || { echo "no Android SDK at $android_sdk: set ANDROID_SDK_ROOT or sdk.dir in tv-native/local.properties" >&2; exit 1; }
   ANDROID_SIGNING_PROPERTIES=$android_signing
   export ANDROID_SIGNING_PROPERTIES PIXEL_CLOUD_SITE
   (cd tv-native && echo "sdk.dir=$android_sdk" > local.properties \
