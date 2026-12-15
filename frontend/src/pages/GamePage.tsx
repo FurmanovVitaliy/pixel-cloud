@@ -18,7 +18,7 @@ import { Button, ButtonLink, outLinkClass } from '../components/ui'
 import { ageTag, releaseYear } from '../lib/library'
 import { canPlay, playState } from '../lib/steam'
 import { PadHint } from '../nav/PadHint'
-import { coverName } from '../nav/pageMotion'
+import { coverName, usePageSettled } from '../nav/pageMotion'
 import { useCurrentPlay } from '../play/currentPlay'
 import { AHEAD_MS } from '../nav/prefetch'
 import { PLAY_ASK } from '../play/resume'
@@ -39,7 +39,10 @@ const FACT =
 // scene, and faint and soft, so it reads as the room's light rather than a glow on the frame.
 type Light = { x: number; y: number; r: number }
 
+// The light shows once the page has come in: drawn during the slide, its picture and its mask
+// took frames from the move.
 function useLight() {
+  const settled = usePageSettled()
   const [frame, setFrame] = useState<HTMLElement | null>(null)
   const [backdrop, setBackdrop] = useState<HTMLElement | null>(null)
   const [light, setLight] = useState<Light | null>(null)
@@ -69,7 +72,7 @@ function useLight() {
       document.removeEventListener('scroll', measure, { capture: true })
     }
   }, [frame, backdrop])
-  return { light, setFrame, setBackdrop }
+  return { light: settled ? light : null, setFrame, setBackdrop }
 }
 
 export function GamePage() {
@@ -167,7 +170,7 @@ export function GamePage() {
             next one as the screenshots turn. */}
         {slides[shown] && light && (
           <div
-            className="absolute [mask-image:radial-gradient(circle_closest-side,#000_0%,rgba(0,0,0,0.55)_45%,transparent_100%)]"
+            className="absolute [mask-image:radial-gradient(circle_closest-side,#000_0%,rgba(0,0,0,0.55)_45%,transparent_100%)] [animation:fade-in_var(--dur-3)_var(--ease-out-expo)_both]"
             style={{ left: light.x - light.r, top: light.y - light.r, width: 2 * light.r, height: 2 * light.r }}
           >
             <Glow

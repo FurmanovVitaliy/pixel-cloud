@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ViewTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useSwipe } from '../lib/useSwipe'
 import { PadHint } from '../nav/PadHint'
+import { usePageSettled } from '../nav/pageMotion'
 
 const AUTOPLAY_MS = 5000
 // A swipe past this share of the frame, or a flick this fast, turns the screenshot.
@@ -15,6 +16,10 @@ const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matche
 
 // ScreenshotCarousel shows one 16:9 image at a time and moves on by itself. It pauses while
 // the pointer or the keyboard is on it, while the tab is hidden, and for reduced motion.
+// Only the shown shot, the one fading out and its two neighbours are in the page: each is a
+// full-size picture held decoded, and a tablet that opened a few games with all ten of them ran
+// out of memory and reloaded the site. The neighbours and the timer wait until the page has
+// come in (usePageSettled), so the slide does not share its frames with them.
 export function ScreenshotCarousel({
   images,
   title,
@@ -28,6 +33,9 @@ export function ScreenshotCarousel({
   transitionName?: string
 }) {
   const [index, setIndex] = useState(0)
+  // The shot shown before, kept while it fades out.
+  const [last, setLast] = useState(0)
+  const settled = usePageSettled()
   const [paused, setPaused] = useState(false)
   const [reduced] = useState(still)
   const count = images.length
@@ -39,11 +47,16 @@ export function ScreenshotCarousel({
   const go = useCallback(
     (i: number) => {
       const next = (i + count) % count
+      setLast(index)
       setIndex(next)
       onChange?.(next)
     },
-    [count, onChange],
+    [count, onChange, index],
   )
+  const kept = (i: number) => {
+    const ahead = (i - index + count) % count
+    return i === index || i === last || (settled && (ahead === 1 || ahead === count - 1))
+  }
 
   // The shot a swipe brought in is current now: the inline places go, with no transition, and the
   // frame's own fade is back for the next turn.
@@ -60,8 +73,8 @@ export function ScreenshotCarousel({
     const imgs = shots(frame.current)
     const w = frame.current?.offsetWidth ?? 1
     const side = dx < 0 ? 1 : -1
-    const near = imgs[(index + side + count) % count]
-    const cur = imgs[index]
+    const near = shotAt(frame.current, (index + side + count) % count)
+    const cur = shotAt(frame.current, index)
     if (!cur || !near) return
     for (const img of imgs) if (img !== cur && img !== near) img.removeAttribute('style')
     cur.style.cssText = `transition:${transition};transform:translate3d(${dx}px,0,0);opacity:1;scale:1`
@@ -74,7 +87,7 @@ export function ScreenshotCarousel({
       const w = frame.current?.offsetWidth ?? 1
       const turn = Math.abs(dx) > w * TURN_SHARE || (Math.abs(v) > FLICK_PX_PER_MS && Math.sign(v) === Math.sign(dx))
       const side = dx < 0 ? 1 : -1
-      const cur = shots(frame.current)[index]
+      const cur = shotAt(frame.current, index)
       const done = () => {
         if (turn) go(index + side)
         setInstant(true)
@@ -96,12 +109,12 @@ export function ScreenshotCarousel({
   })
 
   useEffect(() => {
-    if (paused || reduced || count < 2) return
+    if (!settled || paused || reduced || count < 2) return
     const timer = window.setTimeout(() => {
       if (!document.hidden) go(index + 1)
     }, AUTOPLAY_MS)
     return () => window.clearTimeout(timer)
-  }, [index, paused, reduced, count, go])
+  }, [index, paused, reduced, count, go, settled])
 
   if (count === 0) return null
 
@@ -126,21 +139,23 @@ export function ScreenshotCarousel({
           // The page keeps its vertical scroll here; the frame takes the sideways swipe.
           className="relative aspect-video w-full touch-pan-y overflow-hidden rounded-[16px] bg-surface shadow-[0_30px_70px_-20px_rgba(0,0,0,0.8)]"
         >
-          {images.map((src, i) => (
-            <img
-              key={src}
-              src={src}
-              alt={i === index ? `${title}, screenshot ${i + 1} of ${count}` : ''}
-              aria-hidden={i !== index}
-              // The shown shot and the next one load at once, so the next fades in whole, not as it arrives.
-              loading={i === index || i === (index + 1) % count ? 'eager' : 'lazy'}
-              data-shot
-              draggable={false}
-              className={`absolute inset-0 size-full object-cover select-none ${instant ? 'transition-none' : 'transition-[opacity,scale] duration-(--dur-crossfade) ease-in-out'} ${
-                i === index ? 'scale-100 opacity-100' : 'scale-[1.03] opacity-0'
-              }`}
-            />
-          ))}
+          {images.map((src, i) =>
+            kept(i) ? (
+              <img
+                key={src}
+                src={src}
+                alt={i === index ? `${title}, screenshot ${i + 1} of ${count}` : ''}
+                aria-hidden={i !== index}
+                // The neighbours load ahead, so the next shot fades in whole, not as it arrives.
+                decoding="async"
+                data-shot={i}
+                draggable={false}
+                className={`absolute inset-0 size-full object-cover select-none ${instant ? 'transition-none' : 'transition-[opacity,scale] duration-(--dur-crossfade) ease-in-out'} ${
+                  i === index ? 'scale-100 opacity-100' : 'scale-[1.03] opacity-0'
+                }`}
+              />
+            ) : null,
+          )}
           {count > 1 && (
             <>
               <Arrow side="left" onClick={() => go(index - 1)} />
@@ -179,10 +194,13 @@ export function ScreenshotCarousel({
                 >
                   {i === index && (
                     <span
-                      key={`${index}-${paused}`}
+                      key={`${index}-${paused}-${settled}`}
                       className="absolute inset-y-0 left-0 block w-full origin-left rounded-full bg-ink"
                       style={{
-                        animation: paused || reduced ? undefined : `carousel-progress ${AUTOPLAY_MS}ms linear forwards`,
+                        animation:
+                          paused || reduced || !settled
+                            ? undefined
+                            : `carousel-progress ${AUTOPLAY_MS}ms linear forwards`,
                       }}
                     />
                   )}
@@ -199,6 +217,10 @@ export function ScreenshotCarousel({
 
 function shots(frame: HTMLElement | null): HTMLElement[] {
   return frame ? Array.from(frame.querySelectorAll<HTMLElement>('[data-shot]')) : []
+}
+
+function shotAt(frame: HTMLElement | null, i: number): HTMLElement | null {
+  return frame?.querySelector<HTMLElement>(`[data-shot="${i}"]`) ?? null
 }
 
 // Without a name the frame is ordinary. With one, it is the place the library cover lands.

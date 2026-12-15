@@ -6,6 +6,8 @@
 // The kind is decided from the two paths before React paints, so the view-transition
 // keyframes can read it from the document element.
 
+import { useEffect, useState } from 'react'
+
 export type NavKind =
   'none' | 'push' | 'pop' | 'tab-forward' | 'tab-back' | 'present' | 'dismiss' | 'swap' | 'dive' | 'surface'
 
@@ -79,6 +81,44 @@ const pageMark = (doc: Document) => doc.querySelector('[data-page]')?.getAttribu
 
 type Update = ViewTransitionUpdateCallback | StartViewTransitionOptions | undefined
 
+// While a move animates, a new page holds back the work it would start on its own (the light of
+// a picture, the screenshots after the shown one, a timer): on a tablet that work landed in the
+// frames of the slide and made it stutter. It starts once the move has drawn, or after
+// MOTION_MOST_MS when no transition draws it (a browser without view transitions).
+export const MOTION_MOST_MS = 700
+let moving = false
+let waiters: (() => void)[] = []
+let fallback = 0
+
+function settle() {
+  moving = false
+  window.clearTimeout(fallback)
+  const ready = waiters
+  waiters = []
+  for (const fn of ready) fn()
+}
+
+// afterPageMotion runs fn once the move under way has drawn, or at once when none is; the
+// returned function cancels it.
+export function afterPageMotion(fn: () => void): () => void {
+  if (!moving) {
+    fn()
+    return () => {}
+  }
+  let live = true
+  waiters.push(() => live && fn())
+  return () => {
+    live = false
+  }
+}
+
+// usePageSettled is false while the move that brought the page in still animates.
+export function usePageSettled(): boolean {
+  const [settled, setSettled] = useState(() => !moving)
+  useEffect(() => afterPageMotion(() => setSettled(true)), [])
+  return settled
+}
+
 // The kind of the last move, until a transition has drawn it.
 let pending: NavMotion = 'none'
 // Transitions that draw a new page and have not finished.
@@ -99,6 +139,8 @@ function watchTransitions(doc: Document) {
         pending = 'none'
         drew = true
         drawing++
+        // Its end settles the move, however long it runs.
+        window.clearTimeout(fallback)
       }
     }
     const t = start(typeof arg === 'object' && arg ? { ...arg, update } : update)
@@ -106,7 +148,9 @@ function watchTransitions(doc: Document) {
     t.ready.catch(() => {})
     t.updateCallbackDone.catch(() => {})
     const end = () => {
-      if (drew) drawing--
+      if (!drew) return
+      drawing--
+      if (drawing === 0) settle()
     }
     t.finished.then(end, end)
     return t
@@ -136,6 +180,13 @@ export function startPageMotion(router: MotionRouter) {
       const now = performance.now()
       pending = motionFor(kind, now - movedAt, drawing > 0)
       movedAt = now
+      // A cut does not animate: nothing waits for it.
+      if (pending === 'cut') settle()
+      else {
+        moving = true
+        window.clearTimeout(fallback)
+        fallback = window.setTimeout(settle, MOTION_MOST_MS)
+      }
       document.documentElement.classList.add('nav-moved')
     } else {
       pending = 'none'
