@@ -21,7 +21,13 @@ export class ApiError extends Error {
   }
 }
 
-export const isUnauthenticated = (err: unknown) => err instanceof ApiError && err.status === 401
+const hasStatus = (err: unknown, status: number) => err instanceof ApiError && err.status === status
+
+export const isUnauthenticated = (err: unknown) => hasStatus(err, 401)
+
+// A 401 has already been through a refresh and a 404 means the resource is missing; asking again does not help.
+export const shouldRetryQuery = (count: number, err: unknown) =>
+  !isUnauthenticated(err) && !hasStatus(err, 404) && count < 2
 
 type Init = Omit<RequestInit, 'body'> & { body?: unknown }
 
