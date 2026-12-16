@@ -25,7 +25,7 @@
 
 ## Boundaries
 
-- **Owns:** station registry/enrollment, game library, play session routing/state, command & signaling buses, player device keys, sealed saves, session failure reports, TURN credential generation, and per-player play/key-change rate limits.
+- **Owns:** station registry/enrollment, game library, play session routing/state, command & signaling buses, player device keys, sealed saves, players' touch gamepad layouts, session failure reports, TURN credential generation, and per-player play/key-change rate limits.
 - **Does not own:** user passwords/JWT issuance (`auth`), HTTP/WebSocket termination (`gateway`), or game execution/encoding (`station-node`).
 - **Callers:**
   - `gateway` (`spiffe://pixelcloud/gateway`) on `gateway_grpc` (`GameLibrary`, `GatewayHub`, `StationEnrollment`).
@@ -53,7 +53,7 @@
 ## State and data
 
 - **`redis-hub`:** all live coordination state (stations, library, buses, session routing, rate limits) so multiple `hub` instances can share state without in-memory single-node affinity.
-- **Disk (`/data/saves`, `/data/reports`):** sealed `PCA1` player save archives (`max_bytes: 2 GiB`, `keep_versions: 5`) and station failure reports (`keep: 50` newest per station).
+- **Disk (`/data/saves`, `/data/reports`):** sealed `PCA1` player save archives (`max_bytes: 2 GiB`, `keep_versions: 5`), each player's touch gamepad layouts (`/data/saves/touch-layouts/user_<id>.json`, a JSON object of at most 32 KiB the hub does not read; see `../engineering/touch-controls.md`) and station failure reports (`keep: 50` newest per station).
 
 ## Main flows
 
@@ -75,5 +75,5 @@
 - `services/hub/cmd/hub` — main service binary
 - `services/hub/internal/app` — `app.go` — wires Redis, auth client, domain services, and the three gRPC servers
 - `services/hub/internal/transport/grpcapi` — `access.go` and handlers for `GatewayHub`, `GameLibrary`, `StationEnrollment`, `StationNodeHub`, `HubAdmin`
-- `services/hub/internal/domain/` — `enroll`, `ice`, `library`, `play`, `playerkeys`, `reports`, `saves`, `stations`, `stats`, `steam`
+- `services/hub/internal/domain/` — `enroll`, `ice`, `library`, `play`, `playerkeys`, `reports`, `saves`, `stations`, `stats`, `steam`, `touchlayouts`
 - `services/hub/internal/adapters/` — `redis`, `auth`, `geoip`, `igdb`, `imagecheck`, `steamapi`, `steamigdb`, `steamstore`

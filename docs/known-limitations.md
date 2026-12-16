@@ -3,11 +3,12 @@
 > Purpose: list current user-facing and operator-facing limitations of PixelCloud.
 > Scope: verified limitations in the current pre-release codebase and deployment setup.
 > Status: CURRENT (2026-12-08)
-> Verified against: `d394cdd` (2026-12-10)
+> Verified against: `d394cdd` (2026-12-10); touch gamepad — `a5dfbff` (2026-12-16)
 > Primary code paths:
 >   - `station-node/internal/drivers/**`
 >   - `station-node/internal/app/**`
 >   - `deploy/vps/**`
+>   - `frontend/src/play/touch/**`
 > Related docs:
 >   - [`../README.md`](../README.md)
 >   - [`../SECURITY.md`](../SECURITY.md)
@@ -42,6 +43,17 @@ and interfaces, protobuf contracts, and configuration schemas may change before 
   read-only root filesystem, dropped capabilities, and confinement. Steam mode requires a writable
   root filesystem, its own Docker network, and a seccomp profile, with AppArmor and system-path
   confinement disabled so Steam can run.
+
+## Touch gamepad
+
+- **Triggers are digital:** LT and RT press fully; a finger cannot press them part way.
+- **Vibration:** Android browsers vibrate on each press and with the game's rumble. Safari on iOS
+  has no vibration for web pages; the press tick there relies on a system switch sound of iOS 18
+  and later, and the game's rumble does not play.
+- **One set of layouts per account:** the three layouts are not tied to a game.
+- **Held input:** a button or stick held at the moment the on-screen gamepad goes away (a key is
+  pressed, the layout editor opens) stays held in the game until the on-screen gamepad comes back;
+  a gamepad that connects meanwhile sends its own state at once.
 
 ## Deployment and verification
 
