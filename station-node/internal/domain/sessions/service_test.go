@@ -68,6 +68,11 @@ func (fakeGames) GetGameByID(_ context.Context, id string) (lib.Game, error) {
 		return lib.Game{ID: id, Name: "Portal 2", Path: filepath.Join(library, "steamapps", "common", "Portal 2"), SteamAppID: 620, Library: library}, nil
 	}
 
+	if id == testBuiltSteamGameID {
+		library := testBuiltSteamLibrary()
+		return lib.Game{ID: id, Name: "Portal 2", Path: filepath.Join(library, "steamapps", "common", "Portal 2"), SteamAppID: 620, Library: library}, nil
+	}
+
 	if id != testGameID {
 		return lib.Game{}, errors.New("not found")
 	}

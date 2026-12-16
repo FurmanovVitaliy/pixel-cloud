@@ -101,6 +101,11 @@ func (s *Service) updateSteamClient(ctx context.Context) {
 	}
 
 	log.InfoContext(ctx, "the station's Steam client is up to date", slog.String("client", s.steamClient()))
+
+	// The spare is of the client before: the next session's copies are made again ahead.
+	if library := s.spareLibrary(); library != "" {
+		s.makeSpareLater(library)
+	}
 }
 
 func (s *Service) runSteamUpdate(ctx context.Context) error {
@@ -199,10 +204,11 @@ func (s *Service) removeOldSteamClients(dir, current string) {
 	}
 }
 
-// prepareSteamSession copies the client and the library's runtimes for a session, as the
-// game's user, makes the session's library of the game and the tools, and gives the
-// mounts that put the client at /opt/steam, the session's library at the station's library's path
-// and the runtimes' copies in it.
+// prepareSteamSession gives the session its copies of the client and the library's runtimes — the
+// spare made ahead when it is of the current ones, else copies made now (steam_ready.go) — makes
+// the session's library of the game and the tools, and gives the mounts that put the client at
+// /opt/steam, the session's library at the station's library's path and the runtimes' copies in
+// it. The next session's copies are then made ahead.
 func (s *Service) prepareSteamSession(ctx context.Context, sessionID, library string, appID uint32) ([]Mount, error) {
 	client := s.steamClient()
 	if client == "" {
@@ -210,23 +216,41 @@ func (s *Service) prepareSteamSession(ctx context.Context, sessionID, library st
 		return nil, ErrSteamNotReady
 	}
 
-	common := filepath.Join(library, "steamapps", "common")
+	runtimes := libraryRuntimes(library)
+	sources, _ := s.runtimeSources(ctx, library, runtimes, false)
 
-	// The library's path is the owner's and may hold [ or *: it is read, not matched as a pattern.
-	// A library without the folder has no runtimes.
-	entries, _ := os.ReadDir(common)
-
-	var runtimes []string
-
-	for _, e := range entries {
-		if e.IsDir() && strings.HasPrefix(e.Name(), "SteamLinuxRuntime") {
-			runtimes = append(runtimes, e.Name())
+	dir, ok := s.takeSpare(sessionID, steamKey(library, client, sources))
+	if !ok {
+		var err error
+		if dir, err = s.copySteam(ctx, sessionID, client, runtimes, sources); err != nil {
+			return nil, err
 		}
 	}
 
-	dir, err := s.makeSteamSessionDir(sessionID, runtimes)
+	libraryMounts, err := s.sessionLibrary(dir, library, appID, runtimes)
 	if err != nil {
+		s.removeSteamSession(context.WithoutCancel(ctx), sessionID)
 		return nil, err
+	}
+
+	s.makeSpareLater(library)
+
+	common := filepath.Join(library, "steamapps", "common")
+
+	mounts := append([]Mount{{Source: filepath.Join(dir, steamClientDir), Target: containerSteamDir}}, libraryMounts...)
+	for _, name := range runtimes {
+		mounts = append(mounts, Mount{Source: filepath.Join(dir, "runtime", name), Target: filepath.Join(common, name)})
+	}
+
+	return mounts, nil
+}
+
+// copySteam copies the client and the runtimes, each from its source, into the session directory
+// name, as the game's user without a network. A copy that fails leaves nothing.
+func (s *Service) copySteam(ctx context.Context, name, client string, runtimes []string, sources map[string]string) (string, error) {
+	dir, err := s.makeSteamSessionDir(name, runtimes)
+	if err != nil {
+		return "", err
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, steamCopyTimeout)
@@ -234,19 +258,22 @@ func (s *Service) prepareSteamSession(ctx context.Context, sessionID, library st
 
 	uid, gid := s.gameUser()
 
+	mounts := []Mount{{Source: client, Target: "/ref", ReadOnly: true}}
+	for _, runtime := range runtimes {
+		mounts = append(mounts, Mount{Source: sources[runtime], Target: "/library/" + runtime, ReadOnly: true})
+	}
+
+	mounts = append(mounts, Mount{Source: dir, Target: "/session"})
+
 	id, err := s.runner.Run(ctx, ContainerSpec{
-		Name:        s.cfg.ContainerPrefix + openerNamePrefix + "steam-" + sessionID,
+		Name:        s.cfg.ContainerPrefix + openerNamePrefix + "steam-" + strings.TrimPrefix(name, "."),
 		Image:       s.cfg.Image,
 		NetworkMode: NetworkNone,
 		User:        strconv.Itoa(uid) + ":" + strconv.Itoa(gid),
 		Locked:      true,
-		Mounts: []Mount{
-			{Source: client, Target: "/ref", ReadOnly: true},
-			{Source: common, Target: "/library", ReadOnly: true},
-			{Source: dir, Target: "/session"},
-		},
-		Entrypoint: "/opt/pixel-cloud/steam-copy.sh",
-		Args:       runtimes,
+		Mounts:      mounts,
+		Entrypoint:  "/opt/pixel-cloud/steam-copy.sh",
+		Args:        runtimes,
 	})
 	if err == nil {
 		err = s.runner.Wait(ctx, id)
@@ -258,22 +285,12 @@ func (s *Service) prepareSteamSession(ctx context.Context, sessionID, library st
 		}
 	}
 
-	var libraryMounts []Mount
-	if err == nil {
-		libraryMounts, err = s.sessionLibrary(dir, library, appID, runtimes)
-	}
-
 	if err != nil {
-		s.removeSteamSession(context.WithoutCancel(ctx), sessionID)
-		return nil, err
+		s.removeSteamSession(context.WithoutCancel(ctx), name)
+		return "", err
 	}
 
-	mounts := append([]Mount{{Source: filepath.Join(dir, steamClientDir), Target: containerSteamDir}}, libraryMounts...)
-	for _, name := range runtimes {
-		mounts = append(mounts, Mount{Source: filepath.Join(dir, "runtime", name), Target: filepath.Join(common, name)})
-	}
-
-	return mounts, nil
+	return dir, nil
 }
 
 // makeSteamSessionDir makes the session's directory and the ones its copies go to, all the

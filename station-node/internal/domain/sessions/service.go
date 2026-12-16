@@ -84,6 +84,9 @@ type Service struct {
 	modes *mode.Switch
 	// steamWanted asks for the station's Steam client to be updated now.
 	steamWanted chan struct{}
+	// spare is the next steam session's copies, made ahead, and the station's copies of the
+	// library's runtimes they are made of (steam_ready.go).
+	spare spareCopy
 	// waiting holds what the start of each session needs.
 	waiting map[string]*waiting
 	// senders holds the keys channel of each session's current stream; sendMu keeps the
