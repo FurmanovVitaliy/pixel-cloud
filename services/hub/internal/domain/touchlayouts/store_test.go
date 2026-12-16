@@ -22,6 +22,8 @@ func newStore(t *testing.T) (*Store, string) {
 }
 
 func TestStore_KeepsTheLastLayoutsOfEachPlayer(t *testing.T) {
+	t.Parallel()
+
 	s, dir := newStore(t)
 
 	got, err := s.Get("user_1")
@@ -50,29 +52,35 @@ func TestStore_KeepsTheLastLayoutsOfEachPlayer(t *testing.T) {
 }
 
 func TestStore_RefusesWhatIsNotAPlayersLayouts(t *testing.T) {
+	t.Parallel()
+
 	s, _ := newStore(t)
 
 	for _, bad := range []string{``, `[]`, `"x"`, `{"v":`, `null`, `{"a":"` + strings.Repeat("x", MaxBytes) + `"}`} {
-		assert.ErrorIs(t, s.Put("user_1", []byte(bad)), ErrBadLayouts, bad)
+		require.ErrorIs(t, s.Put("user_1", []byte(bad)), ErrBadLayouts, bad)
 	}
 
 	for _, user := range []string{"", "user_", "../user_1", "user_1/../x", "admin"} {
-		assert.ErrorIs(t, s.Put(user, []byte(`{}`)), ErrBadUser, user)
+		require.ErrorIs(t, s.Put(user, []byte(`{}`)), ErrBadUser, user)
 		_, err := s.Get(user)
-		assert.ErrorIs(t, err, ErrBadUser, user)
-		assert.ErrorIs(t, s.Delete(user), ErrBadUser, user)
+		require.ErrorIs(t, err, ErrBadUser, user)
+		require.ErrorIs(t, s.Delete(user), ErrBadUser, user)
 	}
 }
 
 func TestStore_KeepsNothingOfADeletedAccount(t *testing.T) {
+	t.Parallel()
+
 	s, dir := newStore(t)
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, saves.DeletedMark("user_7")), nil, 0o600))
-	assert.ErrorIs(t, s.Put("user_7", []byte(`{}`)), ErrDeleted)
+	require.ErrorIs(t, s.Put("user_7", []byte(`{}`)), ErrDeleted)
 	assert.NoFileExists(t, filepath.Join(dir, Dir, "user_7.json"))
 }
 
 func TestStore_GoesWithThePlayersSaves(t *testing.T) {
+	t.Parallel()
+
 	s, dir := newStore(t)
 	copies, err := saves.NewStore(dir, 1<<20)
 	require.NoError(t, err)
