@@ -151,11 +151,12 @@ launch_turned_down() {
 # it into the library as it does its runtimes.
 /opt/pixel-cloud/steam-config.py "$steam_dir" "$library" "${STEAM_COMPAT_TOOL:-proton_experimental}" "$app_id"
 
-# The Steam Linux Runtime keeps its working files in var/ of its own folder, in the station's
-# library, shared with the station owner's Steam: whoever makes var/ first owns it, 0700, and
-# every other user's game fails there. Each session keeps its own.
-export PRESSURE_VESSEL_VARIABLE_DIR=/tmp/pressure-vessel-var
-mkdir -p "$PRESSURE_VESSEL_VARIABLE_DIR"
+# The Steam Linux Runtime keeps its working files in var/ of its own folder. The session's
+# runtimes and client are its own copies (steam-copy.sh leaves var/ out), so var/ is the session's
+# and sits in the same mount as the runtime's files: pressure-vessel builds its container there
+# out of hard links. A var/ elsewhere, as /tmp, is another mount, and pressure-vessel copied the
+# whole runtime there at each launch, the client's and the game's: 1.5 GB and seconds each start.
+unset PRESSURE_VESSEL_VARIABLE_DIR
 
 # Steam logs each change of the app's state: once it has been running and is no longer, the game
 # is over, however short it ran, and Steam goes with it.
