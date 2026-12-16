@@ -31,7 +31,9 @@ browser and Android TV clients
 - **Nothing to install.** A browser with WebRTC is enough: desktop, laptop, tablet or phone.
   Android TV has its own app and signs in with a short code shown on the screen.
 - **Play with a gamepad, a keyboard or a touch screen.** The whole site can be driven with a
-  gamepad; on a phone or tablet without one, an on-screen gamepad appears over the game.
+  gamepad; on a phone, a tablet or a laptop's touch screen without one, an on-screen gamepad
+  appears over the game. Drag, resize and hide its buttons, pick a clean or a pixel look, and keep
+  three named layouts that follow your account to every device.
 - **Your saves follow you.** Saves are kept between sessions and on every station of the
   deployment. They are encrypted under your devices' keys, so the server stores them without being
   able to read them.

@@ -57,6 +57,7 @@ Managed by `services/auth/cmd/migrator` (`services/auth/migrations/1..14`). Runt
 ## Disk archives (`/data/saves`, `/data/reports`, owned by `hub`)
 
 - **Saves (`/srv/pixel-cloud/saves`):** Chunked `PCA1` archives (`common/trust/playerdata.go`: `"PCA1"` + 8-byte archive ID + 4-byte length + `AES-256-GCM` 64 KiB chunks). Capped at `saves.max_bytes` (`2 GiB`) and `saves.keep_versions` (`5`).
+- **Touch layouts (`/srv/pixel-cloud/saves/touch-layouts`):** one `user_<id>.json` per player, a JSON object of at most 32 KiB written by a single rename (`services/hub/internal/domain/touchlayouts/store.go`); inside the saves directory, so in its backup. A deleted account's `user_<id>.deleted` mark refuses it, and `saves.Store.Delete` removes it.
 - **Reports (`/srv/pixel-cloud/reports`):** Failed session diagnostics uploaded via `PutSessionReport`, keeping the newest `reports.keep` (`50`) per station.
 
 ## Compatibility and versioning

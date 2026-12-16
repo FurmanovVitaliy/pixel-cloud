@@ -36,6 +36,7 @@ PixelCloud splits state across isolated stores by service boundary. No two servi
 | Aggregated game library & IGDB/Steam links | `hub` | `redis-hub` (`6380`) | Rebuilt from station reports | Yes |
 | Play session routing, command bus, signaling bus, locks, rate limits | `hub` | `redis-hub` (`6380`) | Ephemeral / per-session | Yes (enables multi-instance hub) |
 | Sealed player save archives | `hub` | VPS disk (`/srv/pixel-cloud/saves`) | Persistent (`keep_versions: 5`) | Single shared volume |
+| Touch gamepad layouts | `hub` (copy in the browser's `localStorage`) | VPS disk (`/srv/pixel-cloud/saves/touch-layouts`) | Persistent, one copy per player | Single shared volume |
 | Station failure reports | `hub` | VPS disk (`/srv/pixel-cloud/reports`) | Persistent (`keep: 50` / station) | Single shared volume |
 | Session container & active player save dir | `station-node` | Station local disk | **Ephemeral** (duration of play session) | Per-station |
 | Station identity key, DTLS cert, `StationCert`, WireGuard key | `station-node` | Station local disk | Persistent until re-enroll/revoke | Per-station |
