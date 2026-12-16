@@ -46,8 +46,8 @@ import { PixelField } from '../components/PixelField'
 import { PadHint } from '../nav/PadHint'
 import { onTvApp } from '../tvApp'
 import type { PadHandoff } from '../play/gamepad'
-import { TouchGamepad } from '../play/TouchGamepad'
-import { TOUCH_PAD_ID } from '../play/touchPad'
+import { TouchGamepad } from '../play/touch/TouchGamepad'
+import { useTouchGamepad } from '../play/touch/useTouchGamepad'
 
 // How long a failed check of the home PC stays over the game before it waits for the controls.
 const TRUST_WARNING_MS = 10_000
@@ -310,18 +310,14 @@ function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }
   const tv = onTvApp()
   // A screen with a mouse has a keyboard: its keys go to the game, the text panel is for the rest.
   const [keyboard] = useState(() => !tv && window.matchMedia?.('(pointer: fine)').matches === true)
-  // A touch screen without a real gamepad plays with the one drawn over the game, unless the player
-  // put it away (the bar's gamepad button; kept for the next game).
-  const [touchScreen] = useState(() => !tv && window.matchMedia?.('(hover: none), (pointer: coarse)').matches === true)
-  const [touchShown, setTouchShown] = useState(storedTouchPad)
-  const realPad = !!pad && pad.id !== TOUCH_PAD_ID
-  const touchPadOffered = touchScreen && !realPad && state.phase === 'streaming'
-  const touchPadOn = touchPadOffered && touchShown && start === 'running' && !typing && !padMenu
-  const toggleTouchPad = () =>
-    setTouchShown((v) => {
-      storeTouchPad(!v)
-      return !v
-    })
+  const touch = useTouchGamepad({
+    tv,
+    pad,
+    streaming: state.phase === 'streaming',
+    running: start === 'running',
+    covered: typing || padMenu,
+  })
+  const realPad = touch.realPad
   // The keys and the mouse are the game's while it streams and no panel is open over it.
   const keysActive = state.phase === 'streaming' && !typing && !padMenu && !tv
   const keysToGame = useRef(keysActive)
@@ -410,12 +406,12 @@ function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }
               {mic.state === 'on' ? <Mic className="size-[18px] text-ember" /> : <MicOff className="size-[18px]" />}
             </IconButton>
           )}
-          {touchPadOffered && (
+          {touch.offered && (
             <IconButton
-              label={touchShown ? 'Hide the touch gamepad' : 'Show the touch gamepad'}
-              onClick={toggleTouchPad}
+              label={touch.shown ? 'Hide the touch gamepad' : 'Show the touch gamepad'}
+              onClick={touch.toggle}
             >
-              <Gamepad2 className={`size-[18px] ${touchShown ? 'text-ember' : ''}`} />
+              <Gamepad2 className={`size-[18px] ${touch.shown ? 'text-ember' : ''}`} />
             </IconButton>
           )}
           {state.phase === 'streaming' && !tv && !keyboard && (
@@ -506,7 +502,7 @@ function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }
         </div>
       )}
 
-      {touchPadOn && <TouchGamepad />}
+      {touch.on && <TouchGamepad />}
 
       {state.phase === 'streaming' && !pad && controls && (
         <div className="absolute inset-x-0 bottom-6 flex justify-center px-4">
@@ -734,23 +730,4 @@ function TextPanel({ onSend, onClose }: { onSend: (text: string) => boolean; onC
       </div>
     </form>
   )
-}
-
-// Whether the touch gamepad shows, as the player last left it; on by default.
-const TOUCH_PAD_KEY = 'pixelcloud.touch-gamepad'
-
-function storedTouchPad(): boolean {
-  try {
-    return localStorage.getItem(TOUCH_PAD_KEY) !== 'off'
-  } catch {
-    return true
-  }
-}
-
-function storeTouchPad(on: boolean) {
-  try {
-    localStorage.setItem(TOUCH_PAD_KEY, on ? 'on' : 'off')
-  } catch {
-    // Without storage it shows again next time.
-  }
 }

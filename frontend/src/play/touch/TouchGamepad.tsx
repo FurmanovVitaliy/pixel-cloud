@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type PointerEvent } from 'react'
-import { dpadAt, faceAt, moveTouchStick, pressTouch, releaseTouchPad, setTouchPad } from './touchPad'
+import { dpadAt, faceAt, moveTouchStick, pressTouch, releaseTouchPad, setTouchPad } from './pad'
 
 // Buttons of the Standard Gamepad layout.
 const A = 0
@@ -26,7 +26,7 @@ const BUZZ_MS = 8
 // thumb has the left stick with the d-pad over it, the right thumb A B X Y with the right stick
 // under them; the shoulders and triggers stand at the top corners, Back and Start at the foot.
 // Every control follows its own finger, so two thumbs (and a finger on a shoulder) play at once.
-// The presses go to the on-screen pad (touchPad.ts), which the pad loop sends as a real one. A
+// The presses go to the on-screen pad (pad.ts), which the pad loop sends as a real one. A
 // touch here is the game's: it does not wake the stream's controls, which a touch elsewhere does.
 export function TouchGamepad() {
   useEffect(() => {

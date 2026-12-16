@@ -1,5 +1,5 @@
 // The on-screen gamepad of a touch screen without a real one: a pad of the Standard Gamepad layout
-// that the overlay (TouchGamepad) presses and the pad loop (gamepad.ts) reads in place of a real
+// that the overlay (TouchGamepad) presses and the pad loop (../gamepad.ts) reads in place of a real
 // pad. Only while it is on: with a real pad connected the loop never asks for it.
 
 export const TOUCH_PAD_ID = 'Touch gamepad (STANDARD GAMEPAD)'
