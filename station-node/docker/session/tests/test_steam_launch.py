@@ -105,6 +105,14 @@ class WaitCloud(unittest.TestCase):
         self.assertLess(SCRIPT.index('wait_cloud "$cloud_log"'), SCRIPT.index('-applaunch "$app_id"'))
 
 
+class StartsFast(unittest.TestCase):
+    # Steam waited 10 s for NetworkManager before it signed in.
+    def test_networkmanager_answers_on_the_session_bus(self):
+        bus = SCRIPT[SCRIPT.index("if dbus-daemon"):]
+        bus = bus[: bus.index("else\n")]
+        self.assertIn("/opt/pixel-cloud/networkmanager.py &", bus)
+
+
 class LaunchTurnedDown(unittest.TestCase):
     RELEASE = f"[2026-12-15 13:01:04] ReleaseSession: appID {APP} session fe2dbab3db77ef33 released, 0 left\n"
 
