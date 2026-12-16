@@ -82,3 +82,24 @@ func TestTouchLayouts_AnswersUnimplementedWithoutAStoreAndInternalOnAFailedLogin
 	_, err = NewHubSignalingAPI(pFail, nil, ice.Config{}).WithTouchLayouts(store).TouchLayouts(authCtx, &pb.TouchLayoutsRequest{})
 	assert.Equal(t, codes.Internal, status.Code(err))
 }
+
+func TestTouchLayouts_AnswersInternalWhenTheDiskFails(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	store, err := touchlayouts.NewStore(dir)
+	require.NoError(t, err)
+
+	// A directory where the player's file goes: it can be neither read nor replaced.
+	require.NoError(t, os.Mkdir(filepath.Join(dir, touchlayouts.Dir, play.Player{UserID: 1}.DirectoryName()+".json"), 0o700))
+
+	p := play.NewService(slog.New(slog.DiscardHandler), nil, nil, nil, nil, nil, nil, players{}, nil)
+	api := NewHubSignalingAPI(p, nil, ice.Config{}).WithTouchLayouts(store)
+	authCtx := withCookies("access_token=good; session_id=s1")
+
+	_, err = api.TouchLayouts(authCtx, &pb.TouchLayoutsRequest{})
+	assert.Equal(t, codes.Internal, status.Code(err))
+
+	_, err = api.SetTouchLayouts(authCtx, &pb.SetTouchLayoutsRequest{Layouts: `{}`})
+	assert.Equal(t, codes.Internal, status.Code(err))
+}

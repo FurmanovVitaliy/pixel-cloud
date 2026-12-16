@@ -96,3 +96,18 @@ func TestStore_GoesWithThePlayersSaves(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotNil(t, got)
 }
+
+func TestStore_FailsWhereTheDiskDoes(t *testing.T) {
+	t.Parallel()
+
+	// A file where the saves directory goes: no store.
+	file := filepath.Join(t.TempDir(), "saves")
+	require.NoError(t, os.WriteFile(file, nil, 0o600))
+	_, err := NewStore(file)
+	require.Error(t, err)
+
+	// Its directory gone under it: nothing is kept.
+	s, dir := newStore(t)
+	require.NoError(t, os.RemoveAll(filepath.Join(dir, Dir)))
+	require.Error(t, s.Put("user_1", []byte(`{}`)))
+}
