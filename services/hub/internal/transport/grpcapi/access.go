@@ -56,6 +56,8 @@ var access = map[string]rule{
 	"/hub.GatewayHub/RemovePlayerDevice":    {callerGateway, classPlayer},
 	"/hub.GatewayHub/SetNextArchiveKeys":    {callerGateway, classPlayer},
 	"/hub.GatewayHub/SetSteamSignIn":        {callerGateway, classPlayer},
+	"/hub.GatewayHub/TouchLayouts":          {callerGateway, classPlayer},
+	"/hub.GatewayHub/SetTouchLayouts":       {callerGateway, classPlayer},
 	"/hub.GatewayHub/RecoveryChallenge":     {callerGateway, classAnonymous},
 	"/hub.GatewayHub/RecoverAccount":        {callerGateway, classAnonymous},
 

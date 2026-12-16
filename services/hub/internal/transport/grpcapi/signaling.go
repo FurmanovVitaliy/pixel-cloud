@@ -15,6 +15,7 @@ import (
 	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/domain/play"
 	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/domain/playerkeys"
 	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/domain/saves"
+	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/domain/touchlayouts"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -35,6 +36,8 @@ type hubSignalingAPI struct {
 	decoyKey []byte
 	// keyChanges bounds the changes of each player's keys; nil bounds none.
 	keyChanges play.CallLimit
+	// touch keeps the players' touch gamepad layouts; nil answers Unimplemented.
+	touch *touchlayouts.Store
 }
 
 // WithKeyLimit bounds how often each player may change their keys.

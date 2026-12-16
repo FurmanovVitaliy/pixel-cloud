@@ -36,6 +36,11 @@ func DeletedMark(user string) string { return user + ".deleted" }
 
 var userPattern = regexp.MustCompile(`^user_\d+$`)
 
+// TouchLayoutsDir is the directory in the store's own where package touchlayouts keeps each
+// player's touch gamepad layouts, user_<id>.json: they go with the player's copies, in the same
+// backup, and Delete removes them too.
+const TouchLayoutsDir = "touch-layouts"
+
 // Store keeps the copies in dir as user_<id>.<version>.tar.gz, each written by a single
 // rename, so a copy on disk is always whole. A copy sealed under the player's key
 // has its keys beside it, user_<id>.<version>.keys.json, written before the copy is renamed
@@ -468,12 +473,17 @@ func (s *Store) versions(user string) ([]int64, error) {
 	return versions, nil
 }
 
-// Delete removes every version of the user's copy; a user without one is no error.
+// Delete removes every version of the user's copy and their touch layouts; a user without them
+// is no error.
 func (s *Store) Delete(user string) error {
 	if !userPattern.MatchString(user) {
 		return ErrBadUser
 	}
 	defer s.lock(user)()
+
+	if err := os.Remove(filepath.Join(s.dir, TouchLayoutsDir, user+".json")); err != nil && !errors.Is(err, os.ErrNotExist) { //coverage:ignore OS remove failure in writable dir
+		return err
+	}
 
 	versions, err := s.versions(user)
 	if err != nil {
