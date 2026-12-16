@@ -223,10 +223,12 @@ rm -f /tmp/pixelcloud-leave
 
 # Steam's power menu asks logind on the system bus, which the container has none of: asked to
 # sleep, Steam darkened its screen for good. The session has a bus of its own, and
-# login1.py answers there.
+# login1.py answers there. Steam signs in only once NetworkManager on that bus shows it the
+# network, and waited ten seconds for one at each start: networkmanager.py shows it the container's.
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/tmp/pixelcloud-system-bus
 if dbus-daemon --config-file=/opt/pixel-cloud/system-bus.conf --fork; then
     /opt/pixel-cloud/login1.py "$steam_dir" &
+    /opt/pixel-cloud/networkmanager.py &
 else
     log "no system bus: Steam's power menu does nothing, and its sleep darkens the screen"
 fi
