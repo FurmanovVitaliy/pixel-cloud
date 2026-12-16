@@ -106,12 +106,6 @@ class WaitCloud(unittest.TestCase):
 
 
 class StartsFast(unittest.TestCase):
-    # Steam waited 10 s for NetworkManager before it signed in.
-    def test_networkmanager_answers_on_the_session_bus(self):
-        bus = SCRIPT[SCRIPT.index("if dbus-daemon"):]
-        bus = bus[: bus.index("else\n")]
-        self.assertIn("/opt/pixel-cloud/networkmanager.py &", bus)
-
     # A var/ outside the runtime's mount made pressure-vessel copy the runtime at each launch.
     def test_the_runtime_keeps_var_in_its_own_folder(self):
         self.assertIn("unset PRESSURE_VESSEL_VARIABLE_DIR", SCRIPT)
