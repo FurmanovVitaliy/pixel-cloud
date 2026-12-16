@@ -198,6 +198,7 @@ func (a *App) assemble(ctx context.Context, log *slog.Logger, cfg *config.Config
 	if err != nil { //coverage:ignore the saves directory was just created
 		log.WarnContext(ctx, "failed to open the touch layouts directory, touch layouts are not kept",
 			slog.String("dir", cfg.Saves.Dir), slog.Any("error", err))
+
 		touchStore = nil
 	}
 

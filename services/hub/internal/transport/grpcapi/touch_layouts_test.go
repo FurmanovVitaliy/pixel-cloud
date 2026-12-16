@@ -21,6 +21,8 @@ import (
 )
 
 func TestTouchLayouts_KeepsEachPlayersOwn(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	dir := t.TempDir()
 	store, err := touchlayouts.NewStore(dir)
@@ -52,6 +54,7 @@ func TestTouchLayouts_KeepsEachPlayersOwn(t *testing.T) {
 		_, err = api.SetTouchLayouts(authCtx, &pb.SetTouchLayoutsRequest{Layouts: bad})
 		assert.Equal(t, codes.InvalidArgument, status.Code(err))
 	}
+
 	got, err = api.TouchLayouts(authCtx, &pb.TouchLayoutsRequest{})
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"v":1,"active":1}`, got.GetLayouts())
@@ -59,11 +62,14 @@ func TestTouchLayouts_KeepsEachPlayersOwn(t *testing.T) {
 	// A deleted account keeps nothing again.
 	user := play.Player{UserID: 1}.DirectoryName()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, saves.DeletedMark(user)), nil, 0o600))
+
 	_, err = api.SetTouchLayouts(authCtx, &pb.SetTouchLayoutsRequest{Layouts: `{}`})
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
 
 func TestTouchLayouts_AnswersUnimplementedWithoutAStoreAndInternalOnAFailedLogin(t *testing.T) {
+	t.Parallel()
+
 	authCtx := withCookies("access_token=good; session_id=s1")
 
 	p := play.NewService(slog.New(slog.DiscardHandler), nil, nil, nil, nil, nil, nil, players{}, nil)
