@@ -109,14 +109,15 @@ cloud_state() {
 # them runs, for two checks in a row. A launch in the middle of a sync cancels it, and Steam takes
 # that for a failed sync and asks the player whether to play without their saves. A look that
 # found saves to download is followed by Steam's download a second or two later: it is waited
-# for, up to $5 seconds (5); a download Steam never starts by itself the launch makes.
+# for, up to $5 seconds (5); a download Steam never starts by itself the launch makes. The log is
+# looked at four times a second: the launch goes a quarter of a second after the saves settle.
 wait_cloud() {
-    local idle=0 waited=0 pending=0 state
-    while [ "$waited" -lt "$4" ]; do
+    local idle=0 ticks=0 pending=0 state
+    while [ "$ticks" -lt $(($4 * 4)) ]; do
         state=$(cloud_state "$1" "$2" "$3")
         if [ "$state" = pending ]; then
             pending=$((pending + 1))
-            [ "$pending" -gt "${5:-5}" ] && state=idle
+            [ "$pending" -gt $((${5:-5} * 4)) ] && state=idle
         fi
         if [ "$state" = idle ]; then
             idle=$((idle + 1))
@@ -124,8 +125,8 @@ wait_cloud() {
         else
             idle=0
         fi
-        sleep 1
-        waited=$((waited + 1))
+        sleep 0.25
+        ticks=$((ticks + 1))
     done
     return 1
 }
@@ -252,7 +253,7 @@ while ! grep -q "SteamApp Init - After Login total time" "$ui_log" 2>/dev/null; 
         keep_sign_in
         exit "$status"
     fi
-    sleep 1
+    sleep 0.25
 done
 # Signed in, Steam looks at the app's cloud saves and downloads what changed: a launch before
 # that ends cancels it and shows the player "Unable to Sync" over saves that are fine.
