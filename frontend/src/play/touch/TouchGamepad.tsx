@@ -5,6 +5,7 @@ import { tick } from './feel'
 import { Glyph } from './icons'
 import { BTN, geometry, type ControlId, type Geom, type IconStyle, type Layout } from './layout'
 import { moveTouchStick, pressTouch, releaseTouchPad, setTouchPad } from './pad'
+import { baseStyle, type PixelBase } from './pixel/sprites'
 
 // TouchGamepad: the gamepad drawn over the game for a touch screen without a real pad, as the
 // player's layout places it. The engine (engine.ts) tells which control each finger holds; the
@@ -141,6 +142,44 @@ const DPAD_KEYS: { button: number; at: [number, number]; round: string }[] = [
   { button: BTN.DOWN, at: [1, 2], round: 'rounded-b-[30%] rounded-t-[8%]' },
 ]
 
+// The Pixel skin's look: the sprite at rest as the player set it, pressed it sinks and lights,
+// as an 8-bit button does. The outer element carries data-on, the sprite inside follows it.
+const PIXEL =
+  'grid place-items-center opacity-(--rest) transition-[filter,transform,opacity] duration-(--dur-1) group-data-on:translate-y-[7%] group-data-on:brightness-[1.8] group-data-on:opacity-100 group-data-on:duration-0 motion-reduce:transition-none'
+
+// PixelKey: one button of the Pixel skin in its box; a wide box keeps the sprite's own shape
+// (its pixels stay square) and the box's touch area.
+function PixelKey({
+  base,
+  button,
+  box,
+  ref,
+  part,
+  className = '',
+}: {
+  base: PixelBase
+  button: number
+  box: CSSProperties
+  ref?: React.Ref<HTMLDivElement>
+  part?: boolean
+  className?: string
+}) {
+  const h = Number(box.height)
+  const w = base === 'pill' ? Math.min(Number(box.width), h * 1.5) : Number(box.width)
+  return (
+    <div
+      ref={ref}
+      {...(part ? { 'data-button': button } : {})}
+      className={`group absolute grid place-items-center ${className}`}
+      style={box}
+    >
+      <span className={PIXEL} style={{ ...baseStyle(base), width: w, height: h }}>
+        <Glyph button={button} style="pixel" />
+      </span>
+    </div>
+  )
+}
+
 // ControlView: one control as drawn, positioned by its geometry. The editor draws the same.
 export function ControlView({
   geom: g,
@@ -159,16 +198,27 @@ export function ControlView({
     width: g.w,
     height: g.h,
   }
+  const pixel = icons === 'pixel'
   if (g.kind === 'stick')
     return (
       <div ref={ref} data-control={g.id} className={`group absolute ${className}`} style={place}>
         <span
           data-ring
-          className="absolute inset-0 rounded-full bg-black/30 opacity-(--rest) ring-1 ring-white/30 transition-[background-color,opacity] group-data-on:bg-black/45 group-data-on:opacity-100"
+          className={
+            pixel
+              ? 'absolute inset-0 opacity-(--rest) group-data-on:opacity-100'
+              : 'absolute inset-0 rounded-full bg-black/30 opacity-(--rest) ring-1 ring-white/30 transition-[background-color,opacity] group-data-on:bg-black/45 group-data-on:opacity-100'
+          }
+          style={pixel ? baseStyle('ring') : undefined}
         >
           <span
             data-knob
-            className="absolute inset-[29%] rounded-full bg-ink/40 ring-1 ring-white/55 group-data-on:bg-ink/80 group-data-on:ring-white/90"
+            className={
+              pixel
+                ? 'absolute inset-[27%] brightness-[1.35] group-data-on:brightness-[2]'
+                : 'absolute inset-[29%] rounded-full bg-ink/40 ring-1 ring-white/55 group-data-on:bg-ink/80 group-data-on:ring-white/90'
+            }
+            style={pixel ? baseStyle('knob') : undefined}
           />
         </span>
       </div>
@@ -176,6 +226,8 @@ export function ControlView({
   if (g.kind === 'face' || g.kind === 'dpad') {
     const cell = g.w / 3
     const keys = g.kind === 'face' ? FACE_KEYS : DPAD_KEYS
+    const inset = g.kind === 'face' ? cell * 0.02 : 0
+    const size = g.kind === 'face' ? cell * 0.96 : cell
     return (
       <div
         ref={ref}
@@ -183,22 +235,28 @@ export function ControlView({
         className={`absolute ${className}`}
         style={{ ...place, fontSize: cell * 0.42 } as CSSProperties}
       >
-        {keys.map((k) => (
+        {g.kind === 'dpad' && pixel && (
           <span
-            key={k.button}
-            data-button={k.button}
-            className={`${FACE} absolute ${'round' in k ? k.round : 'rounded-full'}`}
-            style={{
-              width: g.kind === 'face' ? cell * 0.96 : cell,
-              height: g.kind === 'face' ? cell * 0.96 : cell,
-              left: cell * k.at[0] + (g.kind === 'face' ? cell * 0.02 : 0),
-              top: cell * k.at[1] + (g.kind === 'face' ? cell * 0.02 : 0),
-            }}
-          >
-            <Glyph button={k.button} style={icons} />
-          </span>
-        ))}
-        {g.kind === 'dpad' && (
+            className="absolute opacity-(--rest)"
+            style={{ ...baseStyle('key'), left: cell, top: cell, width: cell, height: cell }}
+          />
+        )}
+        {keys.map((k) => {
+          const box = { width: size, height: size, left: cell * k.at[0] + inset, top: cell * k.at[1] + inset }
+          return pixel ? (
+            <PixelKey key={k.button} part base={g.kind === 'face' ? 'round' : 'key'} button={k.button} box={box} />
+          ) : (
+            <span
+              key={k.button}
+              data-button={k.button}
+              className={`${FACE} absolute ${'round' in k ? k.round : 'rounded-full'}`}
+              style={box}
+            >
+              <Glyph button={k.button} style={icons} />
+            </span>
+          )
+        })}
+        {g.kind === 'dpad' && !pixel && (
           <span
             className="absolute bg-black/45 opacity-(--rest)"
             style={{ left: cell, top: cell, width: cell, height: cell }}
@@ -207,6 +265,16 @@ export function ControlView({
       </div>
     )
   }
+  if (pixel)
+    return (
+      <PixelKey
+        ref={ref}
+        base={g.kind === 'round' ? 'round' : 'pill'}
+        button={g.input}
+        box={place}
+        className={className}
+      />
+    )
   return (
     <div
       ref={ref}
