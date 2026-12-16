@@ -101,6 +101,21 @@ class WaitCloud(unittest.TestCase):
     def test_an_app_steam_never_looks_at_launches_in_the_end(self):
         self.assertNotEqual(self.wait("", seconds=3), 0)
 
+    # Settled saves launch after one look a quarter of a second after the first, not two seconds.
+    def test_settled_saves_launch_within_a_quarter_second(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp, "cloud_log.txt")
+            log.write_text(EVAL + DOWNLOAD + SYNCED)
+            slept = Path(tmp, "slept")
+            sleep = Path(tmp, "sleep")
+            sleep.write_text(f'#!/bin/sh\necho "$1" >>"{slept}"\n')
+            sleep.chmod(0o755)
+            code = function("cloud_state") + function("wait_cloud") + f'wait_cloud "{log}" 1 {APP} 60'
+            done = subprocess.run(["bash", "-c", code], env=dict(os.environ, PATH=f"{tmp}:{os.environ['PATH']}"),
+                                  capture_output=True, text=True, check=False)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertEqual(slept.read_text().split(), ["0.25"])
+
     def test_the_launch_comes_after_the_wait(self):
         self.assertLess(SCRIPT.index('wait_cloud "$cloud_log"'), SCRIPT.index('-applaunch "$app_id"'))
 
