@@ -27,5 +27,8 @@ func (s *Service) SetJournalReadable(readable bool) {
 // SetSignInEvery lets the tests see a renewed Steam sign-in sooner.
 func (s *Service) SetSignInEvery(d time.Duration) { s.signInEvery = d }
 
+// WantSteam asks for an update of the station's Steam client now.
+func (s *Service) WantSteam() { s.wantSteam() }
+
 // RunSteamUpdate runs one update of the station's Steam client.
 func (s *Service) RunSteamUpdate(ctx context.Context) error { return s.runSteamUpdate(ctx) }
