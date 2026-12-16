@@ -48,6 +48,7 @@ import { onTvApp } from '../tvApp'
 import type { PadHandoff } from '../play/gamepad'
 import { TouchGamepad } from '../play/touch/TouchGamepad'
 import { useTouchGamepad } from '../play/touch/useTouchGamepad'
+import { useTouchProfile } from '../play/touch/profile'
 
 // How long a failed check of the home PC stays over the game before it waits for the controls.
 const TRUST_WARNING_MS = 10_000
@@ -318,6 +319,7 @@ function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }
     covered: typing || padMenu,
   })
   const realPad = touch.realPad
+  const touchProfile = useTouchProfile()
   // The keys and the mouse are the game's while it streams and no panel is open over it.
   const keysActive = state.phase === 'streaming' && !typing && !padMenu && !tv
   const keysToGame = useRef(keysActive)
@@ -502,7 +504,7 @@ function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }
         </div>
       )}
 
-      {touch.on && <TouchGamepad />}
+      {touch.on && <TouchGamepad layout={touchProfile.layout} />}
 
       {state.phase === 'streaming' && !pad && controls && (
         <div className="absolute inset-x-0 bottom-6 flex justify-center px-4">

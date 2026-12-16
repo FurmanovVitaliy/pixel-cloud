@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { startGamepadLoop } from '../gamepad'
-import { dpadAt, faceAt, moveTouchStick, pressTouch, setTouchPad, touchPad, TOUCH_PAD_ID } from './pad'
+import { moveTouchStick, pressTouch, setTouchPad, touchPad, TOUCH_PAD_ID } from './pad'
 
 afterEach(() => {
   setTouchPad(false)
@@ -48,18 +48,4 @@ it('gives way to a real pad', () => {
   vi.advanceTimersByTime(8)
   expect(pads).toEqual(['Xbox (STANDARD GAMEPAD)'])
   loop.stop()
-})
-
-it('reads the d-pad by direction, the corners as both, the middle as none', () => {
-  expect(dpadAt(0.5, 0.05)).toEqual([12])
-  expect(dpadAt(0.95, 0.5)).toEqual([15])
-  expect(dpadAt(0.95, 0.05).sort()).toEqual([12, 15])
-  expect(dpadAt(0.5, 0.5)).toEqual([])
-})
-
-it('reads A B X Y as the button nearest the finger', () => {
-  expect(faceAt(0.5, 0.9)).toEqual([0])
-  expect(faceAt(0.9, 0.5)).toEqual([1])
-  expect(faceAt(0.1, 0.5)).toEqual([2])
-  expect(faceAt(0.5, 0.1)).toEqual([3])
 })

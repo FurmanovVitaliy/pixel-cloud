@@ -13,6 +13,7 @@ import { applyLatency, bufferMs, latencyMessage, type BufferTarget } from './lat
 import { demoSessionStore, lastBitrate, sessionStore } from './resume'
 import { lateMessage, readSample, statsMessage, type StreamSample } from './sample'
 import { parseRumble, playRumble } from './rumble'
+import { touchPad } from './touch/pad'
 import { parseCursor, type CursorMessage } from './cursor'
 import { textMessage } from './text'
 import { micAsked } from './microphone'
@@ -435,7 +436,8 @@ export function usePlaySession(
           // The game's rumble and its cursor come back on the same channel.
           ch.onmessage = (e) => {
             const msg = parseRumble(e.data)
-            if (msg) playRumble(msg, findPlayerPad(navigator.getGamepads()), streamInfo.current.sample?.rttMs)
+            if (msg)
+              playRumble(msg, findPlayerPad(navigator.getGamepads()) ?? touchPad(), streamInfo.current.sample?.rttMs)
             else cursor.current = parseCursor(e.data) ?? cursor.current
           }
           loop.resend()
