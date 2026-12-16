@@ -151,7 +151,7 @@ RUN echo "**** Install the display of the Steam update ****" \
 
 COPY entrypoint.sh session.sh rtp-relay.py text-input.py mic-relay.py video-encoder.py \
     steam-launch.sh steam-config.py steam-update.sh steam-copy.sh steam-signout.py login1.py \
-    system-bus.conf /opt/pixel-cloud/
+    networkmanager.py system-bus.conf /opt/pixel-cloud/
 COPY steamos-session-select /usr/local/bin/
 RUN chmod +x /opt/pixel-cloud/* /usr/local/bin/steamos-session-select
 
