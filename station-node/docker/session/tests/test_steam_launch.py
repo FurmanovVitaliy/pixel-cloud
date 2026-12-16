@@ -37,6 +37,8 @@ def line(text, app=APP):
 # What Steam logs once signed in: its look at the app's cloud saves, then the download of the
 # saves that changed. A launch at the end of the look cancelled that download.
 EVAL = line("Starting sync (eval,)") + line("Need to sync from local change number '0' to global change number '53' (full), but not attempting now") + line("Eval complete")
+# A look that found the saves up to date.
+EVAL_SYNCED = line("Starting sync (init,eval,)") + line("Init cache request complete") + line("Eval complete")
 DOWNLOAD = line("Starting sync (down,)") + line("Attempting to sync from local change number '0' to global change number '53' (full)")
 SYNCED = line("Download complete, result OK") + line("Successfully synced to ChangeNumber 53")
 
@@ -55,9 +57,12 @@ class CloudState(unittest.TestCase):
         self.assertEqual(self.state(EVAL, app="241100"), "none")
 
     def test_a_download_after_the_look_is_a_sync_that_runs(self):
-        self.assertEqual(self.state(EVAL), "idle")
+        self.assertEqual(self.state(EVAL), "pending")
         self.assertEqual(self.state(EVAL + DOWNLOAD), "busy")
         self.assertEqual(self.state(EVAL + DOWNLOAD + SYNCED), "idle")
+
+    def test_a_look_that_found_nothing_to_download_is_idle(self):
+        self.assertEqual(self.state(EVAL_SYNCED), "idle")
 
     def test_lines_of_an_earlier_session_are_not_read(self):
         earlier = EVAL + DOWNLOAD
@@ -81,8 +86,17 @@ class WaitCloud(unittest.TestCase):
         self.assertNotEqual(self.wait(EVAL + DOWNLOAD), 0)
 
     def test_settled_saves_launch(self):
-        self.assertEqual(self.wait(EVAL), 0)
+        self.assertEqual(self.wait(EVAL_SYNCED), 0)
         self.assertEqual(self.wait(EVAL + DOWNLOAD + SYNCED), 0)
+
+    # The race again: the look found saves to download, and the launch went in the second
+    # Steam's own download began. The download is waited for first.
+    def test_a_download_the_look_found_is_waited_for(self):
+        self.assertNotEqual(self.wait(EVAL, seconds=5), 0)
+
+    # A download Steam does not start by itself is left to the launch.
+    def test_a_download_steam_never_starts_is_left_to_the_launch(self):
+        self.assertEqual(self.wait(EVAL, seconds=10), 0)
 
     def test_an_app_steam_never_looks_at_launches_in_the_end(self):
         self.assertNotEqual(self.wait("", seconds=3), 0)

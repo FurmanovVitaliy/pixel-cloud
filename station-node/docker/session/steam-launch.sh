@@ -89,28 +89,36 @@ shut_down() {
 }
 
 # cloud_state prints the state of the app's cloud saves in Steam's cloud log ($1) from line $2 on:
-# none before Steam looked at them, busy while a sync of them runs, idle once the last one ended.
-# A log shorter than $2 was started anew by Steam, and is read whole.
+# none before Steam looked at them, busy while a sync of them runs, pending once a look found
+# saves to download that no sync has started on yet, idle once the last sync ended with nothing
+# left. A log shorter than $2 was started anew by Steam, and is read whole.
 cloud_state() {
     local from="$2"
     [ "$(wc -l 2>/dev/null <"$1" || echo 0)" -ge $((from - 1)) ] || from=1
     tail -n "+$from" "$1" 2>/dev/null | awk -v app="[AppID $3]" '
         index($0, app) == 0 { next }
-        /Starting sync \(/ { state = "busy"; next }
+        /Starting sync \(/ { state = "busy"; if (/down,/) due = 0; next }
+        /but not attempting now/ { due = 1; next }
         /Eval complete|Successfully synced to ChangeNumber|Download complete, result|Upload complete|Job Canceled/ {
-            if (state == "busy") state = "idle"
+            if (state == "busy") state = (due ? "pending" : "idle")
         }
         END { print (state == "" ? "none" : state) }'
 }
 
 # wait_cloud waits, up to $4 seconds, until Steam has looked at the app's cloud saves and no sync of
-# them runs, for two checks in a row: Steam starts a download right as its look ends. A launch
-# in the middle of a sync cancels it, and Steam takes that for a failed sync and asks the player
-# whether to play without their saves.
+# them runs, for two checks in a row. A launch in the middle of a sync cancels it, and Steam takes
+# that for a failed sync and asks the player whether to play without their saves. A look that
+# found saves to download is followed by Steam's download a second or two later: it is waited
+# for, up to $5 seconds (5); a download Steam never starts by itself the launch makes.
 wait_cloud() {
-    local idle=0 waited=0
+    local idle=0 waited=0 pending=0 state
     while [ "$waited" -lt "$4" ]; do
-        if [ "$(cloud_state "$1" "$2" "$3")" = idle ]; then
+        state=$(cloud_state "$1" "$2" "$3")
+        if [ "$state" = pending ]; then
+            pending=$((pending + 1))
+            [ "$pending" -gt "${5:-5}" ] && state=idle
+        fi
+        if [ "$state" = idle ]; then
             idle=$((idle + 1))
             [ "$idle" -ge 2 ] && return 0
         else
