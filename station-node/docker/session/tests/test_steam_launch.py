@@ -112,6 +112,11 @@ class StartsFast(unittest.TestCase):
         bus = bus[: bus.index("else\n")]
         self.assertIn("/opt/pixel-cloud/networkmanager.py &", bus)
 
+    # A var/ outside the runtime's mount made pressure-vessel copy the runtime at each launch.
+    def test_the_runtime_keeps_var_in_its_own_folder(self):
+        self.assertIn("unset PRESSURE_VESSEL_VARIABLE_DIR", SCRIPT)
+        self.assertNotIn("PRESSURE_VESSEL_VARIABLE_DIR=", SCRIPT)
+
 
 class LaunchTurnedDown(unittest.TestCase):
     RELEASE = f"[2026-12-15 13:01:04] ReleaseSession: appID {APP} session fe2dbab3db77ef33 released, 0 left\n"
