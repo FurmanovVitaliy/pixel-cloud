@@ -1,3 +1,5 @@
+import { rumble } from './feel'
+
 // The on-screen gamepad of a touch screen without a real one: a pad of the Standard Gamepad layout
 // that the overlay (TouchGamepad) presses and the pad loop (../gamepad.ts) reads in place of a real
 // pad. Only while it is on: with a real pad connected the loop never asks for it.
@@ -21,7 +23,17 @@ const pad = {
   },
   buttons,
   axes,
-  vibrationActuator: null,
+  // The game's rumble shakes the phone, where it can (feel.ts).
+  vibrationActuator: {
+    playEffect: (_type: string, p: { duration?: number; strongMagnitude?: number; weakMagnitude?: number }) => {
+      rumble(Math.max(p.strongMagnitude ?? 0, p.weakMagnitude ?? 0), p.duration ?? 0)
+      return Promise.resolve('complete')
+    },
+    reset: () => {
+      navigator.vibrate?.(0)
+      return Promise.resolve('complete')
+    },
+  },
 } as unknown as Gamepad
 
 export function touchPad(): Gamepad | null {
@@ -55,42 +67,4 @@ export function releaseTouchPad() {
   for (let i = 0; i < COUNT; i++) pressTouch(i, false)
   moveTouchStick(0, 0, 0)
   moveTouchStick(1, 0, 0)
-}
-
-const [A, B, X, Y, UP, DOWN, LEFT, RIGHT] = [0, 1, 2, 3, 12, 13, 14, 15]
-
-// The d-pad answers the direction from its centre, diagonals included; its middle holds nothing.
-export function dpadAt(x: number, y: number): number[] {
-  const dx = x - 0.5
-  const dy = y - 0.5
-  if (Math.hypot(dx, dy) < 0.12) return []
-  const angle = (Math.atan2(dy, dx) * 180) / Math.PI
-  const out: number[] = []
-  // Each direction holds a sector of 135°, so the corners between two hold both.
-  const near = (a: number) => Math.abs(((angle - a + 540) % 360) - 180) <= 67.5
-  if (near(-90)) out.push(UP)
-  if (near(90)) out.push(DOWN)
-  if (near(180)) out.push(LEFT)
-  if (near(0)) out.push(RIGHT)
-  return out
-}
-
-// A B X Y: the button nearest the finger, as their places on the pad's face.
-export function faceAt(x: number, y: number): number[] {
-  const centres: [number, number, number][] = [
-    [Y, 0.5, 1 / 6],
-    [X, 1 / 6, 0.5],
-    [B, 5 / 6, 0.5],
-    [A, 0.5, 5 / 6],
-  ]
-  let best = A
-  let dist = Infinity
-  for (const [button, cx, cy] of centres) {
-    const d = Math.hypot(x - cx, y - cy)
-    if (d < dist) {
-      dist = d
-      best = button
-    }
-  }
-  return [best]
 }
