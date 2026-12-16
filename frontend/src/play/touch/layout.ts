@@ -6,7 +6,7 @@
 export type ControlId =
   'lstick' | 'rstick' | 'dpad' | 'face' | 'lb' | 'rb' | 'lt' | 'rt' | 'back' | 'start' | 'home' | 'l3' | 'r3'
 
-export type ControlKind = 'stick' | 'dpad' | 'face' | 'shoulder' | 'small' | 'round'
+type ControlKind = 'stick' | 'dpad' | 'face' | 'shoulder' | 'small' | 'round'
 
 // Buttons of the Standard Gamepad layout.
 export const BTN = {
@@ -57,16 +57,16 @@ export const CONTROLS: Record<ControlId, ControlSpec> = {
 export const CONTROL_IDS = Object.keys(CONTROLS) as ControlId[]
 
 // The width of a control over its height.
-export function aspect(kind: ControlKind): number {
+function aspect(kind: ControlKind): number {
   return kind === 'shoulder' ? 1.45 : kind === 'small' ? 2.2 : 1
 }
 
 // A place: the anchor on the screen (0 the left or top edge, 0.5 the middle, 1 the right or
 // bottom edge) and the control's centre from it in units.
 export type Place = { ax: Anchor; ay: Anchor; dx: number; dy: number }
-export type Anchor = 0 | 0.5 | 1
+type Anchor = 0 | 0.5 | 1
 
-export type ControlSetup = { land: Place; port: Place; scale: number; hidden: boolean }
+type ControlSetup = { land: Place; port: Place; scale: number; hidden: boolean }
 
 export type IconStyle = 'clean' | 'pixel'
 // floating: the stick's centre is where the thumb lands; fixed: the centre of its ring.
@@ -91,7 +91,7 @@ export type TouchProfile = {
   haptics: boolean
 }
 
-export const LAYOUT_COUNT = 3
+const LAYOUT_COUNT = 3
 export const MAX_NAME = 24
 export const SCALE_MIN = 0.6
 export const SCALE_MAX = 1.8

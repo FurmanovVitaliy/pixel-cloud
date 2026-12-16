@@ -12,6 +12,7 @@ import {
   Minimize,
   Monitor,
   ShieldAlert,
+  SlidersHorizontal,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
@@ -49,6 +50,7 @@ import type { PadHandoff } from '../play/gamepad'
 import { TouchGamepad } from '../play/touch/TouchGamepad'
 import { useTouchGamepad } from '../play/touch/useTouchGamepad'
 import { useTouchProfile } from '../play/touch/profile'
+import { LayoutEditor } from '../play/touch/LayoutEditor'
 
 // How long a failed check of the home PC stays over the game before it waits for the controls.
 const TRUST_WARNING_MS = 10_000
@@ -312,12 +314,14 @@ function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }
   const tv = onTvApp()
   // A screen with a mouse has a keyboard: its keys go to the game, the text panel is for the rest.
   const [keyboard] = useState(() => !tv && window.matchMedia?.('(pointer: fine)').matches === true)
+  // The touch gamepad's layout editor, over the game while it streams.
+  const [editingTouch, setEditingTouch] = useState(false)
   const touch = useTouchGamepad({
     tv,
     pad,
     streaming: state.phase === 'streaming',
     running: start === 'running',
-    covered: typing || padMenu,
+    covered: typing || padMenu || editingTouch,
   })
   const realPad = touch.realPad
   const touchProfile = useTouchProfile(!demo && !!me)
@@ -417,6 +421,11 @@ function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }
               <Gamepad2 className={`size-[18px] ${touch.shown ? 'text-ember' : ''}`} />
             </IconButton>
           )}
+          {touch.offered && touch.shown && (
+            <IconButton label="Edit the touch gamepad" onClick={() => setEditingTouch(true)}>
+              <SlidersHorizontal className="size-[18px]" />
+            </IconButton>
+          )}
           {state.phase === 'streaming' && !tv && !keyboard && (
             <IconButton label="Type text" onClick={() => setTyping((v) => !v)}>
               <Keyboard className="size-[18px]" />
@@ -506,6 +515,17 @@ function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }
       )}
 
       {touch.on && <TouchGamepad layout={touchProfile.layout} />}
+
+      {editingTouch && touch.offered && (
+        <LayoutEditor
+          profile={touchProfile.profile}
+          onSave={(next) => {
+            touchProfile.save(next)
+            setEditingTouch(false)
+          }}
+          onCancel={() => setEditingTouch(false)}
+        />
+      )}
 
       {state.phase === 'streaming' && !pad && controls && (
         <div className="absolute inset-x-0 bottom-6 flex justify-center px-4">
