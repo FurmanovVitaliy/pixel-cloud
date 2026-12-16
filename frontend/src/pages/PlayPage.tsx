@@ -145,7 +145,8 @@ function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }
   const video = useRef<HTMLVideoElement>(null)
   // The stats and the measuring they send to the station are everyone's unless STATS_FOR_ALL is
   // off; then a player without the admin role neither sees them nor sends anything of the kind.
-  const admin = useMe().user?.role === 'ADMIN'
+  const me = useMe().user
+  const admin = me?.role === 'ADMIN'
   const statsAllowed = STATS_FOR_ALL || admin
   const [statsOpen, setShowStats] = useState(() => statsAsked(location.search))
   const showStats = statsAllowed && statsOpen
@@ -319,7 +320,7 @@ function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }
     covered: typing || padMenu,
   })
   const realPad = touch.realPad
-  const touchProfile = useTouchProfile()
+  const touchProfile = useTouchProfile(!demo && !!me)
   // The keys and the mouse are the game's while it streams and no panel is open over it.
   const keysActive = state.phase === 'streaming' && !typing && !padMenu && !tv
   const keysToGame = useRef(keysActive)

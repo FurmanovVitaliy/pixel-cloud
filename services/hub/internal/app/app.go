@@ -23,6 +23,7 @@ import (
 	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/domain/reports"
 	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/domain/saves"
 	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/domain/stats"
+	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/domain/touchlayouts"
 	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/transport/grpcapi"
 
 	sso "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/sso"
@@ -192,6 +193,14 @@ func (a *App) assemble(ctx context.Context, log *slog.Logger, cfg *config.Config
 	}
 	// The player's devices and the wraps of their next upload.
 	playerKeys := playerkeys.New(rdb)
+	// Without its directory the hub runs on and keeps no touch layouts: the browsers keep their own.
+	touchStore, err := touchlayouts.NewStore(cfg.Saves.Dir)
+	if err != nil { //coverage:ignore the saves directory was just created
+		log.WarnContext(ctx, "failed to open the touch layouts directory, touch layouts are not kept",
+			slog.String("dir", cfg.Saves.Dir), slog.Any("error", err))
+		touchStore = nil
+	}
+
 	stationAPI := grpcapi.NewHubStationAPI(a.stations, playService, savesStore).WithBanned(enrolled.BannedAt).WithPlayerKeys(playerKeys).
 		WithReports(reportStore)
 
@@ -203,7 +212,8 @@ func (a *App) assemble(ctx context.Context, log *slog.Logger, cfg *config.Config
 	}).WithPlayerKeys(playerKeys, savesStore).
 		// The recovery file resets a password against the player's keys.
 		WithRecovery(authAdapter.NewRecoveryAccounts(authAdapter.WithTimeout(sso.NewAuthClient(authConn), cfg.Auth.Timeout))).
-		WithKeyLimit(hubredis.NewLimit(rdb, "key_changes", cfg.Limits.KeyChangesPerHour, time.Hour))
+		WithKeyLimit(hubredis.NewLimit(rdb, "key_changes", cfg.Limits.KeyChangesPerHour, time.Hour)).
+		WithTouchLayouts(touchStore)
 
 	a.stationServer, a.gatewayServer, err = servers(log, cfg, stationAPI, gameLibraryAPI, signalingAPI, grpcapi.NewHubEnrollAPI(playService, enrolled))
 	if err != nil {

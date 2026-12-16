@@ -192,6 +192,21 @@ service GatewayHub {
             body: "*"
         };
     }
+    // TouchLayouts gives the logged-in player's touch gamepad layouts as their browser left them;
+    // empty when the player has kept none.
+    rpc TouchLayouts(TouchLayoutsRequest) returns (TouchLayoutsResponse) {
+        option (google.api.http) = {
+            get: "/play/touch-layouts"
+        };
+    }
+    // SetTouchLayouts keeps the logged-in player's touch gamepad layouts, in place of the ones
+    // kept before.
+    rpc SetTouchLayouts(SetTouchLayoutsRequest) returns (SetTouchLayoutsResponse) {
+        option (google.api.http) = {
+            post: "/play/touch-layouts"
+            body: "*"
+        };
+    }
     // RecoveryChallenge starts a password reset with the recovery file, without a
     // login: the account's recovery device and a one-time challenge wrapped for it, for the
     // identity key to sign once the file's key opens it.
@@ -361,6 +376,21 @@ message SetSteamSignInRequest {
 }
 
 message SetSteamSignInResponse {}
+
+// The player is identified by the login cookies.
+message TouchLayoutsRequest {}
+
+message TouchLayoutsResponse {
+    // layouts is a JSON object of the player's browser (frontend/src/play/touch/layout.ts); the hub
+    // keeps it as given and reads nothing in it.
+    string layouts = 1;
+}
+
+message SetTouchLayoutsRequest {
+    string layouts = 1 [(validate.rules).string = {min_len: 2, max_len: 32768}];
+}
+
+message SetTouchLayoutsResponse {}
 
 message RecoveryChallengeRequest {
     string email = 1 [(validate.rules).string = {email: true}];
