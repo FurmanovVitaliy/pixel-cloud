@@ -1,7 +1,9 @@
 import { BTN, type IconStyle } from './layout'
+import { glyphStyle } from './pixel/sprites'
 
 // The faces of the touch gamepad's buttons. Clean: drawn here, in the site's font and line
-// icons; the glyphs are generic (letters, arrows, lines), of no console maker.
+// icons; Pixel: the pixel sheet (pixel/sprites.ts). The glyphs are generic (letters, arrows,
+// lines), of no console maker.
 
 const LETTERS: Partial<Record<number, string>> = {
   [BTN.A]: 'A',
@@ -20,7 +22,13 @@ const ARROW: Partial<Record<number, number>> = { [BTN.UP]: 0, [BTN.RIGHT]: 90, [
 
 // Glyph: the face of one button, sized by its box (its font size follows --glyph).
 export function Glyph({ button, style }: { button: number; style: IconStyle }) {
-  void style
+  if (style === 'pixel') {
+    const sprite = glyphStyle(button)
+    const turn = ARROW[button] ?? 0
+    return sprite ? (
+      <span aria-hidden className="block aspect-square h-full" style={{ ...sprite, rotate: `${turn}deg` }} />
+    ) : null
+  }
   const letter = LETTERS[button]
   if (letter) return <span className="leading-none">{letter}</span>
   const turn = ARROW[button]
