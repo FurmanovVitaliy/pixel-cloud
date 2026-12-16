@@ -59,14 +59,27 @@ class NetworkManager(unittest.TestCase):
                 time.sleep(0.05)
         self.fail("NetworkManager never took its name")
 
-    # libnm reads NetworkManager's properties from the object manager on /org/freedesktop.
+    # libnm reads the whole picture from the object manager on /org/freedesktop. Steam looks for
+    # a device: connected with none, it still waited 10 s before it signed in.
     def test_libnm_learns_the_network_is_up(self):
         (objects,) = self.call("/org/freedesktop", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects",
                                "(a{oa{sa{sv}}})")
-        props = objects["/org/freedesktop/NetworkManager"]["org.freedesktop.NetworkManager"]
-        self.assertEqual(props["State"], 70)  # NM_STATE_CONNECTED_GLOBAL
-        self.assertEqual(props["Connectivity"], 4)  # NM_CONNECTIVITY_FULL
-        self.assertTrue(props["NetworkingEnabled"])
+        nm = objects["/org/freedesktop/NetworkManager"]["org.freedesktop.NetworkManager"]
+        self.assertEqual(nm["State"], 70)  # NM_STATE_CONNECTED_GLOBAL
+        self.assertEqual(nm["Connectivity"], 4)  # NM_CONNECTIVITY_FULL
+        self.assertTrue(nm["NetworkingEnabled"])
+
+        (device,) = nm["Devices"]
+        dev = objects[device]["org.freedesktop.NetworkManager.Device"]
+        self.assertEqual(dev["DeviceType"], 1)  # ethernet
+        self.assertEqual(dev["State"], 100)  # activated
+        self.assertTrue(objects[device]["org.freedesktop.NetworkManager.Device.Wired"]["Carrier"])
+
+        self.assertEqual(nm["PrimaryConnection"], dev["ActiveConnection"])
+        active = objects[dev["ActiveConnection"]]["org.freedesktop.NetworkManager.Connection.Active"]
+        self.assertEqual(active["State"], 2)  # activated
+        self.assertEqual(active["Devices"], [device])
+        self.assertIn(active["Connection"], objects)
 
     def test_libnm_gets_its_permissions(self):
         self.assertEqual(self.call("/org/freedesktop/NetworkManager", "org.freedesktop.NetworkManager",
