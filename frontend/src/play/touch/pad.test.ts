@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { startGamepadLoop } from './gamepad'
-import { dpadAt, faceAt, moveTouchStick, pressTouch, setTouchPad, touchPad, TOUCH_PAD_ID } from './touchPad'
+import { startGamepadLoop } from '../gamepad'
+import { dpadAt, faceAt, moveTouchStick, pressTouch, setTouchPad, touchPad, TOUCH_PAD_ID } from './pad'
 
 afterEach(() => {
   setTouchPad(false)

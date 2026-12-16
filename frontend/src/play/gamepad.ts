@@ -1,4 +1,4 @@
-import { touchPad } from './touchPad'
+import { touchPad } from './touch/pad'
 
 // Input protocol of the station's data channel `input`:
 // btnN is 0/1 for buttons and the analog value for the triggers btn6/btn7; axes0 and axes1

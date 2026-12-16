@@ -13,7 +13,7 @@ it('draws no text under 12px outside the key caps', () => {
     './nav/PadHint.tsx',
     './pages/LibraryPage.tsx',
     './components/PadKeyboard.tsx',
-    './play/TouchGamepad.tsx',
+    './play/touch/TouchGamepad.tsx',
   ])
   const small = Object.entries(SOURCES)
     .filter(([path, text]) => /text-\[(?:[0-9]|1[01])px\]/.test(text) && !allowed.has(path))
