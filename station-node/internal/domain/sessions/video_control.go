@@ -31,10 +31,22 @@ const (
 // first, 3.4 s in freezes (bench 2026-12-17, cliff). The ceiling stands while the path's queue is over
 // brakeQueueStand (pathQueue): rising by time alone, at 10 % a second, it went over the path again
 // 5-6 s on, and took 20 s back up to a path of 25 Mbit/s.
+//
+// So the ceiling goes as the browser's own regulator does (GCC): fast, brakeRise a second, up to the
+// knee — what the path delivered at the last brake or step down; carefully over it, brakeNearRise a
+// second for brakeNear; then fast again, the path may have come back. A queue over brakeQueueStand
+// steps it down by brakeStepDown, once in brakeStepGap: standing where it was, it stood over a path it
+// had already gone over (bench 2026-12-17, cliff: 1.74 -> 3.4 Mbit/s in 4 s into a path of 3).
 const (
 	brakeHold       = time.Second
 	brakeRise       = 1.25
+	brakeNearRise   = 1.05
+	brakeNear       = 3 * time.Second
 	brakeQueueStand = 40 * time.Millisecond
+	brakeStepDown   = 0.9
+	brakeStepGap    = 500 * time.Millisecond
+	// brakeDelivered is the share of what the path delivered the brake cuts to (wrtc brake.go, brakeTo).
+	brakeDelivered = 0.8
 )
 
 // startBitrate, in kbit/s, is where a new connection of the player starts, and the browser
@@ -99,6 +111,10 @@ type videoControl struct {
 	// brake (wrtc brake.go); 0 for none. It rises after brakeHold (brakeCeiling).
 	brakeKbps int
 	brakeAt   time.Time
+	// brakeKnee, in kbit/s, is what the path delivered at the last brake or step down; brakeStep is
+	// when the ceiling last stepped down.
+	brakeKnee float64
+	brakeStep time.Time
 }
 
 // listenVideoControl binds the encoder's socket; the encoder starts with H.264 at max and at
@@ -332,7 +348,7 @@ func (v *videoControl) brake(kbps int) {
 	if delivered(v.helper.send("bitrate " + strconv.Itoa(kbps))) {
 		now := time.Now()
 		v.bitrate, v.lastBitrate = kbps, now
-		v.brakeKbps, v.brakeAt = kbps, now
+		v.brakeKbps, v.brakeAt, v.brakeKnee = kbps, now, float64(kbps)/brakeDelivered
 	}
 }
 
@@ -347,8 +363,13 @@ func (v *videoControl) pathQueue(queue time.Duration) {
 	defer v.mu.Unlock()
 
 	now := time.Now()
+	if now.Sub(v.brakeStep) < brakeStepGap {
+		return
+	}
+
 	if ceiling, on := v.brakeCeiling(now); on {
-		v.brakeKbps, v.brakeAt = ceiling, now.Add(-brakeHold)
+		down := max(int(float64(ceiling)*brakeStepDown), min(v.min, floorBitrate))
+		v.brakeKbps, v.brakeAt, v.brakeKnee, v.brakeStep = down, now.Add(-brakeHold), float64(down), now
 	}
 }
 
@@ -359,12 +380,25 @@ func (v *videoControl) brakeCeiling(now time.Time) (int, bool) {
 		return 0, false
 	}
 
-	rising := now.Sub(v.brakeAt) - brakeHold
+	rising := (now.Sub(v.brakeAt) - brakeHold).Seconds()
 	if rising <= 0 {
 		return v.brakeKbps, true
 	}
 
-	return int(float64(v.brakeKbps) * math.Pow(brakeRise, rising.Seconds())), true
+	from := float64(v.brakeKbps)
+	toKnee := 0.0
+	if v.brakeKnee > from {
+		toKnee = math.Log(v.brakeKnee/from) / math.Log(brakeRise)
+	}
+
+	if rising <= toKnee {
+		return int(from * math.Pow(brakeRise, rising)), true
+	}
+
+	over := rising - toKnee
+	near := min(over, brakeNear.Seconds())
+
+	return int(max(from, v.brakeKnee) * math.Pow(brakeNearRise, near) * math.Pow(brakeRise, over-near)), true
 }
 
 // squeeze lowers the encoder's bitrate to the share when it is over it.

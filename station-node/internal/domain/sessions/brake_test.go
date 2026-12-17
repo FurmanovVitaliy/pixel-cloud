@@ -40,7 +40,9 @@ func TestVideoControl_BrakeCutsAtOnceAndHoldsTheRequestsUnderIt(t *testing.T) {
 	v.lastBitrate = v.lastBitrate.Add(-time.Second)
 	v.mu.Unlock()
 	v.setBitrate(18000, "")
-	assert.Equal(t, int(2400*math.Pow(brakeRise, 5)), v.bitrate, "the ceiling rises after the hold")
+	toKnee := math.Log(1/brakeDelivered) / math.Log(brakeRise)
+	want := 2400 / brakeDelivered * math.Pow(brakeNearRise, brakeNear.Seconds()) * math.Pow(brakeRise, 5-toKnee-brakeNear.Seconds())
+	assert.InDelta(t, want, v.bitrate, 2, "fast to the knee, carefully over it, then fast again")
 
 	v.mu.Lock()
 	v.brakeAt = time.Now().Add(-brakeHold - time.Minute)
@@ -62,8 +64,8 @@ func TestVideoControl_BrakeCutsAtOnceAndHoldsTheRequestsUnderIt(t *testing.T) {
 	assert.Equal(t, 2000, v.bitrate, "a request under the ceiling does not take it away")
 }
 
-// A queue on the path stops the ceiling where it is; it rises again from there.
-func TestVideoControl_QueueStopsTheCeiling(t *testing.T) {
+// A queue on the path steps the ceiling down, at most once in brakeStepGap; the knee goes with it.
+func TestVideoControl_QueueStepsTheCeilingDown(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
@@ -81,12 +83,16 @@ func TestVideoControl_QueueStopsTheCeiling(t *testing.T) {
 	v.pathQueue(brakeQueueStand / 2)
 	v.mu.Lock()
 	assert.Equal(t, 2000, v.brakeKbps, "a short queue leaves it rising")
+	before, _ := v.brakeCeiling(time.Now())
 	v.mu.Unlock()
 
 	v.pathQueue(2 * brakeQueueStand)
+	v.pathQueue(2 * brakeQueueStand)
 	v.mu.Lock()
-	ceiling, on := v.brakeCeiling(time.Now())
+	after, on := v.brakeCeiling(time.Now())
+	knee := v.brakeKnee
 	v.mu.Unlock()
 	assert.True(t, on)
-	assert.InDelta(t, 2000*math.Pow(brakeRise, 3), ceiling, 5, "stands where it rose to")
+	assert.InDelta(t, float64(before)*brakeStepDown, after, 2, "one step down, not two")
+	assert.InDelta(t, after, knee, 2)
 }
