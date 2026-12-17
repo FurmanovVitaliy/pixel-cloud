@@ -47,8 +47,19 @@ func TestVideoControl_BrakeCutsAtOnceAndHoldsTheRequestsUnderIt(t *testing.T) {
 	v.lastBitrate = v.lastBitrate.Add(-time.Second)
 	v.mu.Unlock()
 	v.setBitrate(4000, "")
-	assert.Equal(t, 4000, v.bitrate, "risen over the request, the ceiling is gone")
+	assert.Equal(t, 4000, v.bitrate, "risen to the station's most, the ceiling is gone")
 	assert.Zero(t, v.brakeKbps)
+
+	v.brake(2000)
+	v.mu.Lock()
+	v.lastBitrate = v.lastBitrate.Add(-time.Second)
+	v.mu.Unlock()
+	v.setBitrate(1500, "")
+	v.mu.Lock()
+	v.lastBitrate = v.lastBitrate.Add(-time.Second)
+	v.mu.Unlock()
+	v.setBitrate(12000, "")
+	assert.Equal(t, 2000, v.bitrate, "a request under the ceiling does not take it away")
 }
 
 // A queue on the path stops the ceiling where it is; it rises again from there.

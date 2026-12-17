@@ -176,10 +176,13 @@ func (v *videoControl) setBitrate(asked int, fpsChoice string) {
 		return
 	}
 
-	if ceiling, on := v.brakeCeiling(now); on && ceiling < kbps {
-		kbps = ceiling
-	} else if on {
+	// The ceiling goes only when it rose to the station's most: a request under it is no sign of
+	// room — after a fall the page cuts too, and took a ceiling it went under for gone, then rose
+	// blind to 13 Mbit/s into a path of 3 (bench 2026-12-17, cliff).
+	if ceiling, on := v.brakeCeiling(now); on && ceiling >= v.max {
 		v.brakeKbps = 0
+	} else if on {
+		kbps = min(kbps, ceiling)
 	}
 
 	fps := v.frameRate(asked, fpsChoice)
