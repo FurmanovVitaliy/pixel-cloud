@@ -21,7 +21,7 @@ import { PlaySession, StartError, type PeerLike, type SessionState, type SocketL
 import type { TrustResult } from './stationTrust'
 import { OWNER_KEY } from '../config'
 import { onTvApp } from '../tvApp'
-import { preferredCodec } from './codec'
+import { decodesAv1InHardware, preferredCodec } from './codec'
 import { siteIsStale } from './siteVersion'
 import { keepSteamSignIn, startKeys } from '../keys/useKeys'
 import type { OlderCopy } from '../keys/sessionKeys'
@@ -238,9 +238,10 @@ export function usePlaySession(
   const cursor = useRef<CursorMessage | null>(null)
   const sent = useRef(0)
   const session = useRef<PlaySession | null>(null)
-  // The codec asked for; AV1 gives way to the station's order for the rest of the page once a
-  // connection in it decoded nothing.
-  const codec = useRef(preferredCodec(onTvApp(), location.search))
+  // The codec asked for, null until the first answer asks the device whether it decodes AV1 in
+  // hardware; AV1 gives way to the station's order for the rest of the page once a connection in
+  // it decoded nothing.
+  const codec = useRef<string | undefined | null>(null)
   const streamInfo = useRef<StreamStatus>({})
   const statsRef = useRef(statsToStation)
   useEffect(() => {
@@ -410,7 +411,11 @@ export function usePlaySession(
         }
         return new WebSocket(`${wsProto}://${location.host}/play`) as unknown as SocketLike
       },
-      preferCodec: () => codec.current,
+      preferCodec: async () => {
+        if (codec.current === null)
+          codec.current = preferredCodec(onTvApp(), location.search, await decodesAv1InHardware())
+        return codec.current
+      },
       sendAudio: () => !demo && micAsked(location.search),
       createPeer: () => {
         const pc = new RTCPeerConnection({ iceServers: ice.current() })

@@ -52,7 +52,7 @@ export interface SessionDeps {
   createPeer: () => PeerLike
   // The video codec to put first in the answer to each offer; undefined keeps the
   // station's order.
-  preferCodec?: () => string | undefined
+  preferCodec?: () => string | undefined | Promise<string | undefined>
   // sendAudio: the answer takes the audio both ways, so the player's microphone can go to the
   // station later without a new offer.
   sendAudio?: () => boolean
@@ -288,7 +288,7 @@ export class PlaySession {
     try {
       await peer.setRemoteDescription({ type: 'offer', sdp })
       this.remoteSet = true
-      const codec = this.deps.preferCodec?.()
+      const codec = await this.deps.preferCodec?.()
       if (codec) preferCodec(peer, codec)
       if (this.deps.sendAudio?.()) sendAudioBack(peer)
       for (const c of this.pending.splice(0)) await peer.addIceCandidate(c).catch(() => {})
