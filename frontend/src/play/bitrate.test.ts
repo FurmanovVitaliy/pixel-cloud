@@ -401,6 +401,11 @@ describe("the station's brake", () => {
     expect(cut?.sinceFall).toBe(0)
   })
 
+  it('leaves the wait of the steps near the estimate as it was', () => {
+    const state: BitrateState = { target: 3000, most: 25000, calm: 3, rest: 0, estimate: 2600, nearWait: 4 }
+    expect(atBrake(state, 2100)?.nearWait).toBe(4)
+  })
+
   it('leaves a page that asks no more', () => {
     expect(atBrake({ target: 2000, most: 25000, calm: 0, rest: 0 }, 2100)).toBeUndefined()
   })

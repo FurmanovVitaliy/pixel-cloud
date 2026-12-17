@@ -234,7 +234,11 @@ const BRAKE_SHARE = 0.8
 // Undefined when the page asks no more than that already.
 export function atBrake(state: BitrateState, kbps: number): BitrateState | undefined {
   if (!(kbps > 0) || kbps >= state.target) return undefined
-  return cutAt({ ...state, over: undefined }, kbps / BRAKE_SHARE, BRAKE_SHARE, true)
+  // The steps near the estimate wait as long as before: the station's brake is no fill of the
+  // page's own there, and a doubled wait held the page at 2.5 Mbit/s 16 s longer than the base
+  // after the path came back (bench 2026-12-17, cliff).
+  const cut = cutAt({ ...state, over: undefined }, kbps / BRAKE_SHARE, BRAKE_SHARE, true)
+  return { ...cut, nearWait: state.nearWait }
 }
 
 // parseBrake reads the station's {"type":"brake","kbps":N}; undefined for any other message.
