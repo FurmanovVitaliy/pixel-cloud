@@ -391,19 +391,13 @@ describe('readSample', () => {
 })
 
 describe("the station's brake", () => {
-  it('cuts the page there, as a deep cut of its own', () => {
-    const state: BitrateState = { target: 6000, most: 25000, calm: 3, rest: 0, over: 1.1 }
+  it('cuts the target there and rests, the estimate and its wait the page\'s own', () => {
+    const state: BitrateState = { target: 6000, most: 25000, calm: 3, rest: 0, estimate: 9000, nearWait: 8 }
     const cut = atBrake(state, 2100)
-    expect(cut?.target).toBeLessThanOrEqual(2100)
-    expect(cut?.target).toBeGreaterThan(1500)
-    expect(cut?.estimate).toBeCloseTo(2100 / 0.8)
+    expect(cut?.target).toBe(2000)
     expect(cut?.rest).toBe(BITRATE.restSeconds)
-    expect(cut?.sinceFall).toBe(0)
-  })
-
-  it('leaves the wait of the steps near the estimate as it was', () => {
-    const state: BitrateState = { target: 3000, most: 25000, calm: 3, rest: 0, estimate: 2600, nearWait: 4 }
-    expect(atBrake(state, 2100)?.nearWait).toBe(4)
+    expect(cut?.estimate).toBe(9000)
+    expect(cut?.nearWait).toBe(8)
   })
 
   it('leaves a page that asks no more', () => {

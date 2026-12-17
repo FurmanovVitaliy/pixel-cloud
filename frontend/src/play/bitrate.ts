@@ -224,21 +224,16 @@ export function atQueue(state: BitrateState, queueMs: number): BitrateState | un
   return cutAt(state, cameOf(state, state.lastKbps), downShare(queueMs, deep), deep)
 }
 
-// The station's brake cuts its encoder to this share of what the path delivered
-// (station-node pkg/wrtc/brake.go, brakeTo).
-const BRAKE_SHARE = 0.8
-
-// atBrake takes the station's brake as a deep cut of the page's own: the station saw the path fall
-// by the browser's transport feedback, and under its brake the frames come on time — the page
-// does not see the fall and kept asking 6 Mbit/s of a path of 3 (bench 2026-12-17, cliff).
-// Undefined when the page asks no more than that already.
+// atBrake takes the station's brake: the station saw the path fall by the browser's transport
+// feedback, and under its brake the frames come on time — the page does not see the fall and kept
+// asking 6 Mbit/s of a path of 3 (bench 2026-12-17, cliff). The target goes there and rests; the
+// page's estimate and its wait near it stay its own: taken as the page's own deep cut, the brake set
+// the estimate under the path and the page stood at 2.25 Mbit/s a minute after the path came back.
+// The station's ceiling holds the steps up from there under the path. Undefined when the page asks
+// no more than that already.
 export function atBrake(state: BitrateState, kbps: number): BitrateState | undefined {
   if (!(kbps > 0) || kbps >= state.target) return undefined
-  // The steps near the estimate wait as long as before: the station's brake is no fill of the
-  // page's own there, and a doubled wait held the page at 2.5 Mbit/s 16 s longer than the base
-  // after the path came back (bench 2026-12-17, cliff).
-  const cut = cutAt({ ...state, over: undefined }, kbps / BRAKE_SHARE, BRAKE_SHARE, true)
-  return { ...cut, nearWait: state.nearWait }
+  return { ...state, target: Math.max(BITRATE.least, Math.floor(kbps / BITRATE.step) * BITRATE.step), calm: 0, rest: BITRATE.restSeconds, sinceCut: 0 }
 }
 
 // parseBrake reads the station's {"type":"brake","kbps":N}; undefined for any other message.
