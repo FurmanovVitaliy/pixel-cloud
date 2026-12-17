@@ -121,9 +121,18 @@ session_image() {
   git -C "$repo" diff --quiet HEAD -- station-node/docker/session || tree=$tree-dirty
   export SMOKE_SESSION_IMAGE=pixel-cloud/session:smoke-circle-$tree
   if [[ $tree == *-dirty ]] || ! docker image inspect "$SMOKE_SESSION_IMAGE" >/dev/null 2>&1; then
+    local previous
+    previous=$(docker image inspect --format '{{.Id}}' "$SMOKE_SESSION_IMAGE" 2>/dev/null || true)
     say "building the session image $SMOKE_SESSION_IMAGE (the first build takes long)"
     docker build --target circle -t "$SMOKE_SESSION_IMAGE" "$repo/station-node/docker/session" \
       >"$smoke/logs/session-image.log" 2>&1 || die "the session image did not build: $smoke/logs/session-image.log"
+    # Every tree of the image is 2.5 GB more: only the one the tests run stays, and a dirty
+    # tree's rebuild drops the image it replaced.
+    docker images --format '{{.Repository}}:{{.Tag}}' pixel-cloud/session | grep '^pixel-cloud/session:smoke-circle-' \
+      | grep -vFx "$SMOKE_SESSION_IMAGE" | xargs -r docker image rm >/dev/null 2>&1 || true
+    if [[ -n $previous && $previous != "$(docker image inspect --format '{{.Id}}' "$SMOKE_SESSION_IMAGE")" ]]; then
+      docker image rm "$previous" >/dev/null 2>&1 || true
+    fi
   fi
 }
 

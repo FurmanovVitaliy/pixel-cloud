@@ -20,7 +20,8 @@ pg_port=55432
 redis_port=56379
 tag="pixel-cloud-test-$$"
 
-cleanup() { docker rm -f "$tag-postgres" "$tag-redis" >/dev/null 2>&1 || true; }
+# -v: postgres and redis declare volumes, which would otherwise stay behind every run.
+cleanup() { docker rm -fv "$tag-postgres" "$tag-redis" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 docker run -d --rm --name "$tag-postgres" -e POSTGRES_PASSWORD=test -p "127.0.0.1:$pg_port:5432" postgres:17 >/dev/null

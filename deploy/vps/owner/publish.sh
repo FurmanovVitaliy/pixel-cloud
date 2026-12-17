@@ -59,8 +59,11 @@ if [[ $what == tv ]]; then
   [[ -d $android_sdk/build-tools ]] || { echo "no Android SDK at $android_sdk: set ANDROID_SDK_ROOT or sdk.dir in tv-native/local.properties" >&2; exit 1; }
   ANDROID_SIGNING_PROPERTIES=$android_signing
   export ANDROID_SIGNING_PROPERTIES PIXEL_CLOUD_SITE
+  # A publish is a one-off build: Gradle's and Kotlin's daemons would idle for hours after it,
+  # each holding up to 2 GB.
   (cd tv-native && echo "sdk.dir=$android_sdk" > local.properties \
-    && mise exec gradle@9.9.4 java@temurin-17 -- gradle -q clean testDebugUnitTest assembleRelease)
+    && mise exec gradle@9.9.4 java@temurin-17 -- gradle --no-daemon -q -Pkotlin.compiler.execution.strategy=in-process \
+      clean testDebugUnitTest assembleRelease)
   code=$(sed -n 's/.*"versionCode": *\([0-9]*\).*/\1/p' tv-native/app/build/outputs/apk/release/output-metadata.json)
   # A TV offers and Android installs only a higher version, and the version counts commits: a
   # branch with fewer commits than the one published would reach no TV, and one with more would

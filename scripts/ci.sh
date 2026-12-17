@@ -123,7 +123,9 @@ stage_tv() {
   # gradle on PATH (CI sets it up in that version).
   local gradle=(gradle)
   command -v mise >/dev/null && gradle=(mise exec "gradle@$GRADLE_VERSION" "java@$JAVA_VERSION" -- gradle)
-  (cd tv-native && "${gradle[@]}" --no-daemon -q ktlintCheck detekt testDebugUnitTest assembleDebug)
+  # Kotlin compiles inside Gradle: its own daemon would outlive the run by hours.
+  (cd tv-native && "${gradle[@]}" --no-daemon -q -Pkotlin.compiler.execution.strategy=in-process \
+    ktlintCheck detekt testDebugUnitTest assembleDebug)
 }
 
 stage_shell() {
