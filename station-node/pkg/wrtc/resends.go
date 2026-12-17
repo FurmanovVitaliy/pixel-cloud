@@ -228,25 +228,54 @@ func (r *resendsInterceptor) stream(ssrc uint32) *videoStream {
 	return r.streams[ssrc]
 }
 
-// resendBudget is one stream's resends of the current second against its video of the last.
+// budgetQuarter is the span of the video the budget also follows: a cut of the encoder lowers the
+// resends within it, not a second later.
+const budgetQuarter = 250 * time.Millisecond
+
+// resendBudget is one stream's resends of the current second against its video of the last, or of
+// the last quarter second when that was the less. Against the last second alone, the second after
+// the regulator cut the encoder to a path that fell let 30 % of the video before the fall in
+// resends: 5.1 Mbit/s of them on 1.3 of video into a path of 3, the freeze a second longer (bench,
+// cliff 25 -> 3 Mbit/s, 2026-12-17).
 type resendBudget struct {
 	second           time.Time
 	video, lastVideo int64 // bytes
 	resent           int64
+	quarterAt        time.Time
+	// quarter, lastQuarter: the video of this quarter second and of the one before, bytes.
+	quarter, lastQuarter int64
 }
 
-// turn starts a new second when the last one is over.
+// turn starts a new second, and a new quarter, when the last one is over.
 func (b *resendBudget) turn(now time.Time) {
 	if now.Sub(b.second) >= time.Second {
 		b.second, b.lastVideo, b.video, b.resent = now, b.video, 0, 0
 	}
+
+	if gone := now.Sub(b.quarterAt); gone >= budgetQuarter {
+		b.lastQuarter = b.quarter
+		// A quarter went by with no video at all.
+		if gone >= 2*budgetQuarter {
+			b.lastQuarter = 0
+		}
+
+		b.quarter, b.quarterAt = 0, now
+	}
+}
+
+// add counts a packet of video sent for the first time.
+func (b *resendBudget) add(now time.Time, size int64) {
+	b.turn(now)
+	b.video += size
+	b.quarter += size
 }
 
 // allows tells whether a resend of size bytes still fits in this second, and counts it if so.
 func (b *resendBudget) allows(now time.Time, size int64) bool {
 	b.turn(now)
 
-	limit := max(int64(float64(b.lastVideo)*resendShare), resendFloorBytes)
+	video := min(b.lastVideo, b.lastQuarter*int64(time.Second/budgetQuarter))
+	limit := max(int64(float64(video)*resendShare), resendFloorBytes)
 	if b.resent+size > limit {
 		return false
 	}
@@ -345,8 +374,7 @@ func (v *videoStream) write(header *rtp.Header, payload []byte, mime string, siz
 	// Half the sequence space ahead is forgotten: it comes round again as a new packet.
 	v.sent[seq+1<<15] = false
 
-	v.budget.turn(now)
-	v.budget.video += size
+	v.budget.add(now, size)
 
 	if (!v.keyed || header.Timestamp != v.keyTS) && startsKeyFrame(mime, payload) {
 		v.keyTS, v.keyAt, v.keySeq, v.keyed, v.keyHeld = header.Timestamp, now, seq, true, false
