@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,8 +16,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newRedis empties database 12 of the test Redis, apart from the one the policy tests empty:
-// go test runs packages at once.
+// emptied empties database 12 once for the package: its tests run at once, and one that emptied
+// it again took the keys another had just written.
+var emptied sync.Once
+
+// newRedis gives a client of database 12 of the test Redis, apart from the one the policy tests
+// empty: go test runs packages at once. Each test keeps to its own accounts' keys.
 func newRedis(t *testing.T) redisClient.RedisClient {
 	t.Helper()
 
@@ -34,12 +39,15 @@ func newRedis(t *testing.T) redisClient.RedisClient {
 		MaxAttempts: 1, RetryDelay: time.Millisecond, DialTimeout: time.Second, ReadTimeout: time.Second, PoolSize: 2,
 	})
 	require.NoError(t, err)
-	keys, err := client.Keys(ctx, "*")
-	require.NoError(t, err)
 
-	if len(keys) > 0 {
-		require.NoError(t, client.Del(ctx, keys...))
-	}
+	emptied.Do(func() {
+		keys, err := client.Keys(ctx, "*")
+		require.NoError(t, err)
+
+		if len(keys) > 0 {
+			require.NoError(t, client.Del(ctx, keys...))
+		}
+	})
 
 	t.Cleanup(func() { _ = client.Close() })
 
