@@ -16,7 +16,7 @@ func TestVideoControl_BrakeCutsAtOnceAndHoldsTheRequestsUnderIt(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	v, err := listenVideoControl(dir, 3000, 25000, 60, nil)
+	v, err := listenVideoControl(dir, 1000, 25000, 60, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { v.close(); _ = os.RemoveAll(dir) })
 
@@ -69,7 +69,7 @@ func TestVideoControl_QueueStepsTheCeilingDown(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	v, err := listenVideoControl(dir, 3000, 25000, 60, nil)
+	v, err := listenVideoControl(dir, 1000, 25000, 60, nil)
 	require.NoError(t, err)
 	t.Cleanup(func() { v.close(); _ = os.RemoveAll(dir) })
 
@@ -95,4 +95,22 @@ func TestVideoControl_QueueStepsTheCeilingDown(t *testing.T) {
 	assert.True(t, on)
 	assert.InDelta(t, float64(before)*brakeStepDown, after, 2, "one step down, not two")
 	assert.InDelta(t, after, knee, 2)
+}
+
+// A path that stops altogether delivers next to nothing: the brake cuts no lower than the
+// session's least, and says what it cut to; a brake that does not cut says 0.
+func TestVideoControl_BrakeCutsNoLowerThanTheLeast(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	v, err := listenVideoControl(dir, 3000, 25000, 60, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { v.close(); _ = os.RemoveAll(dir) })
+
+	v.setBitrate(17000, "")
+	require.Equal(t, 17000, v.bitrate)
+
+	assert.Equal(t, 3000, v.brake(1150))
+	assert.Equal(t, 3000, v.bitrate)
+	assert.Equal(t, 0, v.brake(1150), "already there")
 }

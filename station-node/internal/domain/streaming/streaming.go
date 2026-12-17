@@ -69,8 +69,8 @@ type StartParams struct {
 	// OnKeyframeRequest is called when the player's browser cannot go on without a key frame.
 	OnKeyframeRequest func()
 	// OnBrake is called with the bitrate, in kbit/s, to cut the encoder to at once: the path fell
-	// under the stream (wrtc brake.go).
-	OnBrake func(kbps int)
+	// under the stream (wrtc brake.go). It returns the bitrate it cut to, 0 when it did not cut.
+	OnBrake func(kbps int) int
 	// OnQueue is told the path's queue every 50-100 ms (wrtc brake.go).
 	OnQueue func(queue time.Duration)
 	// OnCodec is called with the video codec the player's browser took, before the stream

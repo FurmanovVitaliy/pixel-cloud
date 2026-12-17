@@ -342,25 +342,35 @@ func (v *videoControl) squeezeOthers(shares map[*videoControl]int) {
 }
 
 // brake cuts the encoder's bitrate at once when it is over kbps, and holds the browser's requests
-// under it for brakeHold: the station saw the path fall before the browser's regulator did.
-func (v *videoControl) brake(kbps int) {
+// under it for brakeHold: the station saw the path fall before the browser's regulator did. It
+// returns the bitrate it cut to, 0 when it did not cut.
+//
+// It cuts no lower than the session's least (session.video.min_bitrate): when the path stops
+// altogether, what it delivered in the last moments says nothing of how wide it is, and the brake
+// cut to 1.25 Mbit/s a path that came back at 8, from which the page climbed for a minute (bench
+// 2026-12-17, 4g-stall-storm). Under the least the page goes on down itself, by its own frames.
+func (v *videoControl) brake(kbps int) int {
 	if v == nil {
-		return
+		return 0
 	}
 
 	v.mu.Lock()
 	defer v.mu.Unlock()
 
-	kbps = max(min(v.min, floorBitrate), kbps)
+	kbps = max(v.min, kbps)
 	if v.bitrate <= kbps {
-		return
+		return 0
 	}
 
-	if delivered(v.helper.send("bitrate " + strconv.Itoa(kbps))) {
-		now := time.Now()
-		v.bitrate, v.lastBitrate = kbps, now
-		v.brakeKbps, v.brakeAt, v.brakeKnee = kbps, now, float64(kbps)/brakeDelivered
+	if !delivered(v.helper.send("bitrate " + strconv.Itoa(kbps))) {
+		return 0
 	}
+
+	now := time.Now()
+	v.bitrate, v.lastBitrate = kbps, now
+	v.brakeKbps, v.brakeAt, v.brakeKnee = kbps, now, float64(kbps)/brakeDelivered
+
+	return kbps
 }
 
 // pathQueue takes the path's queue: over brakeQueueStand the ceiling after a brake stops rising

@@ -128,8 +128,8 @@ type Handlers struct {
 	// shows nothing new until a key frame.
 	OnKeyframeRequest func()
 	// OnBrake is called with the bitrate, in kbit/s, to cut the encoder to at once: the path
-	// fell under the stream (brake.go).
-	OnBrake func(kbps int)
+	// fell under the stream (brake.go). It returns the bitrate it cut to, 0 when it did not cut.
+	OnBrake func(kbps int) int
 	// OnQueue is told the path's queue, as the browser's transport-wide feedback shows it, every
 	// 50-100 ms (brake.go).
 	OnQueue func(queue time.Duration)
@@ -191,7 +191,9 @@ func New(cfg Config, handlers Handlers, log *slog.Logger) (*Peer, error) {
 		log.Info("the station's brake", slog.Int("kbps", kbps))
 
 		if handlers.OnBrake != nil {
-			handlers.OnBrake(kbps)
+			if kbps = handlers.OnBrake(kbps); kbps == 0 {
+				return
+			}
 		}
 
 		// The page is told, so its regulator cuts there too: under the brake its frames come on
