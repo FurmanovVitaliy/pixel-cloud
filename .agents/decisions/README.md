@@ -30,3 +30,4 @@ private notes.
 | [`ADR-0006`](ADR-0006-single-frame-delay-bitrate-controller.md) | Single frame-delay bitrate controller (latency > quality > fps) | accepted |
 | [`ADR-0007`](ADR-0007-steam-mode-operator-responsibility.md) | Steam mode is the operator's responsibility | accepted |
 | [`ADR-0008`](ADR-0008-station-wide-shader-cache.md) | The shader cache belongs to the station, not the player | accepted |
+| [`ADR-0009`](ADR-0009-station-brake-two-loops.md) | Station brake: a second, emergency loop beside the page's controller | accepted |

@@ -3,13 +3,14 @@
 > Purpose: explain how PixelCloud captures, encodes, transports, and adapts game video, audio, and input over WebRTC.
 > Scope: `station-node/docker/session/video-encoder.py`, `station-node/pkg/wrtc/`, `station-node/internal/domain/sessions/video_control.go`, and `frontend/src/play/bitrate.ts`. Raw benchmark journals stay private.
 > Status: CURRENT
-> Verified against: `f20ac04` (2026-12-11)
+> Verified against: `cand/b1` `5b7ecd8` (2026-12-17)
 > Primary code paths:
 >   - `station-node/docker/session/video-encoder.py`
 >   - `station-node/internal/domain/sessions/video_control.go`
 >   - `station-node/pkg/wrtc/**`
 >   - `frontend/src/play/bitrate.ts`
 > Related docs:
+>   - `../decisions/ADR-0009-station-brake-two-loops.md`
 >   - `../services/station-node.md`
 >   - `../services/frontend.md`
 >   - `../flows/webrtc-signaling.md`
@@ -32,6 +33,7 @@ flowchart LR
   rtp --> wrtc["station-node pkg/wrtc (FlexFEC-03, NACK/RTX, playout-delay)"]
   wrtc -- "WebRTC SRTP (direct or coturn)" --> client[Browser / tv-native]
   client -- "WebRTC DataChannel (input, latency, bitrate ask)" --> wrtc
+  wrtc -- "DataChannel: brake" --> client
   wrtc -- "video-ctl.sock" --> enc
 ```
 
@@ -51,11 +53,12 @@ flowchart LR
 
 - **DTLS identity:** uses the station's persistent DTLS certificate, whose fingerprint is verified by the client against the owner-signed `StationCert`.
 - **Playout-delay extension (`playout.go`):** attaches the `playout-delay` RTP header extension (`http://www.webrtc.org/experiments/rtp-hdrext/playout-delay`) so libwebrtc-based browsers (including WebKit) bound their jitter buffer in `fast` mode (up to `500 ms` max) or `smooth` mode (`0..10 s`).
-- **Packet recovery (`fec.go`, `resends.go`):** supports FlexFEC-03 (payload type `118`) configured ahead of NACK/TWCC interceptors, plus RTX/NACK retransmissions.
+- **Packet recovery (`fec.go`, `resends.go`):** supports FlexFEC-03 (payload type `118`) configured ahead of NACK/TWCC interceptors, plus RTX/NACK retransmissions. Resends are budgeted: none older than `resendMaxAge` (`500 ms`), and at most `resendShare` (`30 %`) of the video, floor `64 KiB/s`. The video measure is the smaller of the last second and the last quarter-second (`budgetQuarter`, scaled to a second), so a cut of the encoder cuts the resend budget at once instead of a second later.
+- **Station brake (`brake.go`):** the interceptor nearest the network follows every video packet out and the browser's transport-wide feedback (TWCC, every `50–100 ms`) on it. Resends get their own transport-wide sequence numbers (the TWCC sequencer sits inside the NACK responder, outside FlexFEC). See [Station brake](#station-brake).
 
 ## Bitrate and frame-rate control
 
-PixelCloud uses a single **frame-delay-driven** bitrate controller (`frontend/src/play/bitrate.ts`) paired with server-side bounds (`station-node/internal/domain/sessions/video_control.go`):
+PixelCloud steers the bitrate with the page's **frame-delay-driven** controller (`frontend/src/play/bitrate.ts`) within server-side bounds (`station-node/internal/domain/sessions/video_control.go`), plus a station brake that acts only when the path falls ([ADR-0009](../decisions/ADR-0009-station-brake-two-loops.md)):
 
 1. **Detecting congestion before packet loss (`bitrate.ts`):**
    - Tracks frame arrival delay relative to the best recent baseline (`queueMs: 30 ms`, `midQueueMs: 60 ms`, `deepQueueMs: 100 ms`), falling back to RTT rise (`queueRtts: 3`, `rttRiseMs: 150`) when frame timing is unavailable.
@@ -64,15 +67,29 @@ PixelCloud uses a single **frame-delay-driven** bitrate controller (`frontend/sr
    - Caps bitrate under `coturn` relay (`relayMost: 18_000 kbit/s` to stay under coturn's `max-bps=2500000` / `20 Mbit/s` limit) and direct paths (`most: 25_000 kbit/s`).
 2. **Station enforcement (`video_control.go`):**
    - `station-node` treats browser requests as untrusted hints: it clamps requested bitrates to `[min, max]`, rate-limits changes to `bitrateInterval` (`500 ms`), and halves FPS when the requested bitrate falls below the station's floor (`3_000 kbit/s`).
+3. **Station brake (emergency loop):** see below. Outside a fall the page's controller steers the bitrate alone.
+
+### Station brake
+
+The page hears a fall of the path one to two seconds late: its stats come once a second, and under a deep queue its cut waits for confirmation. The station sees the same fall within a few hundred milliseconds in TWCC. The brake is the station's second loop for that case only ([ADR-0009](../decisions/ADR-0009-station-brake-two-loops.md)).
+
+1. **Detecting a fall (`pkg/wrtc/brake.go`):** over the last `brakeWindow` (`300 ms`) of packets sent, the queue is at least `brakeQueue` (`120 ms`) — the newest packet's one-way delay over the least seen in `brakeBaseFor` (`10 s`) — and the path delivered under `brakeShare` (`0.7`) of what was sent, with loss of at least `brakeLossShare` (`2 %`) or a queue of at least `brakeDeep` (`300 ms`). A burst after a 4G gap is delivered faster than it was sent and does not trigger it. At most once per `brakeGap` (`1 s`).
+2. **Cut (`video_control.go`, `brake`):** the encoder goes at once, past `bitrateInterval`, to `brakeTo` (`0.8`) of what the path delivered — never under the session's `min_bitrate`: when the path stops altogether, what it delivered says nothing of its width. The brake only lowers.
+3. **Ceiling after the cut (`brakeCeiling`, `pathQueue`):** the page's requests stay under a station ceiling shaped like GCC's ramp: flat for `brakeHold` (`1 s`), then `×1.25` a second up to the knee (what the path delivered), `×1.05` a second for `brakeNear` (`3 s`), then `×1.25` again. When the least queue of a `brakeStepGap` (`500 ms`) window is over `brakeQueueStand` (`40 ms`), the ceiling steps down to `0.9` of itself and the knee moves there. The least, not each packet: a stream's own queue delays every packet, a noisy Wi-Fi's retries only some. The ceiling ends when it reaches the session's `max`.
+4. **Telling the page:** the station sends `{"type":"brake","kbps":N}` on the input data channel with the bitrate it cut to. The page (`bitrate.ts`, `atBrake`) lowers its target there and rests; its own path estimate and its waits are not touched, so it does not stay low after the path comes back.
+
+Validated on the bench (paired runs, 2026-12-17): reaction to a `25 → 3 Mbit/s` cliff `2.5 s → 0.2 s`; reaction in a 4G stall storm `3.3 s → 0.5 s` with bandwidth use `0.40 → 0.61`; under bufferbloat delay p95 `194 → 104 ms` at bandwidth use `0.62 → 0.52`; noisy Wi-Fi and clean paths unchanged within noise.
 
 ## Invariants
 
 - The client never bypasses the station's configured `[min, max]` bitrate or maximum FPS.
+- The station brake only lowers the bitrate, never under the session's `min_bitrate`, and acts only on a fall; it does not raise the bitrate on its own.
+- A `brake` message lowers the page's target only; the page's path estimate stays its own.
 - `StationCert` DTLS fingerprint verification runs before media/input channels are trusted.
 
 ## Code map
 
 - `station-node/docker/session/video-encoder.py` — live-steered GStreamer VA-API pipeline
-- `station-node/internal/domain/sessions/video_control.go` — `videoControl`, `setBitrate`, `encoderConnected`
-- `station-node/pkg/wrtc/` — `peer.go`, `fec.go`, `playout.go`, `resends.go`, `keyframes.go`
-- `frontend/src/play/bitrate.ts` — `BITRATE` controller
+- `station-node/internal/domain/sessions/video_control.go` — `videoControl`, `setBitrate`, `brake`, `brakeCeiling`, `pathQueue`, `encoderConnected`
+- `station-node/pkg/wrtc/` — `peer.go`, `fec.go`, `playout.go`, `resends.go`, `keyframes.go`, `brake.go`
+- `frontend/src/play/bitrate.ts` — `BITRATE` controller, `atBrake`, `parseBrake`
