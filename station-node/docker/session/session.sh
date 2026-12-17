@@ -43,9 +43,9 @@ FPS="${FPS:-60}"
 CAPTURE_HZ="${CAPTURE_HZ:-$((FPS * 2))}"
 VIDEO_BITRATE="${VIDEO_BITRATE:-5000}" # kbit/s
 VIDEO_GOP="${VIDEO_GOP:-20}"
-# vah265enc takes up to 32768 frames (the image's patch), vah264enc and vaav1enc up to 1024.
+# vah265enc and vaav1enc take up to 32768 frames (the image's patches), vah264enc up to 1024.
 VIDEO_GOP_H264=$((VIDEO_GOP < 1024 ? VIDEO_GOP : 1024))
-VIDEO_GOP_AV1=$VIDEO_GOP_H264
+VIDEO_GOP_AV1=$((VIDEO_GOP < 32768 ? VIDEO_GOP : 32768))
 VIDEO_PKT_SIZE="${VIDEO_PKT_SIZE:-1400}"
 VIDEO_PROFILE="${VIDEO_PROFILE:-constrained-baseline}"
 MEDIA_DRIVER="${MEDIA_DRIVER:-vaapi}"

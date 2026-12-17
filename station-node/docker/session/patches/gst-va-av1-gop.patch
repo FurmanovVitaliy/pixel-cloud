@@ -1,0 +1,23 @@
+vaav1enc: the GOP may be up to 32768 frames instead of 1024.
+
+As vah265enc (gst-va-h265-live-bitrate.patch): the encoder gave a key frame every 1024 frames
+(17 s at 60 fps) that nobody asked for — 11 in 3 minutes on the bench, and with them the
+player's jitter 26 -> 33 ms and its buffer 30 -> 40 ms on 4G (2026-12-17). The browser asks
+for a key frame when it needs one. The order hint is the frame's number since the key frame,
+written in at most 8 bits: it wraps at 256 under the old bound already.
+Applies to gst-plugins-bad 1.28.7, after gst-va-av1-live-bitrate.patch.
+
+--- a/sys/va/gstvaav1enc.c	2026-12-17 23:40:37.845919594 +0100
++++ b/sys/va/gstvaav1enc.c	2026-12-17 23:40:37.855158929 +0100
+@@ -103,7 +103,10 @@
+ 
+ #define DEFAULT_BASE_QINDEX  128
+ 
+-#define MAX_KEY_FRAME_INTERVAL  1024
++/* PixelCloud: 32768, not 1024: a key frame every 1024 frames (17 s at 60 fps) the browser did not
++ * ask for, as vah265enc's (gst-va-h265-live-bitrate.patch). The order hint is the frame's number
++ * since the key frame in at most 8 bits, so it wraps at 256 already under 1024. */
++#define MAX_KEY_FRAME_INTERVAL  32768
+ #define MAX_GF_GROUP_SIZE  32
+ #define HIGHEST_PYRAMID_LEVELS  6
+ #define INVALID_PYRAMID_LEVEL  -1
