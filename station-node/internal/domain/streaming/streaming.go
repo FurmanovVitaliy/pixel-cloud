@@ -67,6 +67,9 @@ type StartParams struct {
 	OnConnected func()
 	// OnKeyframeRequest is called when the player's browser cannot go on without a key frame.
 	OnKeyframeRequest func()
+	// OnBrake is called with the bitrate, in kbit/s, to cut the encoder to at once: the path fell
+	// under the stream (wrtc brake.go).
+	OnBrake func(kbps int)
 	// OnCodec is called with the video codec the player's browser took, before the stream
 	// comes up (wrtc.CodecH264, wrtc.CodecH265 or wrtc.CodecAV1).
 	OnCodec func(codec string)
@@ -191,6 +194,7 @@ func (s *Service) Start(ctx context.Context, params StartParams) error {
 			}
 		},
 		OnKeyframeRequest: params.OnKeyframeRequest,
+		OnBrake:           params.OnBrake,
 		OnKeysOpen:        params.OnKeysOpen,
 		OnKeys:            params.OnKeys,
 		OnPadOpen:         params.OnPadOpen,

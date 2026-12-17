@@ -1,0 +1,43 @@
+package sessions
+
+import (
+	"os"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// The station's brake cuts the encoder at once, under the browser's last request, and holds the
+// browser's requests under it a while: the page hears the fall a second or two later.
+func TestVideoControl_BrakeCutsAtOnceAndHoldsTheRequestsUnderIt(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	v, err := listenVideoControl(dir, 3000, 25000, 60, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { v.close(); _ = os.RemoveAll(dir) })
+
+	v.setBitrate(20000, "")
+	require.Equal(t, 20000, v.bitrate)
+
+	v.brake(2400)
+	assert.Equal(t, 2400, v.bitrate, "at once, though the last change was just now")
+
+	v.mu.Lock()
+	v.lastBitrate = v.lastBitrate.Add(-time.Second)
+	v.mu.Unlock()
+	v.setBitrate(18000, "")
+	assert.Equal(t, 2400, v.bitrate, "the browser has not heard the fall yet")
+
+	v.brake(5000)
+	assert.Equal(t, 2400, v.bitrate, "the brake only lowers")
+
+	v.mu.Lock()
+	v.brakeUntil = time.Now().Add(-time.Millisecond)
+	v.lastBitrate = v.lastBitrate.Add(-time.Second)
+	v.mu.Unlock()
+	v.setBitrate(4000, "")
+	assert.Equal(t, 4000, v.bitrate, "after the hold the browser's regulator again")
+}

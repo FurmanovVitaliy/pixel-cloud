@@ -23,6 +23,10 @@ const (
 	keyframeInterval = time.Second
 )
 
+// brakeHold is how long the browser's requests stay under the station's brake: the page's
+// regulator hears a fall 1.8-2.1 s after it (bench 2026-11-30, cliff), and cuts then itself.
+const brakeHold = 2 * time.Second
+
 // startBitrate, in kbit/s, is where a new connection of the player starts, and the browser
 // takes it up from there (frontend/src/play/bitrate.ts, BITRATE.directStart): the station's
 // most was too much for a phone that came over from another network, and 10 Mbit/s
@@ -81,6 +85,10 @@ type videoControl struct {
 	asked   int
 	choice  string
 	askedAt time.Time
+	// brakeKbps is the most the browser's requests get until brakeUntil: the station's brake cut
+	// the encoder before the browser heard of the fall (wrtc brake.go).
+	brakeKbps  int
+	brakeUntil time.Time
 }
 
 // listenVideoControl binds the encoder's socket; the encoder starts with H.264 at max and at
@@ -156,6 +164,10 @@ func (v *videoControl) setBitrate(asked int, fpsChoice string) {
 
 	if now.Sub(v.lastBitrate) < bitrateInterval {
 		return
+	}
+
+	if now.Before(v.brakeUntil) {
+		kbps = min(kbps, v.brakeKbps)
 	}
 
 	fps := v.frameRate(asked, fpsChoice)
@@ -284,6 +296,28 @@ func (v *videoControl) squeezeOthers(shares map[*videoControl]int) {
 		if o != v {
 			o.squeeze(share)
 		}
+	}
+}
+
+// brake cuts the encoder's bitrate at once when it is over kbps, and holds the browser's requests
+// under it for brakeHold: the station saw the path fall before the browser's regulator did.
+func (v *videoControl) brake(kbps int) {
+	if v == nil {
+		return
+	}
+
+	v.mu.Lock()
+	defer v.mu.Unlock()
+
+	kbps = max(min(v.min, floorBitrate), kbps)
+	if v.bitrate <= kbps {
+		return
+	}
+
+	if delivered(v.helper.send("bitrate " + strconv.Itoa(kbps))) {
+		now := time.Now()
+		v.bitrate, v.lastBitrate = kbps, now
+		v.brakeKbps, v.brakeUntil = kbps, now.Add(brakeHold)
 	}
 }
 
