@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/FurmanovVitaliy/go-structured-errors/apperror"
 	"github.com/FurmanovVitaliy/pixel-cloud/station-node/pkg/wrtc"
@@ -70,6 +71,8 @@ type StartParams struct {
 	// OnBrake is called with the bitrate, in kbit/s, to cut the encoder to at once: the path fell
 	// under the stream (wrtc brake.go).
 	OnBrake func(kbps int)
+	// OnQueue is told the path's queue every 50-100 ms (wrtc brake.go).
+	OnQueue func(queue time.Duration)
 	// OnCodec is called with the video codec the player's browser took, before the stream
 	// comes up (wrtc.CodecH264, wrtc.CodecH265 or wrtc.CodecAV1).
 	OnCodec func(codec string)
@@ -195,6 +198,7 @@ func (s *Service) Start(ctx context.Context, params StartParams) error {
 		},
 		OnKeyframeRequest: params.OnKeyframeRequest,
 		OnBrake:           params.OnBrake,
+		OnQueue:           params.OnQueue,
 		OnKeysOpen:        params.OnKeysOpen,
 		OnKeys:            params.OnKeys,
 		OnPadOpen:         params.OnPadOpen,

@@ -57,6 +57,9 @@ type report struct {
 // bitrate, in kbit/s, to cut the encoder to. Its methods are safe for concurrent use.
 type brake struct {
 	on func(kbps int)
+	// queue, when set, is told the path's queue on each feedback: the newest packet's one-way delay
+	// over the least of brakeBaseFor.
+	queue func(time.Duration)
 
 	mu      sync.Mutex
 	sent    [1 << 16]sentPacket
@@ -89,6 +92,32 @@ func (b *brake) feedback(fb *rtcp.TransportLayerCC, now time.Time) {
 	if kbps > 0 && b.on != nil {
 		b.on(kbps)
 	}
+
+	if q, ok := b.queueNow(); ok && b.queue != nil {
+		b.queue(q)
+	}
+}
+
+// queueNow is the newest received packet's one-way delay over the path's own, and whether there is one.
+func (b *brake) queueNow() (time.Duration, bool) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	if len(b.base) == 0 {
+		return 0, false
+	}
+
+	var newest *report
+	for i := range b.reports {
+		if r := &b.reports[i]; r.received && (newest == nil || r.sent > newest.sent) {
+			newest = r
+		}
+	}
+	if newest == nil {
+		return 0, false
+	}
+
+	return time.Duration(newest.arrival-newest.sent/1000-b.base[0].delay) * time.Microsecond, true
 }
 
 // judge returns the bitrate to brake to, 0 for none.

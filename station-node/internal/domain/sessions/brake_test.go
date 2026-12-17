@@ -50,3 +50,32 @@ func TestVideoControl_BrakeCutsAtOnceAndHoldsTheRequestsUnderIt(t *testing.T) {
 	assert.Equal(t, 4000, v.bitrate, "risen over the request, the ceiling is gone")
 	assert.Zero(t, v.brakeKbps)
 }
+
+// A queue on the path stops the ceiling where it is; it rises again from there.
+func TestVideoControl_QueueStopsTheCeiling(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	v, err := listenVideoControl(dir, 3000, 25000, 60, nil)
+	require.NoError(t, err)
+	t.Cleanup(func() { v.close(); _ = os.RemoveAll(dir) })
+
+	v.setBitrate(20000, "")
+	v.brake(2000)
+
+	v.mu.Lock()
+	v.brakeAt = time.Now().Add(-brakeHold - 3*time.Second)
+	v.mu.Unlock()
+
+	v.pathQueue(brakeQueueStand / 2)
+	v.mu.Lock()
+	assert.Equal(t, 2000, v.brakeKbps, "a short queue leaves it rising")
+	v.mu.Unlock()
+
+	v.pathQueue(2 * brakeQueueStand)
+	v.mu.Lock()
+	ceiling, on := v.brakeCeiling(time.Now())
+	v.mu.Unlock()
+	assert.True(t, on)
+	assert.InDelta(t, 2000*math.Pow(brakeRise, 3), ceiling, 5, "stands where it rose to")
+}

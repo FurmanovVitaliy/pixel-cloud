@@ -130,6 +130,9 @@ type Handlers struct {
 	// OnBrake is called with the bitrate, in kbit/s, to cut the encoder to at once: the path
 	// fell under the stream (brake.go).
 	OnBrake func(kbps int)
+	// OnQueue is told the path's queue, as the browser's transport-wide feedback shows it, every
+	// 50-100 ms (brake.go).
+	OnQueue func(queue time.Duration)
 	// OnClosed is called once when the connection has failed or was closed by the remote side.
 	OnClosed func()
 	// OnKeysOpen is called when the keys channel opens, with the sender of the
@@ -188,6 +191,7 @@ func New(cfg Config, handlers Handlers, log *slog.Logger) (*Peer, error) {
 			handlers.OnBrake(kbps)
 		}
 	})
+	brakes.queue = handlers.OnQueue
 
 	api, err := newAPI(cfg, counts, brakes)
 	if err != nil {

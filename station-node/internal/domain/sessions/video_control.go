@@ -28,10 +28,13 @@ const (
 // for brakeHold while the path's queue drains, then rising by brakeRise a second until it meets
 // them. The page does not see the fall the brake caught — its frames came on time under it — and a
 // hold of 2 s let its request of 6 Mbit/s through into a path of 3: a second fall 6 s after the
-// first, 3.4 s in freezes (bench 2026-12-17, cliff).
+// first, 3.4 s in freezes (bench 2026-12-17, cliff). The ceiling stands while the path's queue is over
+// brakeQueueStand (pathQueue): rising by time alone, at 10 % a second, it went over the path again
+// 5-6 s on, and took 20 s back up to a path of 25 Mbit/s.
 const (
-	brakeHold = time.Second
-	brakeRise = 1.10
+	brakeHold       = time.Second
+	brakeRise       = 1.25
+	brakeQueueStand = 40 * time.Millisecond
 )
 
 // startBitrate, in kbit/s, is where a new connection of the player starts, and the browser
@@ -327,6 +330,22 @@ func (v *videoControl) brake(kbps int) {
 		now := time.Now()
 		v.bitrate, v.lastBitrate = kbps, now
 		v.brakeKbps, v.brakeAt = kbps, now
+	}
+}
+
+// pathQueue takes the path's queue: over brakeQueueStand the ceiling after a brake stops rising
+// where it is, and rises again from there once the queue is under it.
+func (v *videoControl) pathQueue(queue time.Duration) {
+	if v == nil || queue <= brakeQueueStand {
+		return
+	}
+
+	v.mu.Lock()
+	defer v.mu.Unlock()
+
+	now := time.Now()
+	if ceiling, on := v.brakeCeiling(now); on {
+		v.brakeKbps, v.brakeAt = ceiling, now.Add(-brakeHold)
 	}
 }
 
