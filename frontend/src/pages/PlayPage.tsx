@@ -574,10 +574,17 @@ function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }
           ) : (
             <>
               <Spinning />
+              {/* The keys wait for the copy of the game that just ended to reach the hub. */}
               <h1 className="mt-7 text-[24px] font-bold tracking-[-0.01em]">
-                {demo || start === 'starting' ? 'Starting the game' : 'Opening your saved games'}
+                {saving
+                  ? 'Saving your last game'
+                  : demo || start === 'starting'
+                    ? 'Starting the game'
+                    : 'Opening your saved games'}
               </h1>
-              <p className="mt-3 text-[15px] text-muted">This takes a few seconds.</p>
+              <p className="mt-3 text-[15px] text-muted">
+                {saving ? 'It has just ended; its saves reach the server in a moment.' : 'This takes a few seconds.'}
+              </p>
             </>
           )}
         </Overlay>
