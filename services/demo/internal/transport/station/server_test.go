@@ -7,6 +7,7 @@ import (
 	"net"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	pb "github.com/FurmanovVitaliy/pixel-cloud/common/protos/gen-go/hub"
@@ -354,6 +355,69 @@ func TestSignaling(t *testing.T) {
 	defer stop()
 
 	require.ErrorIs(t, srv.ToStation(short, &pbWebRTC.WrtcSignalingMessage{}), context.DeadlineExceeded)
+}
+
+// signalingStream is a station's signaling stream whose context outlives the handler, unlike
+// gRPC's: Recv gives the station's name, then fails once the test lets it; Send holds until the
+// test lets it.
+type signalingStream struct {
+	grpc.ServerStream
+
+	named   bool
+	fail    chan struct{}
+	sending chan struct{}
+	release chan struct{}
+}
+
+func (f *signalingStream) Context() context.Context { return context.Background() }
+
+func (f *signalingStream) Recv() (*pbWebRTC.WrtcSignalingMessage, error) {
+	if !f.named {
+		f.named = true
+		return &pbWebRTC.WrtcSignalingMessage{StationName: "showcase"}, nil
+	}
+
+	<-f.fail
+
+	return nil, io.EOF
+}
+
+func (f *signalingStream) Send(*pbWebRTC.WrtcSignalingMessage) error {
+	close(f.sending)
+	<-f.release
+
+	return nil
+}
+
+// The handler returns only once its sender has stopped: gRPC allows no Send after the handler,
+// and the sender must not wait for gRPC to cancel the stream later.
+func TestSignaling_TheSenderStopsBeforeTheHandler(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		srv := New(slog.New(slog.DiscardHandler), newFakeShowcase())
+		stream := &signalingStream{fail: make(chan struct{}), sending: make(chan struct{}), release: make(chan struct{})}
+
+		done := make(chan error, 1)
+
+		go func() { done <- srv.StreamSignalingWebRTC(stream) }()
+
+		synctest.Wait()
+		require.NoError(t, srv.ToStation(t.Context(), &pbWebRTC.WrtcSignalingMessage{SessionId: "s1"}))
+		<-stream.sending
+
+		close(stream.fail)
+		synctest.Wait()
+
+		select {
+		case <-done:
+			t.Fatal("the handler returned while its sender was sending")
+		default:
+		}
+
+		close(stream.release)
+		require.NoError(t, <-done)
+	})
 }
 
 // A visitor's data is read and thrown away, and none is ever given back.

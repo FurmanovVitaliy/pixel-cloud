@@ -175,9 +175,11 @@ func (s *Server) take(ctx context.Context, msg *pb.StationMessage) {
 }
 
 // StreamSignalingWebRTC is the station's signaling stream: what the station sends goes to the
-// connection of the session it names, and the visitor's messages come back on it.
+// connection of the session it names, and the visitor's messages come back on it. The sender
+// stops before the handler returns: gRPC allows no Send after it.
 func (s *Server) StreamSignalingWebRTC(stream pb.StationNodeHub_StreamSignalingWebRTCServer) error {
-	ctx := stream.Context()
+	ctx, cancel := context.WithCancel(stream.Context())
+	defer cancel()
 
 	first, err := stream.Recv()
 	if err != nil {
@@ -204,7 +206,9 @@ func (s *Server) StreamSignalingWebRTC(stream pb.StationNodeHub_StreamSignalingW
 
 	sendErr := make(chan error, 1)
 
-	go func() {
+	var sending sync.WaitGroup
+
+	sending.Go(func() {
 		for {
 			select {
 			case <-ctx.Done():
@@ -217,7 +221,7 @@ func (s *Server) StreamSignalingWebRTC(stream pb.StationNodeHub_StreamSignalingW
 				}
 			}
 		}
-	}()
+	})
 
 	recvErr := make(chan error, 1)
 
@@ -237,6 +241,9 @@ func (s *Server) StreamSignalingWebRTC(stream pb.StationNodeHub_StreamSignalingW
 	case err = <-recvErr:
 	case err = <-sendErr: //coverage:ignore a broken stream is seen by Recv first
 	}
+
+	cancel()
+	sending.Wait()
 
 	return quiet(err)
 }
