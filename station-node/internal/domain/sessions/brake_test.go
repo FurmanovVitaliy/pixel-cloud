@@ -65,6 +65,7 @@ func TestVideoControl_BrakeCutsAtOnceAndHoldsTheRequestsUnderIt(t *testing.T) {
 }
 
 // A queue on the path steps the ceiling down, at most once in brakeStepGap; the knee goes with it.
+// The queue is the least of brakeStepGap: one packet through at once leaves the ceiling as it is.
 func TestVideoControl_QueueStepsTheCeilingDown(t *testing.T) {
 	t.Parallel()
 
@@ -80,19 +81,31 @@ func TestVideoControl_QueueStepsTheCeilingDown(t *testing.T) {
 	v.brakeAt = time.Now().Add(-brakeHold - 3*time.Second)
 	v.mu.Unlock()
 
-	v.pathQueue(brakeQueueStand / 2)
+	at := time.Now()
+	gap := brakeStepGap / 4
+	// A noisy path: most packets late, one through at once in each brakeStepGap.
+	for i := range 10 {
+		q := 2 * brakeQueueStand
+		if i%4 == 1 {
+			q = brakeQueueStand / 4
+		}
+		v.pathQueueAt(q, at.Add(time.Duration(i)*gap))
+	}
+	// A queue of the stream's own: every packet late. Its window is judged at its fifth report.
+	at = at.Add(10 * gap)
+	step := at.Add(4 * gap)
 	v.mu.Lock()
-	assert.Equal(t, 2000, v.brakeKbps, "a short queue leaves it rising")
-	before, _ := v.brakeCeiling(time.Now())
+	assert.Equal(t, 2000, v.brakeKbps, "noise leaves it rising")
+	before, _ := v.brakeCeiling(step)
 	v.mu.Unlock()
 
-	v.pathQueue(2 * brakeQueueStand)
-	v.pathQueue(2 * brakeQueueStand)
+	for i := range 6 {
+		v.pathQueueAt(2*brakeQueueStand, at.Add(time.Duration(i)*gap))
+	}
 	v.mu.Lock()
-	after, on := v.brakeCeiling(time.Now())
+	after := v.brakeKbps
 	knee := v.brakeKnee
 	v.mu.Unlock()
-	assert.True(t, on)
 	assert.InDelta(t, float64(before)*brakeStepDown, after, 2, "one step down, not two")
 	assert.InDelta(t, after, knee, 2)
 }

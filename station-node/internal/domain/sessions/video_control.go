@@ -38,6 +38,11 @@ const (
 // second for brakeNear; then fast again, the path may have come back. A queue over brakeQueueStand
 // steps it down by brakeStepDown, once in brakeStepGap: standing where it was, it stood over a path it
 // had already gone over (bench 2026-12-17, cliff: 1.74 -> 3.4 Mbit/s in 4 s into a path of 3).
+//
+// The queue is the least of brakeStepGap: a queue the stream makes holds every packet, the least
+// too; noise of the path's own — a Wi-Fi's retries — leaves some packets through at once. Taken
+// packet by packet, a noisy Wi-Fi's 40-50 ms at any bitrate stepped the ceiling down 96 times, from
+// 15 Mbit/s to the floor, on a path the page kept at 15 (bench 2026-12-17, wifi-noisy).
 const (
 	brakeHold       = time.Second
 	brakeRise       = 1.25
@@ -118,6 +123,9 @@ type videoControl struct {
 	brakeStep time.Time
 	// log, when set, tells the ceiling's steps and each bitrate it held a request under.
 	log *slog.Logger
+	// queueLeast is the least queue pathQueue was told since queueLeastAt (brakeStepGap).
+	queueLeast   time.Duration
+	queueLeastAt time.Time
 	// queueMost is the most queue pathQueue was told since queueAt; told each second.
 	queueMost time.Duration
 	queueAt   time.Time
@@ -373,17 +381,20 @@ func (v *videoControl) brake(kbps int) int {
 	return kbps
 }
 
-// pathQueue takes the path's queue: over brakeQueueStand the ceiling after a brake stops rising
-// where it is, and rises again from there once the queue is under it.
+// pathQueue takes the path's queue: the least of brakeStepGap over brakeQueueStand steps the
+// ceiling after a brake down by brakeStepDown.
 func (v *videoControl) pathQueue(queue time.Duration) {
 	if v == nil {
 		return
 	}
 
+	v.pathQueueAt(queue, time.Now())
+}
+
+func (v *videoControl) pathQueueAt(queue time.Duration, now time.Time) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 
-	now := time.Now()
 	v.queueMost = max(v.queueMost, queue)
 	if now.Sub(v.queueAt) >= time.Second {
 		if v.log != nil && !v.queueAt.IsZero() {
@@ -393,10 +404,19 @@ func (v *videoControl) pathQueue(queue time.Duration) {
 		v.queueMost, v.queueAt = 0, now
 	}
 
-	if queue <= brakeQueueStand {
+	if v.queueLeastAt.IsZero() || queue < v.queueLeast {
+		v.queueLeast = queue
+	}
+	if v.queueLeastAt.IsZero() {
+		v.queueLeastAt = now
+	}
+	if now.Sub(v.queueLeastAt) < brakeStepGap {
 		return
 	}
-	if now.Sub(v.brakeStep) < brakeStepGap {
+
+	queue = v.queueLeast
+	v.queueLeastAt = time.Time{}
+	if queue <= brakeQueueStand {
 		return
 	}
 
