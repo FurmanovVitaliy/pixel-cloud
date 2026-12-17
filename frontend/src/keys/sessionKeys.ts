@@ -84,6 +84,12 @@ export interface SessionKeyDeps {
   everyMs?: number
 }
 
+// A station sends the last copy within seconds of the game's end (about 3 s, 7 s when the session
+// ran out). A copy not there after LAST_COPY_WAIT_MS is not on its way: the station lost it, and
+// the player is asked rather than kept waiting.
+export const LAST_COPY_WAIT_MS = 20_000
+export const LAST_COPY_EVERY_MS = 2_000
+
 const offeredOf = (state: KeyState) => (state.keys.archive?.sealed ? Number(state.keys.archive.archiveVersion ?? 0) : 0)
 
 // awaitLastCopy reads the keys again while the hub offers an older copy than the last game from
@@ -91,9 +97,9 @@ const offeredOf = (state: KeyState) => (state.keys.archive?.sealed ? Number(stat
 async function awaitLastCopy(deps: SessionKeyDeps, state: KeyState, seen: number): Promise<KeyState> {
   if (!deps.reload || offeredOf(state) >= seen) return state
   deps.onWait?.()
-  const until = Date.now() + (deps.waitMs ?? 60_000)
+  const until = Date.now() + (deps.waitMs ?? LAST_COPY_WAIT_MS)
   while (offeredOf(state) < seen && Date.now() < until) {
-    await new Promise((done) => setTimeout(done, deps.everyMs ?? 3_000))
+    await new Promise((done) => setTimeout(done, deps.everyMs ?? LAST_COPY_EVERY_MS))
     state = await deps.reload()
   }
   return state

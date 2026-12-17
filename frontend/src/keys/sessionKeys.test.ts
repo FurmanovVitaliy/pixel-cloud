@@ -2,7 +2,14 @@ import { describe, expect, it, vi } from 'vitest'
 import type { PlayerDevice, PlayerKeys, SteamSignIn } from '../api/keys'
 import { fromBase64, newDataKey, newDeviceKey, rawPublicKey, toBase64, unwrapDataKey, wrapDataKey } from './crypto'
 import type { KeyState, Unlocked } from './manager'
-import { OlderCopyRefused, sessionKeys, type ArchiveMemory, type OlderCopy } from './sessionKeys'
+import {
+  LAST_COPY_EVERY_MS,
+  LAST_COPY_WAIT_MS,
+  OlderCopyRefused,
+  sessionKeys,
+  type ArchiveMemory,
+  type OlderCopy,
+} from './sessionKeys'
 import { keepSignIn, openSignIn, sealSignIn } from './steamSignIn'
 
 async function device(id: string) {
@@ -150,6 +157,26 @@ describe('sessionKeys', () => {
       }),
     ).rejects.toBeInstanceOf(OlderCopyRefused)
     expect(confirm).toHaveBeenCalledWith({ seen: 5, offered: 3 })
+  })
+
+  // A copy the station lost never comes: the player is asked within 20 seconds, not kept a minute
+  // over a spinner that says it takes a few seconds.
+  it('asks about an older copy after 20 seconds by default', async () => {
+    const w = await world(sealedAs(3, newDataKey()))
+    const confirm = vi.fn(async () => false)
+    const reload = vi.fn(async () => w.state)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] })
+    try {
+      const started = sessionKeys({ ...w, memory: memory(5), confirmOlder: confirm, reload })
+      const refused = expect(started).rejects.toBeInstanceOf(OlderCopyRefused)
+      await vi.advanceTimersByTimeAsync(20_000 + LAST_COPY_EVERY_MS)
+      await refused
+      expect(LAST_COPY_WAIT_MS).toBe(20_000)
+      expect(confirm).toHaveBeenCalledWith({ seen: 5, offered: 3 })
+      expect(reload).toHaveBeenCalledTimes(LAST_COPY_WAIT_MS / LAST_COPY_EVERY_MS)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('asks about a copy older by one version: the last game sealed newer', async () => {
