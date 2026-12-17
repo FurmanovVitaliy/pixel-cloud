@@ -2,6 +2,7 @@ package sessions
 
 import (
 	"errors"
+	"log/slog"
 	"math"
 	"strconv"
 	"sync"
@@ -115,6 +116,11 @@ type videoControl struct {
 	// when the ceiling last stepped down.
 	brakeKnee float64
 	brakeStep time.Time
+	// log, when set, tells the ceiling's steps and each bitrate it held a request under.
+	log *slog.Logger
+	// queueMost is the most queue pathQueue was told since queueAt; told each second.
+	queueMost time.Duration
+	queueAt   time.Time
 }
 
 // listenVideoControl binds the encoder's socket; the encoder starts with H.264 at max and at
@@ -198,6 +204,11 @@ func (v *videoControl) setBitrate(asked int, fpsChoice string) {
 	if ceiling, on := v.brakeCeiling(now); on && ceiling >= v.max {
 		v.brakeKbps = 0
 	} else if on {
+		if ceiling < kbps && v.log != nil {
+			v.log.Info("the station's ceiling", slog.Int("asked_kbps", kbps), slog.Int("ceiling_kbps", ceiling),
+				slog.Float64("knee_kbps", v.brakeKnee))
+		}
+
 		kbps = min(kbps, ceiling)
 	}
 
@@ -355,7 +366,7 @@ func (v *videoControl) brake(kbps int) {
 // pathQueue takes the path's queue: over brakeQueueStand the ceiling after a brake stops rising
 // where it is, and rises again from there once the queue is under it.
 func (v *videoControl) pathQueue(queue time.Duration) {
-	if v == nil || queue <= brakeQueueStand {
+	if v == nil {
 		return
 	}
 
@@ -363,6 +374,18 @@ func (v *videoControl) pathQueue(queue time.Duration) {
 	defer v.mu.Unlock()
 
 	now := time.Now()
+	v.queueMost = max(v.queueMost, queue)
+	if now.Sub(v.queueAt) >= time.Second {
+		if v.log != nil && !v.queueAt.IsZero() {
+			v.log.Info("the path's queue", slog.Int64("most_ms", v.queueMost.Milliseconds()), slog.Int("bitrate_kbps", v.bitrate))
+		}
+
+		v.queueMost, v.queueAt = 0, now
+	}
+
+	if queue <= brakeQueueStand {
+		return
+	}
 	if now.Sub(v.brakeStep) < brakeStepGap {
 		return
 	}
@@ -370,6 +393,9 @@ func (v *videoControl) pathQueue(queue time.Duration) {
 	if ceiling, on := v.brakeCeiling(now); on {
 		down := max(int(float64(ceiling)*brakeStepDown), min(v.min, floorBitrate))
 		v.brakeKbps, v.brakeAt, v.brakeKnee, v.brakeStep = down, now.Add(-brakeHold), float64(down), now
+		if v.log != nil {
+			v.log.Info("the station's ceiling steps down", slog.Int("kbps", down), slog.Int64("queue_ms", queue.Milliseconds()))
+		}
 	}
 }
 
