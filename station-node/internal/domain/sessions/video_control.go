@@ -2,6 +2,7 @@ package sessions
 
 import (
 	"errors"
+	"math"
 	"strconv"
 	"sync"
 	"time"
@@ -23,9 +24,15 @@ const (
 	keyframeInterval = time.Second
 )
 
-// brakeHold is how long the browser's requests stay under the station's brake: the page's
-// regulator hears a fall 1.8-2.1 s after it (bench 2026-11-30, cliff), and cuts then itself.
-const brakeHold = 2 * time.Second
+// After the station's brake the browser's requests stay under a ceiling of the station's own: flat
+// for brakeHold while the path's queue drains, then rising by brakeRise a second until it meets
+// them. The page does not see the fall the brake caught — its frames came on time under it — and a
+// hold of 2 s let its request of 6 Mbit/s through into a path of 3: a second fall 6 s after the
+// first, 3.4 s in freezes (bench 2026-12-17, cliff).
+const (
+	brakeHold = time.Second
+	brakeRise = 1.10
+)
 
 // startBitrate, in kbit/s, is where a new connection of the player starts, and the browser
 // takes it up from there (frontend/src/play/bitrate.ts, BITRATE.directStart): the station's
@@ -85,10 +92,10 @@ type videoControl struct {
 	asked   int
 	choice  string
 	askedAt time.Time
-	// brakeKbps is the most the browser's requests get until brakeUntil: the station's brake cut
-	// the encoder before the browser heard of the fall (wrtc brake.go).
-	brakeKbps  int
-	brakeUntil time.Time
+	// brakeKbps, set at brakeAt, is the station's ceiling over the browser's requests after its
+	// brake (wrtc brake.go); 0 for none. It rises after brakeHold (brakeCeiling).
+	brakeKbps int
+	brakeAt   time.Time
 }
 
 // listenVideoControl binds the encoder's socket; the encoder starts with H.264 at max and at
@@ -166,8 +173,10 @@ func (v *videoControl) setBitrate(asked int, fpsChoice string) {
 		return
 	}
 
-	if now.Before(v.brakeUntil) {
-		kbps = min(kbps, v.brakeKbps)
+	if ceiling, on := v.brakeCeiling(now); on && ceiling < kbps {
+		kbps = ceiling
+	} else if on {
+		v.brakeKbps = 0
 	}
 
 	fps := v.frameRate(asked, fpsChoice)
@@ -317,8 +326,23 @@ func (v *videoControl) brake(kbps int) {
 	if delivered(v.helper.send("bitrate " + strconv.Itoa(kbps))) {
 		now := time.Now()
 		v.bitrate, v.lastBitrate = kbps, now
-		v.brakeKbps, v.brakeUntil = kbps, now.Add(brakeHold)
+		v.brakeKbps, v.brakeAt = kbps, now
 	}
+}
+
+// brakeCeiling is the station's ceiling over the browser's requests at now, and whether there is
+// one; v.mu held.
+func (v *videoControl) brakeCeiling(now time.Time) (int, bool) {
+	if v.brakeKbps == 0 {
+		return 0, false
+	}
+
+	rising := now.Sub(v.brakeAt) - brakeHold
+	if rising <= 0 {
+		return v.brakeKbps, true
+	}
+
+	return int(float64(v.brakeKbps) * math.Pow(brakeRise, rising.Seconds())), true
 }
 
 // squeeze lowers the encoder's bitrate to the share when it is over it.

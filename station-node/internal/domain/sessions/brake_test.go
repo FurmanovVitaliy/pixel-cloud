@@ -1,6 +1,7 @@
 package sessions
 
 import (
+	"math"
 	"os"
 	"testing"
 	"time"
@@ -35,9 +36,17 @@ func TestVideoControl_BrakeCutsAtOnceAndHoldsTheRequestsUnderIt(t *testing.T) {
 	assert.Equal(t, 2400, v.bitrate, "the brake only lowers")
 
 	v.mu.Lock()
-	v.brakeUntil = time.Now().Add(-time.Millisecond)
+	v.brakeAt = time.Now().Add(-brakeHold - 5*time.Second)
+	v.lastBitrate = v.lastBitrate.Add(-time.Second)
+	v.mu.Unlock()
+	v.setBitrate(18000, "")
+	assert.Equal(t, int(2400*math.Pow(brakeRise, 5)), v.bitrate, "the ceiling rises after the hold")
+
+	v.mu.Lock()
+	v.brakeAt = time.Now().Add(-brakeHold - time.Minute)
 	v.lastBitrate = v.lastBitrate.Add(-time.Second)
 	v.mu.Unlock()
 	v.setBitrate(4000, "")
-	assert.Equal(t, 4000, v.bitrate, "after the hold the browser's regulator again")
+	assert.Equal(t, 4000, v.bitrate, "risen over the request, the ceiling is gone")
+	assert.Zero(t, v.brakeKbps)
 }
