@@ -6,10 +6,14 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/FurmanovVitaliy/pixel-cloud/station-node/internal/domain/mode"
 )
 
 // runtimeLibrary is a Steam library with one runtime, SteamLinuxRuntime_sniper, of the build and
@@ -277,4 +281,120 @@ func TestPrepareSteamSession_ALibraryItCannotLayOut(t *testing.T) {
 	_, err := s.prepareSteamSession(context.Background(), "s1", library, 620)
 	require.Error(t, err)
 	assert.NoDirExists(t, filepath.Join(s.cfg.SteamDir, steamSessionsDir, "s1"))
+}
+
+// gatedRunner runs every container at once, as copyingRunner, steam-update.sh's too, but holds the
+// first steam-copy.sh until gate is closed.
+type gatedRunner struct {
+	brokenRunner
+
+	gate   chan struct{}
+	copies chan string
+}
+
+func (r gatedRunner) Run(_ context.Context, spec ContainerSpec) (string, error) {
+	for _, m := range spec.Mounts {
+		switch m.Target {
+		case "/session":
+			r.copies <- spec.Name
+
+			<-r.gate
+
+			_ = os.WriteFile(filepath.Join(m.Source, steamCopiedMark), nil, 0o600)
+		case "/client":
+			_ = os.WriteFile(filepath.Join(m.Source, steamUpdatedMark), nil, 0o600)
+		}
+	}
+
+	return spec.Name, nil
+}
+
+// steamReady is a steam mode service of the library's runtimes, with a client, running.
+func steamReady(t *testing.T, runner ContainerRunner) (*Service, string) {
+	t.Helper()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	s := &Service{log: slog.New(slog.DiscardHandler), runner: runner, modes: mode.NewSwitch(), ctx: ctx, cancel: cancel}
+	s.modes.Set(mode.Steam)
+	s.cfg.SteamDir = t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(s.cfg.SteamDir, steamClientDir, "1"), 0o755))
+	require.NoError(t, os.Symlink("1", filepath.Join(s.cfg.SteamDir, steamClientDir, steamCurrent)))
+	t.Cleanup(func() {
+		cancel()
+		s.wg.Wait()
+	})
+
+	return s, runtimeLibrary(t, "100", "4")
+}
+
+// received is the next value of ch, or the test fails after 5 s: a wait in a test never hangs.
+func received(t *testing.T, ch <-chan string) string {
+	t.Helper()
+
+	select {
+	case v := <-ch:
+		return v
+	case <-time.After(5 * time.Second):
+		t.Fatal("nothing came in 5 s")
+		return ""
+	}
+}
+
+// Asked while one is being made, the spare is made again after it, of the last library: here the
+// client changed under the one being made.
+func TestMakeSpareLater_AgainAfterTheOneBeingMade(t *testing.T) {
+	t.Parallel()
+
+	runner := gatedRunner{gate: make(chan struct{}), copies: make(chan string, 4)}
+	s, library := steamReady(t, runner)
+
+	s.makeSpareLater(library)
+	received(t, runner.copies) // the first copy is being made
+
+	require.NoError(t, os.MkdirAll(filepath.Join(s.cfg.SteamDir, steamClientDir, "2"), 0o755))
+	require.NoError(t, os.Remove(filepath.Join(s.cfg.SteamDir, steamClientDir, steamCurrent)))
+	require.NoError(t, os.Symlink("2", filepath.Join(s.cfg.SteamDir, steamClientDir, steamCurrent)))
+	s.makeSpareLater(library)
+
+	s.spare.mu.Lock()
+	assert.True(t, s.spare.again)
+	s.spare.mu.Unlock()
+
+	close(runner.gate)
+	received(t, runner.copies) // and made again, of the new client
+
+	require.Eventually(t, func() bool {
+		s.spare.mu.Lock()
+		defer s.spare.mu.Unlock()
+
+		return !s.spare.filling && s.spare.ready && !s.spare.again
+	}, 5*time.Second, 5*time.Millisecond)
+}
+
+// An update of the client makes the spare again, of the new client, once a steam session told
+// the library; before any, it makes none.
+func TestUpdateSteamClient_MakesTheSpareAgain(t *testing.T) {
+	t.Parallel()
+
+	for _, told := range []bool{false, true} {
+		runner := gatedRunner{gate: make(chan struct{}), copies: make(chan string, 4)}
+		close(runner.gate)
+		s, library := steamReady(t, runner)
+
+		if told {
+			s.spare.mu.Lock()
+			s.spare.library = library
+			s.spare.mu.Unlock()
+		}
+
+		s.updateSteamClient(context.Background())
+		require.NotEqual(t, filepath.Join(s.cfg.SteamDir, steamClientDir, "1"), s.steamClient(), "the update made a new client")
+
+		if !told {
+			assert.Empty(t, runner.copies, "no session told the library yet")
+			continue
+		}
+
+		assert.True(t, strings.HasSuffix(received(t, runner.copies), "steam-spare"))
+	}
 }
