@@ -15,14 +15,14 @@
 ARG FEDORA_IMAGE=quay.io/fedora/fedora-minimal@sha256:f5526a8368d7466cc0f5a76260dc9d09ade9859c3b7c5aa9c535b984d7fc3d1f
 
 # vah265enc and vaav1enc that change their bitrate without a key frame
-# (patches/gst-va-*-live-bitrate.patch), h265's min-qp with it (gst-va-h265-live-min-qp.patch) and AV1's long GOP (gst-va-av1-gop.patch):
+# (patches/gst-va-*-live-bitrate.patch), h265's min-qp with it (gst-va-h265-live-min-qp.patch) AV1's long GOP (gst-va-av1-gop.patch) and frame rate (gst-va-av1-live-framerate.patch):
 # the VA plugin of the very gst-plugins-bad the base installs from the pinned release,
 # rebuilt with the patches.
 FROM ${FEDORA_IMAGE} AS va-plugin
 ARG GST_VERSION=1.28.7
 # SHA-256 of gst-plugins-bad-${GST_VERSION}.tar.xz from gstreamer.freedesktop.org.
 ARG GST_BAD_SHA256=dc525383c18b2c265bbe6a43d498656cd918aaa130aa4e3abeabcdaa741c3ffe
-COPY patches/gst-va-h265-live-bitrate.patch patches/gst-va-h265-live-min-qp.patch patches/gst-va-av1-live-bitrate.patch patches/gst-va-av1-gop.patch /tmp/
+COPY patches/gst-va-h265-live-bitrate.patch patches/gst-va-h265-live-min-qp.patch patches/gst-va-av1-live-bitrate.patch patches/gst-va-av1-gop.patch patches/gst-va-av1-live-framerate.patch /tmp/
 RUN echo "**** Build the VA plugin of gst-plugins-bad ${GST_VERSION} with the live bitrate ****" \
     && dnf5 -y --setopt=install_weak_deps=False --repo=fedora install \
         meson ninja-build gcc gcc-c++ patch tar xz curl \
@@ -37,6 +37,7 @@ RUN echo "**** Build the VA plugin of gst-plugins-bad ${GST_VERSION} with the li
     && patch -p1 < /tmp/gst-va-h265-live-min-qp.patch \
     && patch -p1 < /tmp/gst-va-av1-live-bitrate.patch \
     && patch -p1 < /tmp/gst-va-av1-gop.patch \
+    && patch -p1 < /tmp/gst-va-av1-live-framerate.patch \
     && meson setup build -Dauto_features=disabled -Dva=enabled -Dgpl=enabled >/dev/null \
     && ninja -C build sys/va/libgstva.so >/dev/null \
     && install -D build/sys/va/libgstva.so /out/libgstva.so

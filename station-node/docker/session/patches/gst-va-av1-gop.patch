@@ -7,8 +7,8 @@ for a key frame when it needs one. The order hint is the frame's number since th
 written in at most 8 bits: it wraps at 256 under the old bound already.
 Applies to gst-plugins-bad 1.28.7, after gst-va-av1-live-bitrate.patch.
 
---- a/sys/va/gstvaav1enc.c	2026-12-17 23:40:37.845919594 +0100
-+++ b/sys/va/gstvaav1enc.c	2026-12-17 23:40:37.855158929 +0100
+--- a/sys/va/gstvaav1enc.c
++++ b/sys/va/gstvaav1enc.c
 @@ -103,7 +103,10 @@
  
  #define DEFAULT_BASE_QINDEX  128
