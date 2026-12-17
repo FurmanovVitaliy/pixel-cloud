@@ -266,8 +266,13 @@ func steamKey(library, client string, sources map[string]string) string {
 }
 
 // takeSpare gives the session the spare session directory if it was made of what the session
-// needs (key): it becomes the session's. False leaves the session to make its own.
+// needs (key): it becomes the session's. False leaves the session to make its own; an ID that is
+// not a session's names no directory and takes nothing.
 func (s *Service) takeSpare(sessionID, key string) (string, bool) {
+	if !sessionIDPattern.MatchString(sessionID) {
+		return "", false
+	}
+
 	s.spare.mu.Lock()
 	defer s.spare.mu.Unlock()
 

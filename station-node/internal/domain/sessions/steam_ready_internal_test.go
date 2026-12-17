@@ -206,6 +206,27 @@ func TestTakeSpare_Gone(t *testing.T) {
 	assert.False(t, s.spare.ready)
 }
 
+// A session ID that is not one names no directory: the spare stays where it is, ready.
+func TestTakeSpare_NotASessionID(t *testing.T) {
+	t.Parallel()
+
+	s := &Service{log: slog.New(slog.DiscardHandler)}
+	s.cfg.SteamDir = t.TempDir()
+	s.spare.key, s.spare.ready = "k", true
+
+	spare := filepath.Join(s.cfg.SteamDir, steamSessionsDir, steamSpare)
+	require.NoError(t, os.MkdirAll(spare, 0o750))
+
+	for _, id := range []string{"../out", ".spare", ""} {
+		_, ok := s.takeSpare(id, "k")
+		assert.False(t, ok, id)
+	}
+
+	assert.True(t, s.spare.ready)
+	assert.DirExists(t, spare)
+	assert.NoDirExists(t, filepath.Join(s.cfg.SteamDir, "out"))
+}
+
 // One spare is made at a time, and a stopping service makes none.
 func TestMakeSpareLater_OneAtATimeAndNotWhenStopping(t *testing.T) {
 	t.Parallel()
