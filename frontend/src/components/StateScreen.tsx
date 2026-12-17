@@ -9,7 +9,8 @@ const icons = {
 
 // StateScreen: one outcome alone in the middle of the space it is given — an icon, a title,
 // a line of explanation and, when there is a way on, a single action. A phone on its side has
-// little height: the icon is smaller and the gaps shrink, so the action stays in sight.
+// little height: the icon is smaller and the gaps shrink, so the action stays in sight. The
+// column is wide enough for a line of explanation to stay one line, or two, on a large screen.
 export function StateScreen({
   kind,
   title,
@@ -26,7 +27,7 @@ export function StateScreen({
       role={kind === 'error' ? 'alert' : 'status'}
       className="grid h-full place-items-center px-5 py-10 text-center short:py-0"
     >
-      <div className="flex max-w-[380px] flex-col items-center">
+      <div className="flex max-w-[48rem] flex-col items-center">
         <span className="flex short:[&>svg]:size-10">{icons[kind]}</span>
         <h2 className="mt-7 text-[22px] font-bold tracking-[-0.01em] short:mt-2">{title}</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-muted text-balance">{text}</p>

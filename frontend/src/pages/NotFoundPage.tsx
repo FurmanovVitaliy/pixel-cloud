@@ -7,7 +7,7 @@ export function NotFoundPage() {
   const { user } = useMe()
   return (
     <div className="grid h-full place-items-center pb-[8vh] text-center short:pb-0">
-      <div className="flex max-w-[440px] flex-col items-center">
+      <div className="flex max-w-[48rem] flex-col items-center">
         <p
           aria-hidden
           className="tabular font-sans text-[clamp(6rem,18vw,11rem)] leading-none font-bold tracking-[-0.04em] text-raised short:text-[5rem]"

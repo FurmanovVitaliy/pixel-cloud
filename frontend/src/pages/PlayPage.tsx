@@ -693,8 +693,8 @@ function Overlay({ children, note }: { children: ReactNode; note?: ReactNode }) 
         >
           {/* Balanced lines: a heading does not leave its last word alone on a line. A heading may run
             wider than the column, up to the screen's edge, and breaks only where the screen is too
-            narrow for it. */}
-          <div className="flex max-w-[460px] flex-col items-center text-balance [&>h1]:w-max [&>h1]:max-w-[calc(100vw-3rem)]">
+            narrow for it. A text runs as wide as a long heading, not in a narrow column of many lines. */}
+          <div className="flex max-w-[460px] flex-col items-center text-balance [&>h1]:w-max [&>h1]:max-w-[calc(100vw-3rem)] [&>p]:w-max [&>p]:max-w-[min(48rem,calc(100vw-3rem))]">
             {children}
           </div>
           {/* The gamepad line is wider than the title column. Outside it, the line stays whole
