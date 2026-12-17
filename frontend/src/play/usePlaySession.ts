@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { ApiError, refreshSession } from '../api/client'
 import { demoApi } from '../api/demo'
 import { gamesApi } from '../api/games'
-import { atQueue, bitrateMessage, nextBitrate, startBitrate, type BitrateState } from './bitrate'
+import { atBrake, atQueue, bitrateMessage, nextBitrate, parseBrake, startBitrate, type BitrateState } from './bitrate'
 import { fpsChoice, type FrameRate } from './frameRate'
 import { loadResolution, screenPixels, screenToSend } from './resolution'
 import { fixedStream, kbpsAt, pathAsked } from './ladder'
@@ -231,6 +231,8 @@ export function usePlaySession(
   const [untrusted, setUntrusted] = useState<UntrustedQuestion | null>(null)
   const [busy, setBusy] = useState<BusyQuestion | null>(null)
   const channel = useRef<RTCDataChannel | null>(null)
+  // The station's last brake, in kbit/s, not yet taken by the regulator.
+  const stationBrake = useRef<number | undefined>(undefined)
   // The pad's state goes on the station's unordered channel without resends where it has one:
   // a lost packet on the reliable one held every later press back for a round trip.
   const padChannel = useRef<RTCDataChannel | null>(null)
@@ -332,8 +334,12 @@ export function usePlaySession(
     // the ladder holds the bitrate.
     const quick = window.setInterval(() => {
       if (!bitrate || fixed.kbps !== undefined || fixed.ladder) return
+      const braked = stationBrake.current
+      stationBrake.current = undefined
       const queue = frames?.queueNow()
-      const cut = queue === undefined ? undefined : atQueue(bitrate, queue)
+      const cut =
+        (braked === undefined ? undefined : atBrake(bitrate, braked)) ??
+        (queue === undefined ? undefined : atQueue(bitrate, queue))
       if (!cut) return
       bitrate = cut
       const ch = channel.current
@@ -425,6 +431,9 @@ export function usePlaySession(
         channel.current = ch
         if (ch) {
           ch.onopen = () => loop.resend()
+          ch.onmessage = (e) => {
+            stationBrake.current = parseBrake(e.data) ?? stationBrake.current
+          }
           loop.resend()
         }
       },

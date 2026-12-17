@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atQueue, BITRATE, bitrateMessage, nextBitrate, startBitrate, type BitrateState } from './bitrate'
+import { atBrake, atQueue, BITRATE, bitrateMessage, nextBitrate, parseBrake, startBitrate, type BitrateState } from './bitrate'
 import { readSample, streamDelay, type StreamSample } from './sample'
 
 // A second of a stream that comes as asked for, through a path of the given round trip.
@@ -387,5 +387,28 @@ describe('readSample', () => {
     const first = readSample([inbound({ bytesReceived: 5_000_000, packetsLost: 4 })], undefined)!
     expect(first.sample).toMatchObject({ kbps: 0, lost: 4, lostNow: 0 })
     expect(streamDelay(first.sample)).toBeUndefined()
+  })
+})
+
+describe("the station's brake", () => {
+  it('cuts the page there, as a deep cut of its own', () => {
+    const state: BitrateState = { target: 6000, most: 25000, calm: 3, rest: 0, over: 1.1 }
+    const cut = atBrake(state, 2100)
+    expect(cut?.target).toBeLessThanOrEqual(2100)
+    expect(cut?.target).toBeGreaterThan(1500)
+    expect(cut?.estimate).toBeCloseTo(2100 / 0.8)
+    expect(cut?.rest).toBe(BITRATE.restSeconds)
+    expect(cut?.sinceFall).toBe(0)
+  })
+
+  it('leaves a page that asks no more', () => {
+    expect(atBrake({ target: 2000, most: 25000, calm: 0, rest: 0 }, 2100)).toBeUndefined()
+  })
+
+  it('is read from its message only', () => {
+    expect(parseBrake('{"type":"brake","kbps":2100}')).toBe(2100)
+    expect(parseBrake('{"type":"rumble"}')).toBeUndefined()
+    expect(parseBrake('not json')).toBeUndefined()
+    expect(parseBrake(new ArrayBuffer(2))).toBeUndefined()
   })
 })

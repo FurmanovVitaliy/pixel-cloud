@@ -223,3 +223,11 @@ func TestBrakeCutsADeepQueueWithoutLoss(t *testing.T) {
 		t.Errorf("braked to %d kbit/s, want ~4800", brakes[0].kbps)
 	}
 }
+
+func TestBrakeMessage(t *testing.T) {
+	t.Parallel()
+
+	if got := brakeMessage(2100); got != `{"type":"brake","kbps":2100}` {
+		t.Fatalf("brakeMessage(2100) = %s", got)
+	}
+}

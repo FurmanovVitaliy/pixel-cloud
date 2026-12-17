@@ -160,6 +160,8 @@ type Peer struct {
 	portGuesses int
 	audio       *webrtc.TrackLocalStaticRTP
 	handlers    Handlers
+	// input is the input channel once made: the station tells the page its brake there.
+	input *atomic.Pointer[webrtc.DataChannel]
 	// playoutID is the id the answer gave the playout-delay extension, 0 without it; playout
 	// is what the packets say of the player's buffer, nil until the player chooses.
 	playoutID atomic.Uint32
@@ -184,11 +186,19 @@ type Peer struct {
 // New creates a WebRTC peer.
 func New(cfg Config, handlers Handlers, log *slog.Logger) (*Peer, error) {
 	counts := &resends{mend: handlers.OnKeyframeRequest}
+	input := &atomic.Pointer[webrtc.DataChannel]{}
 	brakes := newBrake(func(kbps int) {
 		log.Info("the station's brake", slog.Int("kbps", kbps))
 
 		if handlers.OnBrake != nil {
 			handlers.OnBrake(kbps)
+		}
+
+		// The page is told, so its regulator cuts there too: under the brake its frames come on
+		// time, it does not see the fall, and it kept asking 6 Mbit/s of a path of 3 (bench
+		// 2026-12-17, cliff).
+		if ch := input.Load(); ch != nil && ch.ReadyState() == webrtc.DataChannelStateOpen {
+			_ = ch.SendText(brakeMessage(kbps))
 		}
 	})
 	brakes.queue = handlers.OnQueue
@@ -215,7 +225,7 @@ func New(cfg Config, handlers Handlers, log *slog.Logger) (*Peer, error) {
 
 	p := &Peer{
 		conn: conn, handlers: handlers, log: log, h265: cfg.H265, av1: cfg.AV1, fec: cfg.FEC, portGuesses: cfg.PortGuesses,
-		resends: counts, done: make(chan struct{}),
+		resends: counts, done: make(chan struct{}), input: input,
 	}
 	if err := p.setup(cfg.H264Profile, cfg.Identity); err != nil {
 		_ = conn.Close()
@@ -446,6 +456,8 @@ func (p *Peer) setup(profile string, identity ed25519.PrivateKey) error {
 	if err != nil {
 		return fmt.Errorf("create data channel: %w", err)
 	}
+
+	p.input.Store(input)
 
 	input.OnMessage(func(msg webrtc.DataChannelMessage) {
 		if len(msg.Data) > 0 {

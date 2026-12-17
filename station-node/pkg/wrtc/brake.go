@@ -2,6 +2,7 @@ package wrtc
 
 import (
 	"encoding/binary"
+	"strconv"
 	"sync"
 	"time"
 
@@ -38,6 +39,11 @@ const (
 	brakeDeep      = 300 * time.Millisecond
 	brakeGotSpan   = 50 * time.Millisecond
 )
+
+// brakeMessage tells the page the station's brake: {"type":"brake","kbps":N}.
+func brakeMessage(kbps int) string {
+	return `{"type":"brake","kbps":` + strconv.Itoa(kbps) + `}`
+}
 
 // sentPacket is a packet the station sent with a transport-wide sequence number.
 type sentPacket struct {

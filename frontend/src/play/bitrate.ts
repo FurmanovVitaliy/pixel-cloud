@@ -224,6 +224,30 @@ export function atQueue(state: BitrateState, queueMs: number): BitrateState | un
   return cutAt(state, cameOf(state, state.lastKbps), downShare(queueMs, deep), deep)
 }
 
+// The station's brake cuts its encoder to this share of what the path delivered
+// (station-node pkg/wrtc/brake.go, brakeTo).
+const BRAKE_SHARE = 0.8
+
+// atBrake takes the station's brake as a deep cut of the page's own: the station saw the path fall
+// by the browser's transport feedback, and under its brake the frames come on time — the page
+// does not see the fall and kept asking 6 Mbit/s of a path of 3 (bench 2026-12-17, cliff).
+// Undefined when the page asks no more than that already.
+export function atBrake(state: BitrateState, kbps: number): BitrateState | undefined {
+  if (!(kbps > 0) || kbps >= state.target) return undefined
+  return cutAt({ ...state, over: undefined }, kbps / BRAKE_SHARE, BRAKE_SHARE, true)
+}
+
+// parseBrake reads the station's {"type":"brake","kbps":N}; undefined for any other message.
+export function parseBrake(data: unknown): number | undefined {
+  if (typeof data !== 'string') return undefined
+  try {
+    const msg = JSON.parse(data) as { type?: unknown; kbps?: unknown }
+    return msg.type === 'brake' && typeof msg.kbps === 'number' && msg.kbps > 0 ? msg.kbps : undefined
+  } catch {
+    return undefined
+  }
+}
+
 // nextBitrate takes one second of the stream and the queue at its end (FrameDelay) and gives the
 // state for the next.
 export function nextBitrate(state: BitrateState, sample: StreamSample, queueMs?: number): BitrateState {
