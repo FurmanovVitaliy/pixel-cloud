@@ -233,7 +233,13 @@ export function atQueue(state: BitrateState, queueMs: number): BitrateState | un
 // no more than that already.
 export function atBrake(state: BitrateState, kbps: number): BitrateState | undefined {
   if (!(kbps > 0) || kbps >= state.target) return undefined
-  return { ...state, target: Math.max(BITRATE.least, Math.floor(kbps / BITRATE.step) * BITRATE.step), calm: 0, rest: BITRATE.restSeconds, sinceCut: 0 }
+  return {
+    ...state,
+    target: Math.max(BITRATE.least, Math.floor(kbps / BITRATE.step) * BITRATE.step),
+    calm: 0,
+    rest: BITRATE.restSeconds,
+    sinceCut: 0,
+  }
 }
 
 // parseBrake reads the station's {"type":"brake","kbps":N}; undefined for any other message.

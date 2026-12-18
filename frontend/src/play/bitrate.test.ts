@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { atBrake, atQueue, BITRATE, bitrateMessage, nextBitrate, parseBrake, startBitrate, type BitrateState } from './bitrate'
+import {
+  atBrake,
+  atQueue,
+  BITRATE,
+  bitrateMessage,
+  nextBitrate,
+  parseBrake,
+  startBitrate,
+  type BitrateState,
+} from './bitrate'
 import { readSample, streamDelay, type StreamSample } from './sample'
 
 // A second of a stream that comes as asked for, through a path of the given round trip.
@@ -391,7 +400,7 @@ describe('readSample', () => {
 })
 
 describe("the station's brake", () => {
-  it('cuts the target there and rests, the estimate and its wait the page\'s own', () => {
+  it("cuts the target there and rests, the estimate and its wait the page's own", () => {
     const state: BitrateState = { target: 6000, most: 25000, calm: 3, rest: 0, estimate: 9000, nearWait: 8 }
     const cut = atBrake(state, 2100)
     expect(cut?.target).toBe(2000)
