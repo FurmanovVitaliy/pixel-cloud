@@ -3,7 +3,7 @@
 > Purpose: document how PixelCloud evaluates streaming latency, freezes, and bandwidth utilization, the validated baseline numbers, and the controller/encoder approaches that were tested and rejected.
 > Scope: synthetic network-impairment test methodology, latency breakdown, validated 1080p/1440p baselines, and rejected optimizations; excludes raw private benchmark logs and internal test-harness scripts.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10)
+> Verified against: `04aa682` (2026-12-18)
 > Primary code paths:
 >   - frontend/src/play/bitrate.ts
 >   - frontend/src/play/sample.ts
@@ -14,6 +14,7 @@
 >   - streaming.md
 >   - ../decisions/ADR-0002-station-initiates-webrtc.md
 >   - ../decisions/ADR-0006-single-frame-delay-bitrate-controller.md
+>   - ../decisions/ADR-0009-station-brake-two-loops.md
 > Update triggers:
 >   - frontend/src/play/bitrate.ts
 >   - station-node/docker/session/video-encoder.py
@@ -87,6 +88,25 @@ Enabling `always-copy=true` on `pipewiresrc` in `station-node/docker/session/ses
 ### Dynamic `min-qp` on scene cuts
 
 On AMD VCN hardware encoding (`vah265enc`), a scene cut with an unconstrained quantizer floor produced `1.4 MB` I-frames at `25 Mbit/s`, causing packet loss and `3.2 s` freezes even on clean Wi-Fi. Scaling `min-qp` dynamically with target bitrate (`station-node/docker/session/video-encoder.py — min_qp_for`, floor `24` at `25 Mbit/s` and above, `+4` per halving of bitrate, capped at `40`) capped peak scene-cut I-frames at `~181 KB`, eliminated scene-cut freezes on clean Wi-Fi, and dropped clean-Wi-Fi `p50`/`p95` delay from `95/108 ms` to `49–51/61–65 ms`.
+
+### Station brake (paired runs, 2026-12-17)
+
+The station brake ([ADR-0009](../decisions/ADR-0009-station-brake-two-loops.md), [streaming.md](streaming.md#station-brake)) against the page's controller alone, two full sets per side:
+
+| Scenario | Metric | Without | With |
+|---|---|---|---|
+| Bandwidth cliff `25 → 3 Mbit/s` | reaction | `2.45 s` | `0.2 s` |
+| 4G stall storm | reaction / bandwidth use / longest freeze | `3.3 s` / `0.40` / `13.3 s` | `0.5 s` / `0.61` / `10.7 s` |
+| Radio loss (`lossy`) | freezes per 5 min | `10.2` | `5.1` |
+| Bufferbloat | delay `p95` / bandwidth use | `194 ms` / `0.62` | `104 ms` / `0.52` |
+| Noisy Wi-Fi | bandwidth use | `0.71` | `0.69` (within noise) |
+
+### AV1 against H.265 (AMD VCN4, 2026-12-18)
+
+- **Encoder cost at 2560×1440** (1800 frames, CBR `20 Mbit/s`, no game load): `vah265enc` `3.4–3.5 ms` a frame at any `target-usage`; `vaav1enc` `8.9 ms` at the default `4`, `15.7 ms` at `7`, `3.9 ms` at `1`. The session runs `vaav1enc` at `target-usage=1`.
+- **Picture at 8 Mbit/s asked** (1080p60 Big Buck Bunny, paired, 2 runs per side): VMAF `96.1–96.2 → 99.2–99.8`, 5th percentile `84–87 → 97.7–99.5`; AV1 sent `5.8 Mbit/s` against `8.9` for H.265, as the encoder had nothing more to spend on this clip.
+- **Under the controller:** on this clip AV1 sends about `0.66` of the target, and the page raises its target only while the stream fills at least `0.8` of it, so the target settles lower (about `9.5` against `13.4 Mbit/s`). On a bandwidth cliff and in a 4G stall storm AV1 froze `2.5–3 s` longer per 3 minutes than H.265 in every paired set; the cause is not yet known.
+- **Glass latency across codecs** on the bench reflects the bench browser's decoder and jitter buffer, which changed sign between paths; AV1 frames do arrive slightly less evenly (spread `p95` `+2–3 ms`).
 
 ## 5. Approaches tested and rejected
 
