@@ -265,7 +265,7 @@ fi
 # group, holds none.
 # vaav1enc at target-usage=1: on AMD's VCN the fastest, not the default 4 (2560x1440, 1800 frames:
 # 3.9 ms a frame against 8.9 at 4 and 15.7 at 7; vah265enc 3.4-3.5 at any). At 4 it took ~15 ms
-# a frame at 1440p under a game, and the capture starved behind it (KI-235).
+# a frame at 1440p under a game, and the capture starved behind it.
 # Each has its own upload to the GPU: an encoder keeps the last frames it took, and from a
 # shared pool that starved the other one for seconds after a switch.
 # pipewiresrc copies each frame out of gamescope's buffer (always-copy): vapostproc took 2560x1440

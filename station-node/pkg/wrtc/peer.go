@@ -296,7 +296,7 @@ func newAPI(cfg Config, counts *resends, brakes *brake) (*webrtc.API, error) {
 
 	// Outside FlexFEC: a packet carries its number before FlexFEC copies it to protect it — inside,
 	// the browser mended a loss with a wrong packet and its decoder stopped at it for good (bench
-	// 2026-11-30, ADR-071). FlexFEC's own packets carry none. Inside the NACK responder: each resend
+	// 2026-11-30). FlexFEC's own packets carry none. Inside the NACK responder: each resend
 	// goes with a new number, not its original's, so the feedback tells of each packet sent.
 	sequencer, err := twcc.NewHeaderExtensionInterceptor()
 	if err != nil {

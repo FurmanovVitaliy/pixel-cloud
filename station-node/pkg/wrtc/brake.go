@@ -17,7 +17,7 @@ import (
 // second or two late (its stats a second apart, the cut held back a second by its own rest: the
 // bench 2026-11-30, cliff 25 -> 3: 1.8-2.1 s over the path, the overshoot 6.5 s of the 12.4 s in
 // freezes). The brake only ever lowers the encoder, once a second at most, and the session holds the
-// page's requests under it a while (video_control.go brakeHold); the page's regulator goes on as before (ADR-066).
+// page's requests under it a while (video_control.go brakeHold); the page's regulator goes on as before (ADR-0009).
 //
 // A fall, not a 4G gap: over the last brakeWindow of packets sent, the queue is deep (the newest
 // packet's one-way delay over the least of brakeBaseFor) and the path delivered under brakeShare
