@@ -13,8 +13,8 @@ lines:
     keyframe           the next frame is a key frame
     codec <name>       the frames go to that codec's encoder from now on, from a key frame
     fps <n>            the frames per second the encoders get, n up to the pipeline's own;
-                       vah265enc takes it from the next frame,
-                       vah264enc and vaav1enc start anew with a key frame
+                       vah265enc and vaav1enc take it from the next frame,
+                       vah264enc starts anew with a key frame
 
 Each codec has an encoder named "enc-<codec>" behind a valve named "valve-<codec>"; the first
 codec named on the command line gets the frames from the start, the others none. All start at

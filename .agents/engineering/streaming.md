@@ -3,7 +3,7 @@
 > Purpose: explain how PixelCloud captures, encodes, transports, and adapts game video, audio, and input over WebRTC.
 > Scope: `station-node/docker/session/video-encoder.py`, `station-node/pkg/wrtc/`, `station-node/internal/domain/sessions/video_control.go`, and `frontend/src/play/bitrate.ts`. Raw benchmark journals stay private.
 > Status: CURRENT
-> Verified against: `cand/b1` `5b7ecd8` (2026-12-17)
+> Verified against: `5b7ecd8` (station brake), `b35862c` (AV1) (2026-12-18)
 > Primary code paths:
 >   - `station-node/docker/session/video-encoder.py`
 >   - `station-node/internal/domain/sessions/video_control.go`
@@ -44,8 +44,10 @@ flowchart LR
   - `bitrate <kbit/s>` — updates encoder bitrate (and `vah265enc` `min-qp`; `vah264enc` starts a new GOP with a keyframe).
   - `keyframe` — forces the next frame to be a keyframe.
   - `codec <name>` — switches the active `valve-<codec>` on a keyframe.
-  - `fps <n>` — adjusts the `fps` capsfilter within the session's configured ceiling.
-- **Clients ask for H.265:** the station takes the first codec of the client's answer; the browser and the TV app (`PLAY_CODEC`) put H.265 first. With `vaav1enc` at 2560×1440, gamescope's PipeWire stream ran out of buffers under Stalker 2 and the capture failed within 1–12 minutes; with `vah265enc` the same game ran 34 minutes without a capture error.
+  - `fps <n>` — adjusts the `fps` capsfilter within the session's configured ceiling; `vah265enc` and `vaav1enc` take a new rate at or below the one they opened at from the next frame, without a key frame (the image's `gst-va-h265-live-bitrate.patch`, `gst-va-av1-live-framerate.patch`).
+- **Codec choice:** the station offers H.265, H.264 and last AV1, and takes AV1 only when the client's answer puts it first, else H.265 when the answer has it, else H.264. The browser (`frontend/src/play/codec.ts`) asks `MediaCapabilities` once whether the device decodes the station's largest stream (1440p, 120 fps, 25 Mbit/s) in AV1 smoothly and power-efficiently, and then puts AV1 first; otherwise it keeps the station's order. The TV app (`PLAY_CODEC`) asks for H.265. `?codec=av1|h265|h264` asks for one on any device. A connection in AV1 that decodes nothing falls back to the station's order for the rest of the page.
+- **AV1 encoder settings:** `vaav1enc` runs at `target-usage=1`, the fastest on AMD VCN. At 2560×1440 it took `3.9 ms` a frame against `8.9 ms` at the default `4` (and `15.7 ms` at `7`); `vah265enc` takes `3.4–3.5 ms`. At `4`, under a game at 1440p, it fell behind the capture, and gamescope's PipeWire stream ran out of buffers. Its GOP may be up to `32768` frames, as `vah265enc`'s (`gst-va-av1-gop.patch`; upstream caps it at `1024`, a key frame every 17 s at 60 fps).
+- **AV1 on the bench** (paired, 8 Mbit/s asked, Big Buck Bunny): VMAF `96 → 99.2–99.8`, 5th percentile `84–87 → 97.7–99.5`, at `8.9 → 5.8 Mbit/s` sent; encode time on par. AV1 frames arrive slightly less evenly (spread p95 `+2–3 ms`).
 - **The capture never waits:** the queue right after `pipewiresrc` is `leaky=downstream`. An encoder that falls behind loses frames instead of blocking `pipewiresrc`, which would stop taking gamescope's frames until gamescope's PipeWire stream ran out of buffers and the capture failed.
 - **Capture failures:** an error of the `capture` element restarts only that element (NULL → PLAYING, reconnecting to gamescope's PipeWire node) after a pause that grows from 0.1 to 2 s, until it has kept failing for 30 s (a start that lasted 5 s begins the count again); its EOS is held back so the encoders and the sink keep running. Any other pipeline error, or a capture that keeps failing, ends the encoder and with it the session (`session.sh` waits on it). The pipeline runs on the system clock: the clock `pipewiresrc` provides stops with the capture, and a restarted capture would then stamp every frame with the same time.
 

@@ -1,0 +1,132 @@
+vaav1enc: a new frame rate alone in the input caps goes to the next frame, without a new sequence.
+
+As vah265enc (gst-va-h265-live-bitrate.patch): GStreamer 1.28 reopens the VA encoder on any new
+caps and starts again with a key frame, and the station switches 60 <-> 30 fps while a player
+plays (under the station's least bitrate), so each switch was a key frame. A new frame rate
+alone, at or below the rate the encoder was opened at, while encoding in CBR, now goes with the
+next frame; the frame rate parameter goes before the rate control's, as the driver divides the
+bitrate into each frame's budget by it. Above the opened rate the encoder is reopened, as
+upstream does.
+Applies to gst-plugins-bad 1.28.7, after gst-va-av1-live-bitrate.patch and gst-va-av1-gop.patch.
+
+--- a/sys/va/gstvaav1enc.c
++++ b/sys/va/gstvaav1enc.c
+@@ -290,6 +290,11 @@
+   /* PixelCloud: a bitrate set while encoding in CBR, applied from the next frame without a new
+    * sequence; 0 for none. */
+   gint live_bitrate;
++  /* PixelCloud: a new frame rate alone in the input caps, applied from the next frame without a
++   * new sequence; the rate the encoder was opened at bounds it. */
++  gint live_framerate;
++  gint opened_fps_n;
++  gint opened_fps_d;
+ 
+   struct
+   {
+@@ -1850,6 +1855,58 @@
+   memset (&self->sequence_hdr, 0, sizeof (self->sequence_hdr));
+ }
+ 
++/* PixelCloud: whether the new caps differ from those encoding now in the frame rate alone, at or
++ * below the rate the encoder was opened at, while encoding in CBR. */
++static gboolean
++_av1_framerate_only (GstVaAV1Enc * self, GstVideoCodecState * state)
++{
++  GstVaBaseEnc *base = GST_VA_BASE_ENC (self);
++  gint fps_n = GST_VIDEO_INFO_FPS_N (&state->info);
++  gint fps_d = GST_VIDEO_INFO_FPS_D (&state->info);
++  GstCaps *was, *now;
++  gboolean same;
++
++  if (!base->input_state || !base->input_state->caps || !base->encoder
++      || !gst_va_encoder_is_open (base->encoder)
++      || self->rc.rc_ctrl_mode != VA_RC_CBR)
++    return FALSE;
++  if (fps_n <= 0 || fps_d <= 0 || self->opened_fps_n <= 0
++      || self->opened_fps_d <= 0)
++    return FALSE;
++  if ((guint64) fps_n * self->opened_fps_d >
++      (guint64) self->opened_fps_n * fps_d)
++    return FALSE;
++
++  was = gst_caps_copy (base->input_state->caps);
++  now = gst_caps_copy (state->caps);
++  gst_structure_remove_field (gst_caps_get_structure (was, 0), "framerate");
++  gst_structure_remove_field (gst_caps_get_structure (now, 0), "framerate");
++  same = gst_caps_is_equal (was, now);
++  gst_caps_unref (was);
++  gst_caps_unref (now);
++  return same;
++}
++
++/* PixelCloud: GStreamer 1.28 reopens the VA encoder on any new caps and starts again with a key
++ * frame; the station switches 60 <-> 30 fps while a player plays, and each switch was a key
++ * frame. A new frame rate alone goes to the next frame instead, as vah265enc's. */
++static gboolean
++gst_va_av1_enc_set_format (GstVideoEncoder * venc, GstVideoCodecState * state)
++{
++  GstVaBaseEnc *base = GST_VA_BASE_ENC (venc);
++  GstVaAV1Enc *self = GST_VA_AV1_ENC (venc);
++
++  if (!_av1_framerate_only (self, state))
++    return GST_VIDEO_ENCODER_CLASS (parent_class)->set_format (venc, state);
++
++  gst_video_codec_state_unref (base->input_state);
++  base->input_state = gst_video_codec_state_ref (state);
++  GST_VIDEO_INFO_FPS_N (&base->in_info) = GST_VIDEO_INFO_FPS_N (&state->info);
++  GST_VIDEO_INFO_FPS_D (&base->in_info) = GST_VIDEO_INFO_FPS_D (&state->info);
++  g_atomic_int_set (&self->live_framerate, TRUE);
++  return TRUE;
++}
++
+ static gboolean
+ gst_va_av1_enc_flush (GstVideoEncoder * venc)
+ {
+@@ -2888,6 +2945,8 @@
+     GST_ERROR_OBJECT (self, "Failed to open the VA encoder.");
+     return FALSE;
+   }
++  self->opened_fps_n = GST_VIDEO_INFO_FPS_N (&base->in_info);
++  self->opened_fps_d = GST_VIDEO_INFO_FPS_D (&base->in_info);
+ 
+   /* Add some tags */
+   gst_va_base_enc_add_codec_tag (base, "AV1");
+@@ -3925,6 +3984,15 @@
+      * with the sequence. */
+     {
+       guint live = (guint) g_atomic_int_exchange (&self->live_bitrate, 0);
++      gboolean fps = g_atomic_int_exchange (&self->live_framerate, FALSE);
++      if (fps) {
++        base->frame_duration = gst_util_uint64_scale (GST_SECOND,
++            GST_VIDEO_INFO_FPS_D (&base->in_info),
++            GST_VIDEO_INFO_FPS_N (&base->in_info));
++        GST_INFO_OBJECT (self, "framerate %d/%d from frame %d without a new sequence",
++            GST_VIDEO_INFO_FPS_N (&base->in_info),
++            GST_VIDEO_INFO_FPS_D (&base->in_info), va_frame->frame_num);
++      }
+       if (live > 0) {
+         self->rc.max_bitrate = live;
+         self->rc.target_bitrate = live;
+@@ -3933,7 +4001,14 @@
+         _av1_calculate_bitrate_hrd (self);
+         GST_INFO_OBJECT (self, "bitrate %u kbps from frame %d without a new sequence",
+             live, va_frame->frame_num);
++      }
++      if (live > 0 || fps) {
++        /* A key frame sends all of them below. The frame rate goes first: the driver divides
++         * the bitrate by it into each frame's budget. */
+         if (va_frame->frame_num != 0) {
++          if (fps && !gst_va_base_enc_add_frame_rate_parameter (base,
++                  va_frame->base.picture))
++            return GST_FLOW_ERROR;
+           if (!gst_va_base_enc_add_rate_control_parameter (base,
+                   va_frame->base.picture,
+                   self->rc.rc_ctrl_mode, self->rc.max_bitrate_bits,
+@@ -4489,6 +4564,7 @@
+   object_class->get_property = gst_va_av1_enc_get_property;
+ 
+   venc_class->flush = GST_DEBUG_FUNCPTR (gst_va_av1_enc_flush);
++  venc_class->set_format = GST_DEBUG_FUNCPTR (gst_va_av1_enc_set_format);
+   va_enc_class->reset_state = GST_DEBUG_FUNCPTR (gst_va_av1_enc_reset_state);
+   va_enc_class->reconfig = GST_DEBUG_FUNCPTR (gst_va_av1_enc_reconfig);
+   va_enc_class->new_frame = GST_DEBUG_FUNCPTR (gst_va_av1_enc_new_frame);

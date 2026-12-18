@@ -43,9 +43,9 @@ FPS="${FPS:-60}"
 CAPTURE_HZ="${CAPTURE_HZ:-$((FPS * 2))}"
 VIDEO_BITRATE="${VIDEO_BITRATE:-5000}" # kbit/s
 VIDEO_GOP="${VIDEO_GOP:-20}"
-# vah265enc takes up to 32768 frames (the image's patch), vah264enc and vaav1enc up to 1024.
+# vah265enc and vaav1enc take up to 32768 frames (the image's patches), vah264enc up to 1024.
 VIDEO_GOP_H264=$((VIDEO_GOP < 1024 ? VIDEO_GOP : 1024))
-VIDEO_GOP_AV1=$VIDEO_GOP_H264
+VIDEO_GOP_AV1=$((VIDEO_GOP < 32768 ? VIDEO_GOP : 32768))
 VIDEO_PKT_SIZE="${VIDEO_PKT_SIZE:-1400}"
 VIDEO_PROFILE="${VIDEO_PROFILE:-constrained-baseline}"
 MEDIA_DRIVER="${MEDIA_DRIVER:-vaapi}"
@@ -263,6 +263,9 @@ fi
 # player's browser takes H.265 or, the TV app, AV1. The other encoders get
 # nothing and cost nothing. vaav1enc holds gf-group-size - 1 frames back: one, no golden frame
 # group, holds none.
+# vaav1enc at target-usage=1: on AMD's VCN the fastest, not the default 4 (2560x1440, 1800 frames:
+# 3.9 ms a frame against 8.9 at 4 and 15.7 at 7; vah265enc 3.4-3.5 at any). At 4 it took ~15 ms
+# a frame at 1440p under a game, and the capture starved behind it (KI-235).
 # Each has its own upload to the GPU: an encoder keeps the last frames it took, and from a
 # shared pool that starved the other one for seconds after a switch.
 # pipewiresrc copies each frame out of gamescope's buffer (always-copy): vapostproc took 2560x1440
@@ -304,7 +307,7 @@ else
         ! h265parse ! rtph265pay name=pay-h265 config-interval=-1 mtu="$VIDEO_PKT_SIZE" pt=97 ! rtp. \
         frames. ! valve name=valve-av1 drop=true \
         ! vapostproc ! 'video/x-raw(memory:VAMemory),format=NV12' ! queue max-size-buffers=3 \
-        ! vaav1enc name=enc-av1 key-int-max="$VIDEO_GOP_AV1" gf-group-size=1 rate-control=cbr \
+        ! vaav1enc name=enc-av1 key-int-max="$VIDEO_GOP_AV1" gf-group-size=1 rate-control=cbr target-usage=1 \
         ! av1parse ! 'video/x-av1,stream-format=obu-stream,alignment=tu' \
         ! rtpav1pay name=pay-av1 mtu="$VIDEO_PKT_SIZE" pt=98 ! rtp. \
         funnel name=rtp ! udpsink host="$RTP_HOST" port="$VIDEO_PORT" sync=false >"$HOME/logs/video.log" 2>&1 &
