@@ -4,6 +4,7 @@
 - Date: 2026-12-08
 - Related: [`../engineering/streaming.md`](../engineering/streaming.md), [`../engineering/performance.md`](../engineering/performance.md), [`ADR-0002-station-initiates-webrtc.md`](ADR-0002-station-initiates-webrtc.md)
 - Supersedes: none
+- Amended by: [`ADR-0009-station-brake-two-loops.md`](ADR-0009-station-brake-two-loops.md) — a station brake acts on a fall of the path
 
 ## Context
 

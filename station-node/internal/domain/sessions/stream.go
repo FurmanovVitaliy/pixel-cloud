@@ -47,6 +47,8 @@ func (s *Service) StartStreaming(ctx context.Context, sessionID string, sink str
 			devices.video.restart()
 		},
 		OnKeyframeRequest: devices.video.keyframe,
+		OnBrake:           devices.video.brake,
+		OnQueue:           devices.video.pathQueue,
 		OnCodec:           devices.video.useCodec,
 		OnEnded: func() {
 			devices.video.idle()

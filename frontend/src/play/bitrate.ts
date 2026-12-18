@@ -224,6 +224,29 @@ export function atQueue(state: BitrateState, queueMs: number): BitrateState | un
   return cutAt(state, cameOf(state, state.lastKbps), downShare(queueMs, deep), deep)
 }
 
+// atBrake takes the station's brake: the station saw the path fall by the browser's transport
+// feedback, and under its brake the frames come on time — the page does not see the fall and kept
+// asking 6 Mbit/s of a path of 3 (bench 2026-12-17, cliff). The target goes there and rests; the
+// page's estimate and its wait near it stay its own: taken as the page's own deep cut, the brake set
+// the estimate under the path and the page stood at 2.25 Mbit/s a minute after the path came back.
+// The station's ceiling holds the steps up from there under the path. Undefined when the page asks
+// no more than that already.
+export function atBrake(state: BitrateState, kbps: number): BitrateState | undefined {
+  if (!(kbps > 0) || kbps >= state.target) return undefined
+  return { ...state, target: Math.max(BITRATE.least, Math.floor(kbps / BITRATE.step) * BITRATE.step), calm: 0, rest: BITRATE.restSeconds, sinceCut: 0 }
+}
+
+// parseBrake reads the station's {"type":"brake","kbps":N}; undefined for any other message.
+export function parseBrake(data: unknown): number | undefined {
+  if (typeof data !== 'string') return undefined
+  try {
+    const msg = JSON.parse(data) as { type?: unknown; kbps?: unknown }
+    return msg.type === 'brake' && typeof msg.kbps === 'number' && msg.kbps > 0 ? msg.kbps : undefined
+  } catch {
+    return undefined
+  }
+}
+
 // nextBitrate takes one second of the stream and the queue at its end (FrameDelay) and gives the
 // state for the next.
 export function nextBitrate(state: BitrateState, sample: StreamSample, queueMs?: number): BitrateState {

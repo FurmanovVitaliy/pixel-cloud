@@ -148,13 +148,13 @@ func TestResendsHoldsBackLateAndTooManyResends(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	// A second of video: 1000 packets of 1000 bytes and their headers.
+	// A second of video: 1000 packets of 1000 bytes and their headers, a millisecond apart.
 	for seq := range uint16(1000) {
 		write(seq, 1000)
+		now = now.Add(time.Millisecond)
 	}
 
 	// The next second: its first packet, then a resend of the first second's — its frame is gone.
-	now = now.Add(time.Second)
 
 	write(1000, 1000)
 	write(0, 1000)
@@ -171,6 +171,44 @@ func TestResendsHoldsBackLateAndTooManyResends(t *testing.T) {
 	c := counts.second()
 	assert.Equal(t, int64(0.3*1000*1012)/1012, c.resent)
 	assert.Equal(t, int64(401)-c.resent, c.held)
+}
+
+// A cut of the encoder lowers the resends within a quarter second: they follow the video of the last
+// quarter when it is less than the last second's.
+func TestResendsFollowACutOfTheEncoder(t *testing.T) {
+	t.Parallel()
+
+	now := time.Unix(0, 0)
+	counts := &resends{}
+	r := &resendsInterceptor{counts: counts, now: func() time.Time { return now }}
+	video := r.BindLocalStream(&interceptor.StreamInfo{SSRC: 1, MimeType: "video/H265"},
+		interceptor.RTPWriterFunc(func(*rtp.Header, []byte, interceptor.Attributes) (int, error) { return 0, nil }))
+	write := func(seq uint16, size int) {
+		_, err := video.Write(&rtp.Header{SSRC: 1, SequenceNumber: seq}, make([]byte, size), nil)
+		require.NoError(t, err)
+	}
+
+	// A second at 1000 packets, then a quarter at a tenth of it: the encoder was cut.
+	seq := uint16(0)
+	for range 1000 {
+		write(seq, 1000)
+		seq++
+		now = now.Add(time.Millisecond)
+	}
+	for range 25 {
+		write(seq, 1000)
+		seq++
+		now = now.Add(10 * time.Millisecond)
+	}
+
+	// Resends of the newest packet now: 30 % of 100 packets a second, under the floor of 64 KiB.
+	for range 400 {
+		write(seq-1, 1000)
+	}
+
+	c := counts.second()
+	assert.Equal(t, int64(resendFloorBytes)/1012, c.resent)
+	assert.Equal(t, 400-c.resent, c.held)
 }
 
 // An asked packet the responder's buffer no longer holds, or one never sent, is missed; the age of

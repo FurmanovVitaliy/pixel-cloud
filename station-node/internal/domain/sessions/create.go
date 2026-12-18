@@ -295,6 +295,8 @@ func (s *Service) prepare(
 			return nil, sessionDevices{}, nil, apperror.Wrap(err, ErrResourcesNotUsable)
 		}
 
+		video.log = s.log
+
 		if mic, err = listenHelper(dir, MicSocketName, nil); err != nil { //coverage:ignore see above
 			text.close()
 			video.close()

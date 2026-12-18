@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/pion/interceptor"
+	"github.com/pion/interceptor/pkg/twcc"
 	"github.com/pion/rtcp"
 	"github.com/pion/webrtc/v4"
 )
@@ -126,6 +127,12 @@ type Handlers struct {
 	// OnKeyframeRequest is called when the remote side reports a lost picture (PLI, FIR): it
 	// shows nothing new until a key frame.
 	OnKeyframeRequest func()
+	// OnBrake is called with the bitrate, in kbit/s, to cut the encoder to at once: the path
+	// fell under the stream (brake.go). It returns the bitrate it cut to, 0 when it did not cut.
+	OnBrake func(kbps int) int
+	// OnQueue is told the path's queue, as the browser's transport-wide feedback shows it, every
+	// 50-100 ms (brake.go).
+	OnQueue func(queue time.Duration)
 	// OnClosed is called once when the connection has failed or was closed by the remote side.
 	OnClosed func()
 	// OnKeysOpen is called when the keys channel opens, with the sender of the
@@ -153,6 +160,8 @@ type Peer struct {
 	portGuesses int
 	audio       *webrtc.TrackLocalStaticRTP
 	handlers    Handlers
+	// input is the input channel once made: the station tells the page its brake there.
+	input *atomic.Pointer[webrtc.DataChannel]
 	// playoutID is the id the answer gave the playout-delay extension, 0 without it; playout
 	// is what the packets say of the player's buffer, nil until the player chooses.
 	playoutID atomic.Uint32
@@ -177,8 +186,26 @@ type Peer struct {
 // New creates a WebRTC peer.
 func New(cfg Config, handlers Handlers, log *slog.Logger) (*Peer, error) {
 	counts := &resends{mend: handlers.OnKeyframeRequest}
+	input := &atomic.Pointer[webrtc.DataChannel]{}
+	brakes := newBrake(func(kbps int) {
+		log.Info("the station's brake", slog.Int("kbps", kbps))
 
-	api, err := newAPI(cfg, counts)
+		if handlers.OnBrake != nil {
+			if kbps = handlers.OnBrake(kbps); kbps == 0 {
+				return
+			}
+		}
+
+		// The page is told, so its regulator cuts there too: under the brake its frames come on
+		// time, it does not see the fall, and it kept asking 6 Mbit/s of a path of 3 (bench
+		// 2026-12-17, cliff).
+		if ch := input.Load(); ch != nil && ch.ReadyState() == webrtc.DataChannelStateOpen {
+			_ = ch.SendText(brakeMessage(kbps))
+		}
+	})
+	brakes.queue = handlers.OnQueue
+
+	api, err := newAPI(cfg, counts, brakes)
 	if err != nil {
 		return nil, err
 	}
@@ -200,7 +227,7 @@ func New(cfg Config, handlers Handlers, log *slog.Logger) (*Peer, error) {
 
 	p := &Peer{
 		conn: conn, handlers: handlers, log: log, h265: cfg.H265, av1: cfg.AV1, fec: cfg.FEC, portGuesses: cfg.PortGuesses,
-		resends: counts, done: make(chan struct{}),
+		resends: counts, done: make(chan struct{}), input: input,
 	}
 	if err := p.setup(cfg.H264Profile, cfg.Identity); err != nil {
 		_ = conn.Close()
@@ -210,7 +237,7 @@ func New(cfg Config, handlers Handlers, log *slog.Logger) (*Peer, error) {
 	return p, nil
 }
 
-func newAPI(cfg Config, counts *resends) (*webrtc.API, error) {
+func newAPI(cfg Config, counts *resends, brakes *brake) (*webrtc.API, error) {
 	video, err := videoCapability(cfg.H264Profile)
 	if err != nil {
 		return nil, err
@@ -257,12 +284,26 @@ func newAPI(cfg Config, counts *resends) (*webrtc.API, error) {
 	}
 
 	interceptors := &interceptor.Registry{}
-	// First, so the nearest to the network: it counts the FlexFEC the others send.
+	// The nearest to the network: the brake reads each packet's transport-wide sequence number,
+	// given further out, and the browser's feedback on them tells it a path that fell (brake.go).
+	interceptors.Add(brakeFactory{brake: brakes})
+	// Then, so near the network: it counts the FlexFEC the others send.
 	interceptors.Add(othersFactory{counts: counts})
 
 	if err := configureFEC(cfg.FEC, media, interceptors); err != nil {
 		return nil, err
 	}
+
+	// Outside FlexFEC: a packet carries its number before FlexFEC copies it to protect it — inside,
+	// the browser mended a loss with a wrong packet and its decoder stopped at it for good (bench
+	// 2026-11-30, ADR-071). FlexFEC's own packets carry none. Inside the NACK responder: each resend
+	// goes with a new number, not its original's, so the feedback tells of each packet sent.
+	sequencer, err := twcc.NewHeaderExtensionInterceptor()
+	if err != nil {
+		return nil, fmt.Errorf("transport-wide sequence numbers: %w", err)
+	}
+
+	interceptors.Add(sequencer)
 
 	// Between FlexFEC and the NACK responder (registerInterceptors, the outer ones): a
 	// resend held back here never reaches FlexFEC, which protects all it gets.
@@ -417,6 +458,8 @@ func (p *Peer) setup(profile string, identity ed25519.PrivateKey) error {
 	if err != nil {
 		return fmt.Errorf("create data channel: %w", err)
 	}
+
+	p.input.Store(input)
 
 	input.OnMessage(func(msg webrtc.DataChannelMessage) {
 		if len(msg.Data) > 0 {
