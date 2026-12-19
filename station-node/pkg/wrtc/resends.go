@@ -50,12 +50,9 @@ type resends struct {
 	mendMu sync.Mutex
 	// mendedAt is when mend was called last.
 	mendedAt time.Time
-	// unmended are the packets lost since the last key frame's start: the picture stands at them
-	// until the next one, or until a resend held back goes after all. keyLeft is when that last key
-	// frame left. Both with mendMu held.
-	unmended map[uint16]struct{}
-	keyLeft  time.Time
-	// arrival follows whether the last key frame came.
+	// keyLeft is when the last key frame left, with mendMu held; arrival follows what the browser
+	// lacks since.
+	keyLeft time.Time
 	arrival keyArrival
 }
 
@@ -92,25 +89,12 @@ func (r *resends) lost(seq uint16, lost, keyHeld bool, now time.Time) {
 		r.mendedAt = now
 	}
 
-	if r.unmended == nil {
-		r.unmended = map[uint16]struct{}{}
-	}
-
-	r.unmended[seq] = struct{}{}
 	r.mendMu.Unlock()
+	r.arrival.gone(seq)
 
 	if ask {
 		r.mend()
 	}
-}
-
-// went takes a resend that goes: its packet, held back before, is lost no more. Without it a key
-// frame whose resends were held and went a moment later was made again with the picture playing
-// (bench 2026-12-19, three of eighteen).
-func (r *resends) went(seq uint16) {
-	r.mendMu.Lock()
-	delete(r.unmended, seq)
-	r.mendMu.Unlock()
 }
 
 // keyStarted takes a key frame as its first packet leaves: the browser starts from it, whatever
@@ -120,7 +104,6 @@ func (r *resends) keyStarted(ssrc, ts uint32, now time.Time) {
 	r.arrival.started(ssrc, ts)
 
 	r.mendMu.Lock()
-	clear(r.unmended)
 	r.keyLeft = now
 	r.mendMu.Unlock()
 }
@@ -138,8 +121,7 @@ func (r *resends) pathClear(now time.Time) bool {
 
 	r.mendMu.Lock()
 
-	ask := (broken || len(r.unmended) > 0) &&
-		!r.keyLeft.IsZero() && now.Sub(r.keyLeft) >= ownKeyFrameGapClear && now.Sub(r.mendedAt) >= ownKeyFrameGapClear
+	ask := broken && !r.keyLeft.IsZero() && now.Sub(r.keyLeft) >= ownKeyFrameGapClear && now.Sub(r.mendedAt) >= ownKeyFrameGapClear
 	if ask {
 		r.mendedAt = now
 	}
@@ -384,7 +366,7 @@ func (r *resendsInterceptor) BindLocalStream(info *interceptor.StreamInfo, write
 
 				return int(size), nil
 			case again:
-				r.counts.went(header.SequenceNumber)
+				r.counts.arrival.resent(header.SequenceNumber)
 				r.counts.resent.Add(1)
 				r.counts.resentB.Add(size)
 			default:

@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// keyArrival follows whether the last key frame reached the browser, by its transport-wide
-// feedback on each send of the frame's packets.
+// keyArrival follows what the browser lacks since the last key frame, by its transport-wide
+// feedback on each send of a packet: the key frame itself, or a packet after it lost for good.
 //
 // A key frame sent into a path that fell or stopped is lost with the rest, and the browser's next
 // ask may be lost too: the station then heard nothing for 3 s on a path already back, the picture
@@ -19,11 +19,19 @@ type keyArrival struct {
 	ssrc uint32
 	ts   uint32 // the RTP timestamp of the key frame followed
 	on   bool
-	// packets holds the sequence numbers of the frame's packets, missing those no feedback told
-	// received, sentAs the transport-wide number of each send of them.
+	// packets holds the sequence numbers of the key frame's packets, missing those no feedback told
+	// received.
 	packets map[uint16]struct{}
 	missing map[uint16]struct{}
-	sentAs  map[uint16]uint16
+	// lost holds the packets no resend mended: asked again after one was held back, or gone from
+	// the responder's buffer. A resend that goes after all, or one still in the path's queue when
+	// the browser asked again, mends it: a key frame made for such a loss came with the picture
+	// playing (bench 2026-12-19, four of twenty-four).
+	lost map[uint16]struct{}
+	// sentAs is the sequence number each transport-wide number was given to, ours that it was a
+	// packet of the stream followed: FlexFEC's have theirs too.
+	sentAs [1 << 16]uint16
+	ours   [1 << 16]bool
 }
 
 // keyBrokenShare is the share of a key frame's packets missing that tells it did not come: FlexFEC
@@ -31,13 +39,14 @@ type keyArrival struct {
 // resends' to mend.
 const keyBrokenShare = 0.2
 
-// started takes the key frame to follow, as its first packet leaves.
+// started takes the key frame to follow, as its first packet leaves: the browser starts from it,
+// whatever was lost before.
 func (k *keyArrival) started(ssrc, ts uint32) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 
 	k.ssrc, k.ts, k.on = ssrc, ts, true
-	k.packets, k.missing, k.sentAs = map[uint16]struct{}{}, map[uint16]struct{}{}, map[uint16]uint16{}
+	k.packets, k.missing, k.lost = map[uint16]struct{}{}, map[uint16]struct{}{}, map[uint16]struct{}{}
 }
 
 // sent takes each packet as it leaves, with its transport-wide number: a resend has one of its own.
@@ -45,22 +54,34 @@ func (k *keyArrival) sent(transport uint16, ssrc, ts uint32, seq uint16) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 
-	if !k.on {
+	k.ours[transport] = k.on && ssrc == k.ssrc
+	if !k.ours[transport] {
 		return
-	}
-
-	if ssrc != k.ssrc || ts != k.ts {
-		// The transport-wide numbers came round: this one is another packet's now.
-		delete(k.sentAs, transport)
-
-		return
-	}
-
-	if _, again := k.packets[seq]; !again {
-		k.packets[seq], k.missing[seq] = struct{}{}, struct{}{}
 	}
 
 	k.sentAs[transport] = seq
+
+	if _, again := k.packets[seq]; !again && ts == k.ts {
+		k.packets[seq], k.missing[seq] = struct{}{}, struct{}{}
+	}
+}
+
+// gone takes a packet no resend mended.
+func (k *keyArrival) gone(seq uint16) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+
+	if k.on {
+		k.lost[seq] = struct{}{}
+	}
+}
+
+// resent takes a resend that goes.
+func (k *keyArrival) resent(seq uint16) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+
+	delete(k.lost, seq)
 }
 
 // told takes the browser's feedback.
@@ -68,27 +89,22 @@ func (k *keyArrival) told(packets []fedBack) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 
-	if !k.on || len(k.missing) == 0 {
-		return
-	}
-
 	for _, p := range packets {
-		if !p.received {
-			continue
-		}
-
-		if seq, ok := k.sentAs[p.seq]; ok {
-			delete(k.missing, seq)
+		if p.received && k.ours[p.seq] {
+			delete(k.missing, k.sentAs[p.seq])
+			delete(k.lost, k.sentAs[p.seq])
 		}
 	}
 }
 
-// broken tells whether so much of the last key frame is missing that the browser cannot show it.
+// broken tells whether the picture stands until the next key frame: so much of the last one is
+// missing that the browser cannot show it, or a packet after it is lost for good.
 func (k *keyArrival) broken() bool {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 
-	return len(k.missing) > 0 && float64(len(k.missing)) >= keyBrokenShare*float64(len(k.packets))
+	return len(k.lost) > 0 ||
+		(len(k.missing) > 0 && float64(len(k.missing)) >= keyBrokenShare*float64(len(k.packets)))
 }
 
 // pathClear tells whether the packets sent last came through a path with no queue of ours: of

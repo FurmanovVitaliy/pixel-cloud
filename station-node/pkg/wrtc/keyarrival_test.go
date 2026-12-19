@@ -265,7 +265,7 @@ func TestLossWhoseResendWentAfterAllAsksNoKeyFrame(t *testing.T) {
 		write(5)
 	}
 
-	require.NotEmpty(t, counts.unmended)
+	require.True(t, counts.arrival.broken())
 	require.Zero(t, asked)
 
 	now = now.Add(time.Second) // the next second's share has room
@@ -275,6 +275,27 @@ func TestLossWhoseResendWentAfterAllAsksNoKeyFrame(t *testing.T) {
 	now = now.Add(time.Second)
 	assert.False(t, counts.pathClear(now))
 	assert.Zero(t, asked)
+}
+
+// A packet asked again while its resend stands in the path's queue is lost no more once the
+// feedback tells the resend came.
+func TestLossWhoseResendWasOnItsWayIsMended(t *testing.T) {
+	t.Parallel()
+
+	k := &keyArrival{}
+	k.started(1, 3000)
+	k.sent(1, 1, 3000, 10)
+	k.told([]fedBack{{seq: 1, received: true}})
+
+	k.sent(2, 1, 6000, 11) // lost
+	k.sent(3, 1, 6000, 11) // its resend, in the queue
+	k.sent(4, 2, 6000, 11) // FlexFEC's: another stream
+	k.gone(11)             // asked again meanwhile, and held back
+	k.told([]fedBack{{seq: 2}, {seq: 4, received: true}})
+	assert.True(t, k.broken())
+
+	k.told([]fedBack{{seq: 3, received: true}})
+	assert.False(t, k.broken())
 }
 
 // A key frame is broken by a share of it FlexFEC does not mend; a resend that came mends it, and a
