@@ -50,10 +50,11 @@ type resends struct {
 	mendMu sync.Mutex
 	// mendedAt is when mend was called last.
 	mendedAt time.Time
-	// refused: a loss after the last key frame asked the next within the gap and was not given it;
-	// keyLeft is when that last one left. Both with mendMu held.
-	refused bool
-	keyLeft time.Time
+	// unmended are the packets lost since the last key frame's start: the picture stands at them
+	// until the next one, or until a resend held back goes after all. keyLeft is when that last key
+	// frame left. Both with mendMu held.
+	unmended map[uint16]struct{}
+	keyLeft  time.Time
 	// arrival follows whether the last key frame came.
 	arrival keyArrival
 }
@@ -72,7 +73,7 @@ const ownKeyFrameGapClear = time.Second
 // lost takes a packet the station could not resend; one lost after the last key frame's start
 // leaves the browser's picture standing until a key frame: one is asked, within ownKeyFrameGap —
 // ownKeyFrameGapClear when no resend of the last key frame was held back (keyHeld).
-func (r *resends) lost(lost, keyHeld bool, now time.Time) {
+func (r *resends) lost(seq uint16, lost, keyHeld bool, now time.Time) {
 	r.keyFrames.unanswered(now)
 
 	if !lost || r.mend == nil {
@@ -91,12 +92,25 @@ func (r *resends) lost(lost, keyHeld bool, now time.Time) {
 		r.mendedAt = now
 	}
 
-	r.refused = !ask
+	if r.unmended == nil {
+		r.unmended = map[uint16]struct{}{}
+	}
+
+	r.unmended[seq] = struct{}{}
 	r.mendMu.Unlock()
 
 	if ask {
 		r.mend()
 	}
+}
+
+// went takes a resend that goes: its packet, held back before, is lost no more. Without it a key
+// frame whose resends were held and went a moment later was made again with the picture playing
+// (bench 2026-12-19, three of eighteen).
+func (r *resends) went(seq uint16) {
+	r.mendMu.Lock()
+	delete(r.unmended, seq)
+	r.mendMu.Unlock()
 }
 
 // keyStarted takes a key frame as its first packet leaves: the browser starts from it, whatever
@@ -106,14 +120,15 @@ func (r *resends) keyStarted(ssrc, ts uint32, now time.Time) {
 	r.arrival.started(ssrc, ts)
 
 	r.mendMu.Lock()
-	r.refused, r.keyLeft = false, now
+	clear(r.unmended)
+	r.keyLeft = now
 	r.mendMu.Unlock()
 }
 
 // pathClear takes a path seen clear (brake.pathClear) and asks the key frame the picture stands
-// for: the last one did not come, or a loss after it was refused the next within the gap. The gap
-// of a choke is over with the choke; ownKeyFrameGapClear from the last one is kept. It tells
-// whether it asked.
+// for: the last one did not come, or a packet after it is lost for good and the next was refused
+// within the gap. The gap of a choke is over with the choke; ownKeyFrameGapClear from the last one
+// is kept. It tells whether it asked.
 func (r *resends) pathClear(now time.Time) bool {
 	if r.mend == nil {
 		return false
@@ -123,7 +138,7 @@ func (r *resends) pathClear(now time.Time) bool {
 
 	r.mendMu.Lock()
 
-	ask := (broken || r.refused) &&
+	ask := (broken || len(r.unmended) > 0) &&
 		!r.keyLeft.IsZero() && now.Sub(r.keyLeft) >= ownKeyFrameGapClear && now.Sub(r.mendedAt) >= ownKeyFrameGapClear
 	if ask {
 		r.mendedAt = now
@@ -365,10 +380,11 @@ func (r *resendsInterceptor) BindLocalStream(info *interceptor.StreamInfo, write
 			case hold:
 				r.counts.held.Add(1)
 				r.counts.heldB.Add(size)
-				r.counts.lost(lost, keyHeld, now)
+				r.counts.lost(header.SequenceNumber, lost, keyHeld, now)
 
 				return int(size), nil
 			case again:
+				r.counts.went(header.SequenceNumber)
 				r.counts.resent.Add(1)
 				r.counts.resentB.Add(size)
 			default:
@@ -481,7 +497,7 @@ func (r *resendsInterceptor) asked(ssrc uint32, seq uint16, now time.Time) {
 
 	if !sent || behind >= responderPackets {
 		r.counts.nackMissed.Add(1)
-		r.counts.lost(afterKey, keyHeld, now)
+		r.counts.lost(seq, afterKey, keyHeld, now)
 	}
 
 	if sent {

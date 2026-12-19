@@ -205,14 +205,14 @@ func TestLossRefusedInTheGapIsMendedOnAClearPath(t *testing.T) {
 	r := &resends{mend: func() { asked++ }}
 
 	r.keyStarted(1, 3000, now)
-	r.lost(true, true, now)
+	r.lost(7, true, true, now)
 	require.Equal(t, 1, asked)
 
 	now = now.Add(100 * time.Millisecond)
 	r.keyStarted(1, 6000, now) // the one it asked
 
 	now = now.Add(400 * time.Millisecond)
-	r.lost(true, true, now) // refused: the gap of a choke
+	r.lost(7, true, true, now) // refused: the gap of a choke
 	require.Equal(t, 1, asked)
 	assert.False(t, r.pathClear(now), "under a second from the last key frame")
 
@@ -224,6 +224,57 @@ func TestLossRefusedInTheGapIsMendedOnAClearPath(t *testing.T) {
 	now = now.Add(100 * time.Millisecond)
 	r.keyStarted(1, 9000, now)
 	assert.False(t, r.pathClear(now.Add(5*time.Second)), "nothing lost since")
+}
+
+// A packet of the key frame held back and sent a moment later is lost no more: the picture plays
+// from that key frame, and no other is made.
+func TestLossWhoseResendWentAfterAllAsksNoKeyFrame(t *testing.T) {
+	t.Parallel()
+
+	now := time.Unix(0, 0)
+	asked := 0
+	counts := &resends{mend: func() { asked++ }}
+	r := &resendsInterceptor{counts: counts, now: func() time.Time { return now }}
+	sink := interceptor.RTPWriterFunc(func(*rtp.Header, []byte, interceptor.Attributes) (int, error) { return 0, nil })
+	video := r.BindLocalStream(&interceptor.StreamInfo{SSRC: 1, MimeType: "video/H265"}, sink)
+	write := func(seq uint16) {
+		payload := append([]byte{19 << 1, 1, 0}, make([]byte, 1197)...) // IDR_W_RADL
+		_, err := video.Write(&rtp.Header{SSRC: 1, SequenceNumber: seq, Timestamp: 3000}, payload, nil)
+		require.NoError(t, err)
+	}
+
+	for seq := range uint16(60) {
+		write(seq)
+	}
+
+	// The key frame came but for packet 5.
+	var told []fedBack
+
+	for seq := range uint16(60) {
+		counts.arrival.sent(seq, 1, 3000, seq)
+		told = append(told, fedBack{seq: seq, received: seq != 5})
+	}
+
+	counts.arrival.told(told)
+
+	counts.mendedAt = now // a key frame was just asked: the gap refuses the next
+
+	now = now.Add(100 * time.Millisecond)
+
+	for range 60 { // over the second's share of resends: the last are held back
+		write(5)
+	}
+
+	require.NotEmpty(t, counts.unmended)
+	require.Zero(t, asked)
+
+	now = now.Add(time.Second) // the next second's share has room
+
+	write(5)
+
+	now = now.Add(time.Second)
+	assert.False(t, counts.pathClear(now))
+	assert.Zero(t, asked)
 }
 
 // A key frame is broken by a share of it FlexFEC does not mend; a resend that came mends it, and a
