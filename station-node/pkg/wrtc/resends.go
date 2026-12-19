@@ -50,6 +50,12 @@ type resends struct {
 	mendMu sync.Mutex
 	// mendedAt is when mend was called last.
 	mendedAt time.Time
+	// refused: a loss after the last key frame asked the next within the gap and was not given it;
+	// keyLeft is when that last one left. Both with mendMu held.
+	refused bool
+	keyLeft time.Time
+	// arrival follows whether the last key frame came.
+	arrival keyArrival
 }
 
 // ownKeyFrameGap is the least time between two key frames the station asks itself: the browser's
@@ -84,11 +90,51 @@ func (r *resends) lost(lost, keyHeld bool, now time.Time) {
 	if ask {
 		r.mendedAt = now
 	}
+
+	r.refused = !ask
 	r.mendMu.Unlock()
 
 	if ask {
 		r.mend()
 	}
+}
+
+// keyStarted takes a key frame as its first packet leaves: the browser starts from it, whatever
+// was lost before.
+func (r *resends) keyStarted(ssrc, ts uint32, now time.Time) {
+	r.keyFrames.sent(ts, now)
+	r.arrival.started(ssrc, ts)
+
+	r.mendMu.Lock()
+	r.refused, r.keyLeft = false, now
+	r.mendMu.Unlock()
+}
+
+// pathClear takes a path seen clear (brake.pathClear) and asks the key frame the picture stands
+// for: the last one did not come, or a loss after it was refused the next within the gap. The gap
+// of a choke is over with the choke; ownKeyFrameGapClear from the last one is kept. It tells
+// whether it asked.
+func (r *resends) pathClear(now time.Time) bool {
+	if r.mend == nil {
+		return false
+	}
+
+	broken := r.arrival.broken()
+
+	r.mendMu.Lock()
+
+	ask := (broken || r.refused) &&
+		!r.keyLeft.IsZero() && now.Sub(r.keyLeft) >= ownKeyFrameGapClear && now.Sub(r.mendedAt) >= ownKeyFrameGapClear
+	if ask {
+		r.mendedAt = now
+	}
+	r.mendMu.Unlock()
+
+	if ask {
+		r.mend()
+	}
+
+	return ask
 }
 
 const (
@@ -331,7 +377,7 @@ func (r *resendsInterceptor) BindLocalStream(info *interceptor.StreamInfo, write
 				r.counts.frames.packet(header.Timestamp, header.Marker, now)
 
 				if key {
-					r.counts.keyFrames.sent(header.Timestamp, now)
+					r.counts.keyStarted(header.SSRC, header.Timestamp, now)
 				}
 			}
 		}
