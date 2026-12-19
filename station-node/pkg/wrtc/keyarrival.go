@@ -26,7 +26,7 @@ type keyArrival struct {
 	// lost holds the packets no resend mended: asked again after one was held back, or gone from
 	// the responder's buffer. A resend that goes after all, or one still in the path's queue when
 	// the browser asked again, mends it: a key frame made for such a loss came with the picture
-	// playing (bench 2026-12-19, four of twenty-four).
+	// playing (bench 2026-12-19, four of twenty-eight).
 	lost map[uint16]struct{}
 	// sentAs is the sequence number each transport-wide number was given to, ours that it was a
 	// packet of the stream followed: FlexFEC's have theirs too.
