@@ -204,6 +204,12 @@ func New(cfg Config, handlers Handlers, log *slog.Logger) (*Peer, error) {
 		}
 	})
 	brakes.queue = handlers.OnQueue
+	brakes.keys = &counts.arrival
+	brakes.clear = func(now time.Time) {
+		if counts.pathClear(now) {
+			log.Info("the station asks a key frame on a clear path")
+		}
+	}
 
 	api, err := newAPI(cfg, counts, brakes)
 	if err != nil {

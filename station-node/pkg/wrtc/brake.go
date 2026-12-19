@@ -66,6 +66,10 @@ type brake struct {
 	// queue, when set, is told the path's queue on each feedback: the newest packet's one-way delay
 	// over the least of brakeBaseFor.
 	queue func(time.Duration)
+	// keys, when set, follows the last key frame's packets; clear is called on each feedback that
+	// shows the path clear.
+	keys  *keyArrival
+	clear func(now time.Time)
 
 	mu      sync.Mutex
 	sent    [1 << 16]sentPacket
@@ -94,13 +98,22 @@ func (b *brake) packet(seq uint16, size int, now time.Time) {
 
 // feedback takes the browser's feedback and brakes when it tells of a fall.
 func (b *brake) feedback(fb *rtcp.TransportLayerCC, now time.Time) {
-	kbps := b.judge(fb, now)
+	told := parseFeedback(fb)
+	if b.keys != nil {
+		b.keys.told(told)
+	}
+
+	kbps := b.judge(told, now)
 	if kbps > 0 && b.on != nil {
 		b.on(kbps)
 	}
 
 	if q, ok := b.queueNow(); ok && b.queue != nil {
 		b.queue(q)
+	}
+
+	if b.clear != nil && b.pathClear(now) {
+		b.clear(now)
 	}
 }
 
@@ -127,11 +140,11 @@ func (b *brake) queueNow() (time.Duration, bool) {
 }
 
 // judge returns the bitrate to brake to, 0 for none.
-func (b *brake) judge(fb *rtcp.TransportLayerCC, now time.Time) int {
+func (b *brake) judge(told []fedBack, now time.Time) int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
-	for _, p := range parseFeedback(fb) {
+	for _, p := range told {
 		sent := b.sent[p.seq]
 		// A sequence number of another round of 65536, or of a packet sent before the brake
 		// was there: not known.
@@ -308,7 +321,12 @@ func (i *brakeInterceptor) BindLocalStream(info *interceptor.StreamInfo, writer 
 
 	return interceptor.RTPWriterFunc(func(header *rtp.Header, payload []byte, attributes interceptor.Attributes) (int, error) {
 		if ext := header.GetExtension(id); len(ext) == 2 {
-			i.brake.packet(binary.BigEndian.Uint16(ext), header.MarshalSize()+len(payload), time.Now())
+			seq := binary.BigEndian.Uint16(ext)
+			i.brake.packet(seq, header.MarshalSize()+len(payload), time.Now())
+
+			if i.brake.keys != nil {
+				i.brake.keys.sent(seq, header.SSRC, header.Timestamp, header.SequenceNumber)
+			}
 		}
 		return writer.Write(header, payload, attributes)
 	})

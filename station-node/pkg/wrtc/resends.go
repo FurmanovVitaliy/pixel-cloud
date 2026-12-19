@@ -50,6 +50,10 @@ type resends struct {
 	mendMu sync.Mutex
 	// mendedAt is when mend was called last.
 	mendedAt time.Time
+	// keyLeft is when the last key frame left, with mendMu held; arrival follows what the browser
+	// lacks since.
+	keyLeft time.Time
+	arrival keyArrival
 }
 
 // ownKeyFrameGap is the least time between two key frames the station asks itself: the browser's
@@ -66,7 +70,7 @@ const ownKeyFrameGapClear = time.Second
 // lost takes a packet the station could not resend; one lost after the last key frame's start
 // leaves the browser's picture standing until a key frame: one is asked, within ownKeyFrameGap —
 // ownKeyFrameGapClear when no resend of the last key frame was held back (keyHeld).
-func (r *resends) lost(lost, keyHeld bool, now time.Time) {
+func (r *resends) lost(seq uint16, lost, keyHeld bool, now time.Time) {
 	r.keyFrames.unanswered(now)
 
 	if !lost || r.mend == nil {
@@ -84,11 +88,50 @@ func (r *resends) lost(lost, keyHeld bool, now time.Time) {
 	if ask {
 		r.mendedAt = now
 	}
+
+	r.mendMu.Unlock()
+	r.arrival.gone(seq)
+
+	if ask {
+		r.mend()
+	}
+}
+
+// keyStarted takes a key frame as its first packet leaves: the browser starts from it, whatever
+// was lost before.
+func (r *resends) keyStarted(ssrc, ts uint32, now time.Time) {
+	r.keyFrames.sent(ts, now)
+	r.arrival.started(ssrc, ts)
+
+	r.mendMu.Lock()
+	r.keyLeft = now
+	r.mendMu.Unlock()
+}
+
+// pathClear takes a path seen clear (brake.pathClear) and asks the key frame the picture stands
+// for: the last one did not come, or a packet after it is lost for good and the next was refused
+// within the gap. The gap of a choke is over with the choke; ownKeyFrameGapClear from the last one
+// is kept. It tells whether it asked.
+func (r *resends) pathClear(now time.Time) bool {
+	if r.mend == nil {
+		return false
+	}
+
+	broken := r.arrival.broken()
+
+	r.mendMu.Lock()
+
+	ask := broken && !r.keyLeft.IsZero() && now.Sub(r.keyLeft) >= ownKeyFrameGapClear && now.Sub(r.mendedAt) >= ownKeyFrameGapClear
+	if ask {
+		r.mendedAt = now
+	}
 	r.mendMu.Unlock()
 
 	if ask {
 		r.mend()
 	}
+
+	return ask
 }
 
 const (
@@ -319,10 +362,11 @@ func (r *resendsInterceptor) BindLocalStream(info *interceptor.StreamInfo, write
 			case hold:
 				r.counts.held.Add(1)
 				r.counts.heldB.Add(size)
-				r.counts.lost(lost, keyHeld, now)
+				r.counts.lost(header.SequenceNumber, lost, keyHeld, now)
 
 				return int(size), nil
 			case again:
+				r.counts.arrival.resent(header.SequenceNumber)
 				r.counts.resent.Add(1)
 				r.counts.resentB.Add(size)
 			default:
@@ -331,7 +375,7 @@ func (r *resendsInterceptor) BindLocalStream(info *interceptor.StreamInfo, write
 				r.counts.frames.packet(header.Timestamp, header.Marker, now)
 
 				if key {
-					r.counts.keyFrames.sent(header.Timestamp, now)
+					r.counts.keyStarted(header.SSRC, header.Timestamp, now)
 				}
 			}
 		}
@@ -435,7 +479,7 @@ func (r *resendsInterceptor) asked(ssrc uint32, seq uint16, now time.Time) {
 
 	if !sent || behind >= responderPackets {
 		r.counts.nackMissed.Add(1)
-		r.counts.lost(afterKey, keyHeld, now)
+		r.counts.lost(seq, afterKey, keyHeld, now)
 	}
 
 	if sent {
