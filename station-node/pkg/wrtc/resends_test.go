@@ -151,6 +151,7 @@ func TestResendsHoldsBackLateAndTooManyResends(t *testing.T) {
 	// A second of video: 1000 packets of 1000 bytes and their headers, a millisecond apart.
 	for seq := range uint16(1000) {
 		write(seq, 1000)
+
 		now = now.Add(time.Millisecond)
 	}
 
@@ -195,6 +196,7 @@ func TestResendsFollowACutOfTheEncoder(t *testing.T) {
 		seq++
 		now = now.Add(time.Millisecond)
 	}
+
 	for range 25 {
 		write(seq, 1000)
 		seq++

@@ -92,7 +92,7 @@ func newBrake(on func(kbps int)) *brake {
 // packet takes a packet the station sends with its transport-wide sequence number.
 func (b *brake) packet(seq uint16, size int, now time.Time) {
 	b.mu.Lock()
-	b.sent[seq] = sentPacket{at: now.UnixNano(), size: int32(size)}
+	b.sent[seq] = sentPacket{at: now.UnixNano(), size: int32(size)} //nolint:gosec // G115: a packet is under the MTU
 	b.mu.Unlock()
 }
 
@@ -132,6 +132,7 @@ func (b *brake) queueNow() (time.Duration, bool) {
 			newest = r
 		}
 	}
+
 	if newest == nil {
 		return 0, false
 	}
@@ -140,6 +141,8 @@ func (b *brake) queueNow() (time.Duration, bool) {
 }
 
 // judge returns the bitrate to brake to, 0 for none.
+//
+//nolint:gocyclo // one pass over the feedback; splitting it would change a measured loop
 func (b *brake) judge(told []fedBack, now time.Time) int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -151,12 +154,15 @@ func (b *brake) judge(told []fedBack, now time.Time) int {
 		if sent.at == 0 || now.UnixNano()-sent.at > int64(brakeBaseFor) {
 			continue
 		}
+
 		r := report{sent: sent.at, size: int(sent.size), received: p.received, arrival: p.arrival}
+
 		b.reports = append(b.reports, r)
 		if r.received {
 			b.addBase(sent.at, r.arrival-sent.at/1000)
 		}
 	}
+
 	if len(b.reports) == 0 {
 		return 0
 	}
@@ -166,13 +172,16 @@ func (b *brake) judge(told []fedBack, now time.Time) int {
 	for _, r := range b.reports {
 		newest = max(newest, r.sent)
 	}
+
 	from := newest - int64(brakeWindow)
+
 	kept := b.reports[:0]
 	for _, r := range b.reports {
 		if r.sent >= from-int64(brakeWindow) {
 			kept = append(kept, r)
 		}
 	}
+
 	b.reports = kept
 
 	if now.Sub(b.last) < brakeGap || len(b.base) == 0 {
@@ -182,8 +191,11 @@ func (b *brake) judge(told []fedBack, now time.Time) int {
 	// What was sent in the window by the station's clock, what came in the last brakeWindow by the
 	// browser's: before a fall the path carried the more, and a window of the packets sent mixes the two.
 	var sentBytes, gotBytes, got, sentCount, lostCount int
+
 	firstSent, lastSent := newest, int64(0)
+
 	var lastGot, newestGot, newestGotSent int64
+
 	for _, r := range b.reports {
 		if r.received {
 			lastGot = max(lastGot, r.arrival)
@@ -191,14 +203,18 @@ func (b *brake) judge(told []fedBack, now time.Time) int {
 				newestGot, newestGotSent = r.arrival, r.sent
 			}
 		}
+
 		if r.sent < from {
 			continue
 		}
+
 		sentBytes += r.size
 		sentCount++
+
 		if !r.received {
 			lostCount++
 		}
+
 		firstSent, lastSent = min(firstSent, r.sent), max(lastSent, r.sent)
 	}
 	// The path's pace: what came from the first packet that waited in a queue (brakeQueued over the
@@ -211,13 +227,16 @@ func (b *brake) judge(told []fedBack, now time.Time) int {
 			firstGot = min(firstGot, r.arrival)
 		}
 	}
+
 	for _, r := range b.reports {
 		if r.received && r.arrival > firstGot {
 			got++
 			gotBytes += r.size
 		}
 	}
+
 	sendSpan := time.Duration(lastSent - firstSent)
+
 	gotSpan := time.Duration(lastGot-firstGot) * time.Microsecond
 	if got < brakeReceived || sendSpan < brakeWindow/2 || gotSpan < brakeGotSpan {
 		return 0
@@ -225,15 +244,18 @@ func (b *brake) judge(told []fedBack, now time.Time) int {
 
 	queue := time.Duration(newestGot-newestGotSent/1000-b.base[0].delay) * time.Microsecond
 	sendRate := float64(sentBytes) / sendSpan.Seconds()
+
 	gotRate := float64(gotBytes) / gotSpan.Seconds()
 	if queue < brakeQueue || gotRate >= brakeShare*sendRate {
 		return 0
 	}
+
 	if queue < brakeDeep && float64(lostCount) < brakeLossShare*float64(sentCount) {
 		return 0
 	}
 
 	b.last = now
+
 	return int(gotRate * 8 / 1000 * brakeTo)
 }
 
@@ -242,6 +264,7 @@ func (b *brake) addBase(at, delay int64) {
 	for len(b.base) > 0 && b.base[len(b.base)-1].delay >= delay {
 		b.base = b.base[:len(b.base)-1]
 	}
+
 	b.base = append(b.base, baseDelay{at: at, delay: delay})
 	for len(b.base) > 1 && at-b.base[0].at > int64(brakeBaseFor) {
 		b.base = b.base[1:]
@@ -258,6 +281,7 @@ type fedBack struct {
 // parseFeedback lays the feedback's chunks and deltas out packet by packet.
 func parseFeedback(fb *rtcp.TransportLayerCC) []fedBack {
 	out := make([]fedBack, 0, fb.PacketStatusCount)
+
 	symbols := make([]uint16, 0, fb.PacketStatusCount)
 	for _, chunk := range fb.PacketChunks {
 		switch c := chunk.(type) {
@@ -271,26 +295,33 @@ func parseFeedback(fb *rtcp.TransportLayerCC) []fedBack {
 				if c.SymbolSize == rtcp.TypeTCCSymbolSizeOneBit && s == 1 {
 					s = rtcp.TypeTCCPacketReceivedSmallDelta
 				}
+
 				symbols = append(symbols, s)
 			}
 		}
 	}
+
 	symbols = symbols[:min(len(symbols), int(fb.PacketStatusCount))]
 
 	arrival := int64(fb.ReferenceTime) * 64_000
+
 	deltas := fb.RecvDeltas
 	for i, s := range symbols {
 		p := fedBack{seq: fb.BaseSequenceNumber + uint16(i)}
+
 		if s == rtcp.TypeTCCPacketReceivedSmallDelta || s == rtcp.TypeTCCPacketReceivedLargeDelta {
 			if len(deltas) == 0 {
 				break
 			}
+
 			arrival += deltas[0].Delta
 			deltas = deltas[1:]
 			p.received, p.arrival = true, arrival
 		}
+
 		out = append(out, p)
 	}
+
 	return out
 }
 
@@ -310,11 +341,13 @@ type brakeInterceptor struct {
 
 func (i *brakeInterceptor) BindLocalStream(info *interceptor.StreamInfo, writer interceptor.RTPWriter) interceptor.RTPWriter {
 	var id uint8
+
 	for _, e := range info.RTPHeaderExtensions {
 		if e.URI == sdp.TransportCCURI {
-			id = uint8(e.ID)
+			id = uint8(e.ID) //nolint:gosec // G115: an extension ID is 1-255 by RFC 8285
 		}
 	}
+
 	if id == 0 {
 		return writer
 	}
@@ -328,6 +361,7 @@ func (i *brakeInterceptor) BindLocalStream(info *interceptor.StreamInfo, writer 
 				i.brake.keys.sent(seq, header.SSRC, header.Timestamp, header.SequenceNumber)
 			}
 		}
+
 		return writer.Write(header, payload, attributes)
 	})
 }
@@ -338,18 +372,22 @@ func (i *brakeInterceptor) BindRTCPReader(reader interceptor.RTCPReader) interce
 		if err != nil {
 			return n, attr, err
 		}
+
 		if attr == nil {
 			attr = make(interceptor.Attributes)
 		}
+
 		packets, perr := attr.GetRTCPPackets(b[:n])
 		if perr != nil {
-			return n, attr, nil
+			return n, attr, nil //nolint:nilerr // feedback the brake cannot read is not the reader's error
 		}
+
 		for _, p := range packets {
 			if fb, ok := p.(*rtcp.TransportLayerCC); ok {
 				i.brake.feedback(fb, time.Now())
 			}
 		}
+
 		return n, attr, nil
 	})
 }

@@ -318,6 +318,7 @@ func (b *resendBudget) allows(now time.Time, size int64) bool {
 	b.turn(now)
 
 	video := min(b.lastVideo, b.lastQuarter*int64(time.Second/budgetQuarter))
+
 	limit := max(int64(float64(video)*resendShare), resendFloorBytes)
 	if b.resent+size > limit {
 		return false

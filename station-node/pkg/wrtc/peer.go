@@ -252,7 +252,7 @@ func newAPI(cfg Config, counts *resends, brakes *brake) (*webrtc.API, error) {
 	media := &webrtc.MediaEngine{}
 	// Offered first: a browser that takes both prefers it.
 	if cfg.H265 {
-		if err := media.RegisterCodec(webrtc.RTPCodecParameters{
+		if err = media.RegisterCodec(webrtc.RTPCodecParameters{
 			RTPCodecCapability: h265Capability(),
 			PayloadType:        h265PayloadType,
 		}, webrtc.RTPCodecTypeVideo); err != nil {
@@ -260,7 +260,7 @@ func newAPI(cfg Config, counts *resends, brakes *brake) (*webrtc.API, error) {
 		}
 	}
 
-	if err := media.RegisterCodec(webrtc.RTPCodecParameters{
+	if err = media.RegisterCodec(webrtc.RTPCodecParameters{
 		RTPCodecCapability: video,
 		PayloadType:        videoPayloadType,
 	}, webrtc.RTPCodecTypeVideo); err != nil {
@@ -269,7 +269,7 @@ func newAPI(cfg Config, counts *resends, brakes *brake) (*webrtc.API, error) {
 
 	// Offered last: only a browser that puts it first in its answer takes it.
 	if cfg.AV1 {
-		if err := media.RegisterCodec(webrtc.RTPCodecParameters{
+		if err = media.RegisterCodec(webrtc.RTPCodecParameters{
 			RTPCodecCapability: av1Capability(),
 			PayloadType:        av1PayloadType,
 		}, webrtc.RTPCodecTypeVideo); err != nil {
@@ -277,14 +277,14 @@ func newAPI(cfg Config, counts *resends, brakes *brake) (*webrtc.API, error) {
 		}
 	}
 
-	if err := media.RegisterCodec(webrtc.RTPCodecParameters{
+	if err = media.RegisterCodec(webrtc.RTPCodecParameters{
 		RTPCodecCapability: audioCapability(),
 		PayloadType:        audioPayloadType,
 	}, webrtc.RTPCodecTypeAudio); err != nil {
 		return nil, fmt.Errorf("register audio codec: %w", err)
 	}
 
-	if err := media.RegisterHeaderExtension(
+	if err = media.RegisterHeaderExtension(
 		webrtc.RTPHeaderExtensionCapability{URI: playoutDelayURI}, webrtc.RTPCodecTypeVideo); err != nil {
 		return nil, fmt.Errorf("register playout delay: %w", err)
 	}
@@ -296,7 +296,8 @@ func newAPI(cfg Config, counts *resends, brakes *brake) (*webrtc.API, error) {
 	// Then, so near the network: it counts the FlexFEC the others send.
 	interceptors.Add(othersFactory{counts: counts})
 
-	if err := configureFEC(cfg.FEC, media, interceptors); err != nil {
+	err = configureFEC(cfg.FEC, media, interceptors)
+	if err != nil {
 		return nil, err
 	}
 
@@ -315,7 +316,7 @@ func newAPI(cfg Config, counts *resends, brakes *brake) (*webrtc.API, error) {
 	// resend held back here never reaches FlexFEC, which protects all it gets.
 	interceptors.Add(resendsFactory{counts: counts})
 
-	if err := registerInterceptors(media, interceptors); err != nil {
+	if err = registerInterceptors(media, interceptors); err != nil {
 		return nil, fmt.Errorf("register interceptors: %w", err)
 	}
 

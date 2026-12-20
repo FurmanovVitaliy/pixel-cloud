@@ -407,21 +407,25 @@ func (v *videoControl) pathQueueAt(queue time.Duration, now time.Time) {
 	if v.queueLeastAt.IsZero() || queue < v.queueLeast {
 		v.queueLeast = queue
 	}
+
 	if v.queueLeastAt.IsZero() {
 		v.queueLeastAt = now
 	}
+
 	if now.Sub(v.queueLeastAt) < brakeStepGap {
 		return
 	}
 
 	queue = v.queueLeast
 	v.queueLeastAt = time.Time{}
+
 	if queue <= brakeQueueStand {
 		return
 	}
 
 	if ceiling, on := v.brakeCeiling(now); on {
 		down := max(int(float64(ceiling)*brakeStepDown), min(v.min, floorBitrate))
+
 		v.brakeKbps, v.brakeAt, v.brakeKnee, v.brakeStep = down, now.Add(-brakeHold), float64(down), now
 		if v.log != nil {
 			v.log.Info("the station's ceiling steps down", slog.Int("kbps", down), slog.Int64("queue_ms", queue.Milliseconds()))
@@ -442,6 +446,7 @@ func (v *videoControl) brakeCeiling(now time.Time) (int, bool) {
 	}
 
 	from := float64(v.brakeKbps)
+
 	toKnee := 0.0
 	if v.brakeKnee > from {
 		toKnee = math.Log(v.brakeKnee/from) / math.Log(brakeRise)
