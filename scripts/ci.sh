@@ -106,7 +106,7 @@ stage_frontend() {
     echo "the CSS build warned: a selector or a variant above is broken" >&2
     return 1
   fi
-  # Bundle size budget (R25): gzipped JS <= 225 KiB, CSS <= 25 KiB (220 until 2026-12-20: AV1 support went 0.1 KiB over).
+  # Bundle size budget (R25): gzipped JS <= 225 KiB, CSS <= 25 KiB (AV1 support went 0.1 KiB over 220).
   python3 -c '
 import gzip, glob, sys
 js = sum(len(gzip.compress(open(p, "rb").read())) for p in glob.glob("frontend/dist/assets/*.js"))

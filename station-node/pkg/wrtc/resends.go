@@ -278,8 +278,8 @@ const budgetQuarter = 250 * time.Millisecond
 // resendBudget is one stream's resends of the current second against its video of the last, or of
 // the last quarter second when that was the less. Against the last second alone, the second after
 // the regulator cut the encoder to a path that fell let 30 % of the video before the fall in
-// resends: 5.1 Mbit/s of them on 1.3 of video into a path of 3, the freeze a second longer (bench,
-// cliff 25 -> 3 Mbit/s, 2026-12-17).
+// resends: 5.1 Mbit/s of them on 1.3 of video into a path of 3, the freeze a second longer (a test
+// fall from 25 to 3 Mbit/s).
 type resendBudget struct {
 	second           time.Time
 	video, lastVideo int64 // bytes

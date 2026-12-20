@@ -14,15 +14,15 @@ import (
 
 // The station's brake: a path that fell under the stream is seen here, by the browser's
 // transport-wide feedback (TWCC) every 50-100 ms, before the page's regulator, which hears it a
-// second or two late (its stats a second apart, the cut held back a second by its own rest: the
-// bench 2026-11-30, cliff 25 -> 3: 1.8-2.1 s over the path, the overshoot 6.5 s of the 12.4 s in
+// second or two late (its stats a second apart, the cut held back a second by its own rest: on a
+// test fall from 25 to 3 Mbit/s, 1.8-2.1 s over the path, the overshoot 6.5 s of the 12.4 s in
 // freezes). The brake only ever lowers the encoder, once a second at most, and the session holds the
 // page's requests under it a while (video_control.go brakeHold); the page's regulator goes on as before (ADR-0009).
 //
 // A fall, not a 4G gap: over the last brakeWindow of packets sent, the queue is deep (the newest
 // packet's one-way delay over the least of brakeBaseFor) and the path delivered under brakeShare
 // of what was sent, at its own pace. After a gap the held packets come in a burst — delivered
-// faster than sent — and the brake keeps off (the gap of 4G 2026-11-28 22:56:22 lost 26 %).
+// faster than sent — and the brake keeps off (a recorded 4G gap lost 26 %).
 const (
 	brakeWindow   = 300 * time.Millisecond
 	brakeQueue    = 120 * time.Millisecond
@@ -34,7 +34,7 @@ const (
 	brakeQueued   = 30 * time.Millisecond
 	// A fall loses packets past the path's queue, or fills a deep one: a queue of brakeQueue
 	// without either drained by itself — a dip of the pace, a jump of the delay (jitter-heavy
-	// braked to 0.3-6 Mbit/s eight times in 3 min, bench 2026-11-30).
+	// braked to 0.3-6 Mbit/s eight times in 3 min).
 	brakeLossShare = 0.02
 	brakeDeep      = 300 * time.Millisecond
 	brakeGotSpan   = 50 * time.Millisecond

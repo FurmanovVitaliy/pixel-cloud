@@ -29,7 +29,7 @@ const (
 // for brakeHold while the path's queue drains, then rising by brakeRise a second until it meets
 // them. The page does not see the fall the brake caught — its frames came on time under it — and a
 // hold of 2 s let its request of 6 Mbit/s through into a path of 3: a second fall 6 s after the
-// first, 3.4 s in freezes (bench 2026-12-17, cliff). The ceiling stands while the path's queue is over
+// first, 3.4 s in freezes (a test fall from 25 to 3 Mbit/s). The ceiling stands while the path's queue is over
 // brakeQueueStand (pathQueue): rising by time alone, at 10 % a second, it went over the path again
 // 5-6 s on, and took 20 s back up to a path of 25 Mbit/s.
 //
@@ -37,12 +37,12 @@ const (
 // knee — what the path delivered at the last brake or step down; carefully over it, brakeNearRise a
 // second for brakeNear; then fast again, the path may have come back. A queue over brakeQueueStand
 // steps it down by brakeStepDown, once in brakeStepGap: standing where it was, it stood over a path it
-// had already gone over (bench 2026-12-17, cliff: 1.74 -> 3.4 Mbit/s in 4 s into a path of 3).
+// had already gone over (1.74 -> 3.4 Mbit/s in 4 s into a path of 3).
 //
 // The queue is the least of brakeStepGap: a queue the stream makes holds every packet, the least
 // too; noise of the path's own — a Wi-Fi's retries — leaves some packets through at once. Taken
 // packet by packet, a noisy Wi-Fi's 40-50 ms at any bitrate stepped the ceiling down 96 times, from
-// 15 Mbit/s to the floor, on a path the page kept at 15 (bench 2026-12-17, wifi-noisy).
+// 15 Mbit/s to the floor, on a path the page kept at 15 (a test of noisy Wi-Fi).
 const (
 	brakeHold       = time.Second
 	brakeRise       = 1.25
@@ -208,7 +208,7 @@ func (v *videoControl) setBitrate(asked int, fpsChoice string) {
 
 	// The ceiling goes only when it rose to the station's most: a request under it is no sign of
 	// room — after a fall the page cuts too, and took a ceiling it went under for gone, then rose
-	// blind to 13 Mbit/s into a path of 3 (bench 2026-12-17, cliff).
+	// blind to 13 Mbit/s into a path of 3.
 	if ceiling, on := v.brakeCeiling(now); on && ceiling >= v.max {
 		v.brakeKbps = 0
 	} else if on {
@@ -355,8 +355,8 @@ func (v *videoControl) squeezeOthers(shares map[*videoControl]int) {
 //
 // It cuts no lower than the session's least (session.video.min_bitrate): when the path stops
 // altogether, what it delivered in the last moments says nothing of how wide it is, and the brake
-// cut to 1.25 Mbit/s a path that came back at 8, from which the page climbed for a minute (bench
-// 2026-12-17, 4g-stall-storm). Under the least the page goes on down itself, by its own frames.
+// cut to 1.25 Mbit/s a path that came back at 8, from which the page climbed for a minute (a test of
+// 4G stops). Under the least the page goes on down itself, by its own frames.
 func (v *videoControl) brake(kbps int) int {
 	if v == nil {
 		return 0

@@ -10,7 +10,7 @@ import (
 //
 // A key frame sent into a path that fell or stopped is lost with the rest, and the browser's next
 // ask may be lost too: the station then heard nothing for 3 s on a path already back, the picture
-// standing (bench 2026-12-19, 4g-stall-storm: the path back, two asks gone with the stop, the key
+// standing (a test of 4G stops: the path back, two asks gone with the stop, the key
 // frame 3.0 s later, three stops of eight). The feedback tells both at once — the path carries
 // packets, the key frame is not among them — so the next key frame leaves as soon as the path is
 // clear (resends.pathClear).
@@ -26,7 +26,7 @@ type keyArrival struct {
 	// lost holds the packets no resend mended: asked again after one was held back, or gone from
 	// the responder's buffer. A resend that goes after all, or one still in the path's queue when
 	// the browser asked again, mends it: a key frame made for such a loss came with the picture
-	// playing (bench 2026-12-19, four of twenty-eight).
+	// playing (four of twenty-eight in tests).
 	lost map[uint16]struct{}
 	// sentAs is the sequence number each transport-wide number was given to, ours that it was a
 	// packet of the stream followed: FlexFEC's have theirs too.

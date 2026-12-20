@@ -227,7 +227,7 @@ func TestBrakeKeepsOffAPathWhoseDelayJumpsWithoutLoss(t *testing.T) {
 	t.Parallel()
 
 	// jitter-heavy: 20 Mbit/s, 30 ms, jitter of 80 ms in order — the stream at 8 braked to 0.3-6
-	// Mbit/s eight times in 3 min (bench 2026-11-30): a held packet holds the ones after it.
+	// Mbit/s eight times in 3 min: a held packet holds the ones after it.
 	for seed := int64(1); seed <= 5; seed++ {
 		path := &pathModel{
 			delay: 30 * time.Millisecond, queue: time.Second, jitter: 160 * time.Millisecond, inOrder: true,

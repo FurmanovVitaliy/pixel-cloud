@@ -197,8 +197,7 @@ func New(cfg Config, handlers Handlers, log *slog.Logger) (*Peer, error) {
 		}
 
 		// The page is told, so its regulator cuts there too: under the brake its frames come on
-		// time, it does not see the fall, and it kept asking 6 Mbit/s of a path of 3 (bench
-		// 2026-12-17, cliff).
+		// time, it does not see the fall, and it kept asking 6 Mbit/s of a path of 3.
 		if ch := input.Load(); ch != nil && ch.ReadyState() == webrtc.DataChannelStateOpen {
 			_ = ch.SendText(brakeMessage(kbps))
 		}
@@ -302,8 +301,8 @@ func newAPI(cfg Config, counts *resends, brakes *brake) (*webrtc.API, error) {
 	}
 
 	// Outside FlexFEC: a packet carries its number before FlexFEC copies it to protect it — inside,
-	// the browser mended a loss with a wrong packet and its decoder stopped at it for good (bench
-	// 2026-11-30). FlexFEC's own packets carry none. Inside the NACK responder: each resend
+	// the browser mended a loss with a wrong packet and its decoder stopped at it for good.
+	// FlexFEC's own packets carry none. Inside the NACK responder: each resend
 	// goes with a new number, not its original's, so the feedback tells of each packet sent.
 	sequencer, err := twcc.NewHeaderExtensionInterceptor()
 	if err != nil {

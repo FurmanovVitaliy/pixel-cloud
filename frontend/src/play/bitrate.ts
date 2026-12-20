@@ -226,7 +226,7 @@ export function atQueue(state: BitrateState, queueMs: number): BitrateState | un
 
 // atBrake takes the station's brake: the station saw the path fall by the browser's transport
 // feedback, and under its brake the frames come on time — the page does not see the fall and kept
-// asking 6 Mbit/s of a path of 3 (bench 2026-12-17, cliff). The target goes there and rests; the
+// asking 6 Mbit/s of a path of 3 (a test fall from 25 to 3 Mbit/s). The target goes there and rests; the
 // page's estimate and its wait near it stay its own: taken as the page's own deep cut, the brake set
 // the estimate under the path and the page stood at 2.25 Mbit/s a minute after the path came back.
 // The station's ceiling holds the steps up from there under the path. Undefined when the page asks
