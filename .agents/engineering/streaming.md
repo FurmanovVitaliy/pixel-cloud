@@ -3,7 +3,7 @@
 > Purpose: explain how PixelCloud captures, encodes, transports, and adapts game video, audio, and input over WebRTC.
 > Scope: `station-node/docker/session/video-encoder.py`, `station-node/pkg/wrtc/`, `station-node/internal/domain/sessions/video_control.go`, and `frontend/src/play/bitrate.ts`. Raw benchmark journals stay private.
 > Status: CURRENT
-> Verified against: `5b7ecd8` (station brake), `b35862c` (AV1) (2026-12-18)
+> Verified against: `5b7ecd8` (station brake), `b35862c` (AV1), `22d6120` (key frame on a clear path) (2026-12-20)
 > Primary code paths:
 >   - `station-node/docker/session/video-encoder.py`
 >   - `station-node/internal/domain/sessions/video_control.go`
@@ -57,6 +57,7 @@ flowchart LR
 - **Playout-delay extension (`playout.go`):** attaches the `playout-delay` RTP header extension (`http://www.webrtc.org/experiments/rtp-hdrext/playout-delay`) so libwebrtc-based browsers (including WebKit) bound their jitter buffer in `fast` mode (up to `500 ms` max) or `smooth` mode (`0..10 s`).
 - **Packet recovery (`fec.go`, `resends.go`):** supports FlexFEC-03 (payload type `118`) configured ahead of NACK/TWCC interceptors, plus RTX/NACK retransmissions. Resends are budgeted: none older than `resendMaxAge` (`500 ms`), and at most `resendShare` (`30 %`) of the video, floor `64 KiB/s`. The video measure is the smaller of the last second and the last quarter-second (`budgetQuarter`, scaled to a second), so a cut of the encoder cuts the resend budget at once instead of a second later.
 - **Station brake (`brake.go`):** the interceptor nearest the network follows every video packet out and the browser's transport-wide feedback (TWCC, every `50–100 ms`) on it. Resends get their own transport-wide sequence numbers (the TWCC sequencer sits inside the NACK responder, outside FlexFEC). See [Station brake](#station-brake).
+- **Key frame on a clear path (`keyarrival.go`, `resends.go` `pathClear`):** a key frame sent into a path that fell or stopped is lost with the rest, and the browser's next ask for one may be lost too. The station follows the last key frame's packets in the same TWCC feedback. The picture is taken as broken when at least `keyBrokenShare` (`20 %`) of the key frame's packets are missing, or when a packet after it is lost for good (no resend mended it). On each feedback that shows the path clear — of the packets sent in the last `clearWindow` (`150 ms`) before the newest reported one, at least `clearPackets` (`8`) arrived, under `2 %` were lost, the queue is at most `clearQueue` (`40 ms`), and the newest report is under `clearFresh` (`1 s`) old — a broken picture gets a new key frame at once, without waiting for the browser to ask. At most one per `ownKeyFrameGapClear` (`1 s`) after the last key frame left and after the last one made this way.
 
 ## Bitrate and frame-rate control
 
@@ -87,11 +88,12 @@ Validated on the bench (paired runs, 2026-12-17): reaction to a `25 → 3 Mbit/s
 - The client never bypasses the station's configured `[min, max]` bitrate or maximum FPS.
 - The station brake only lowers the bitrate, never under the session's `min_bitrate`, and acts only on a fall; it does not raise the bitrate on its own.
 - A `brake` message lowers the page's target only; the page's path estimate stays its own.
+- The station makes a key frame on its own only for a broken picture on a clear path: never into a queue over `40 ms`, and never on stale feedback from a stopped path.
 - `StationCert` DTLS fingerprint verification runs before media/input channels are trusted.
 
 ## Code map
 
 - `station-node/docker/session/video-encoder.py` — live-steered GStreamer VA-API pipeline
 - `station-node/internal/domain/sessions/video_control.go` — `videoControl`, `setBitrate`, `brake`, `brakeCeiling`, `pathQueue`, `encoderConnected`
-- `station-node/pkg/wrtc/` — `peer.go`, `fec.go`, `playout.go`, `resends.go`, `keyframes.go`, `brake.go`
+- `station-node/pkg/wrtc/` — `peer.go`, `fec.go`, `playout.go`, `resends.go`, `keyframes.go`, `keyarrival.go`, `brake.go`
 - `frontend/src/play/bitrate.ts` — `BITRATE` controller, `atBrake`, `parseBrake`
