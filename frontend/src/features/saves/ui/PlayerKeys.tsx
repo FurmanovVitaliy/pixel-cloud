@@ -19,10 +19,12 @@ export function OpenSaves({
   account,
   onWithoutSaves,
   className = '',
+  afterReset = false,
 }: {
   account: string
   onWithoutSaves?: () => void
   className?: string
+  afterReset?: boolean
 }) {
   const keys = usePlayerKeys(account)
   const [code, setCode] = useState('')
@@ -54,16 +56,20 @@ export function OpenSaves({
 
   return (
     <section className={`w-full shrink-0 text-left ${className}`}>
-      <h2 className="text-h2 font-bold tracking-[-0.01em]">Your saves are locked</h2>
-      <p className="mt-1 text-[14px] text-muted">
-        This browser keeps no key to them yet: a new browser, a private window or an app added to the home screen. Enter
-        your password to open them here.
-      </p>
+      {!afterReset && (
+        <>
+          <h2 className="text-h2 font-bold tracking-[-0.01em]">Your saves are locked</h2>
+          <p className="mt-1 text-[14px] text-muted">
+            This browser keeps no key to them yet: a new browser, a private window or an app added to the home screen.
+            Enter your password to open them here.
+          </p>
+        </>
+      )}
       <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
         <div className="flex items-end gap-3">
           <div className="min-w-0 flex-1">
             <Field
-              label="Recovery code (if the password does not work)"
+              label={afterReset ? 'Recovery code' : 'Recovery code (if the password does not work)'}
               name="recovery-code"
               autoComplete="off"
               spellCheck={false}
@@ -84,7 +90,7 @@ export function OpenSaves({
           </Button>
         </div>
         <Field
-          label="Your password"
+          label={afterReset ? 'New password' : 'Your password'}
           name="saves-password"
           type="password"
           autoComplete="current-password"

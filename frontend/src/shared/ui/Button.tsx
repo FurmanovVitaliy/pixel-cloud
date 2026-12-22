@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, Ref } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { buttonBase as base } from './classes'
 
-type Variant = 'primary' | 'outline' | 'ghost' | 'quiet' | 'pill'
+type Variant = 'primary' | 'outline' | 'ghost' | 'quiet'
 
 const variants: Record<Variant, string> = {
   // The white pill of the reference design: the one action that matters on the screen. A touch
@@ -15,10 +15,6 @@ const variants: Record<Variant, string> = {
   outline:
     'h-12 rounded-[8px] border border-line bg-ground px-5 text-[13px] text-ink hover:bg-surface active:bg-surface',
   ghost: 'h-12 rounded-[8px] px-5 text-[15px] text-ink hover:bg-white/8 active:bg-white/8',
-  // The redesigned screens' one action: the clean white pill. Under a mouse it cools towards the ice
-  // accent and a thin cold ring comes up round it (white on near-white read as no hover at all);
-  // its size never changes.
-  pill: 'h-12 rounded-full bg-ink px-6 text-[15px] text-ground hover:bg-[#d9eeff] hover:shadow-[0_0_0_4px_rgb(124_196_255/0.22),0_10px_32px_-12px_rgb(124_196_255/0.55)] active:bg-[#d9eeff] disabled:opacity-100',
   quiet:
     'tap-44 h-9 rounded-[8px] border border-line bg-ground px-5 text-[13px] text-muted hover:bg-surface hover:text-ink active:bg-surface active:text-ink',
 }

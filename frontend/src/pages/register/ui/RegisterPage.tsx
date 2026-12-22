@@ -1,17 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { authApi, credentialRules } from '@/shared/api/auth'
-import { useRegistration, EmailCodeForm } from '@/features/auth'
+import { useRegistration } from '@/features/auth'
 import { ApiError } from '@/shared/api/client'
 import { thisDevice } from '@/shared/lib/thisDevice'
 import { PASSWORD_HINT, passwordError, repeatError, usernameError } from '@/shared/lib/credentials'
 import { useDebounced } from '@/shared/lib/useDebounced'
-import { AuthAction, AuthScene, AuthSwitch, PasswordPair } from '@/widgets/auth-scene'
+import { AuthAction, AuthField, AuthScene, AuthSwitch, PasswordPair } from '@/widgets/auth-scene'
 import { RecoveryDownload } from '@/features/saves'
 import { loginValue, keysAtLogin, makeRecovery } from '@/entities/keys'
-import { StateScreen } from '@/shared/ui/StateScreen'
-import { ButtonLink, Field } from '@/shared/ui'
+import { ButtonLink } from '@/shared/ui'
+import { ConfirmEmail } from './ConfirmEmail'
 
 type Errors = Partial<Record<'email' | 'username' | 'password' | 'repeat' | 'invite', string>>
 
@@ -44,20 +44,21 @@ export function RegisterPage() {
   const [repeat, setRepeat] = useState('')
   // A field is checked half a second after the player stops typing in it, once it is not
   // empty; after a submit every field is checked.
-  // Counts the submits: a field still in error shakes on each.
   const [submitted, setSubmitted] = useState(0)
-  const typed = useDebounced({ email, username, password, repeat, invite }, 500)
-  const found = validateRegistration(
-    typed.email.trim(),
-    typed.username.trim(),
-    typed.password,
-    typed.repeat,
-    typed.invite.trim(),
-    inviteRequired,
+  const values = useMemo(
+    () => ({ email, username, password, repeat, invite }),
+    [email, username, password, repeat, invite],
   )
+  const typed = useDebounced(values, 500)
+  const found = validateRegistration(email.trim(), username.trim(), password, repeat, invite.trim(), inviteRequired)
   const errors: Errors = submitted
-    ? found
-    : Object.fromEntries(Object.entries(found).filter(([field]) => typed[field as keyof typeof typed] !== ''))
+    ? { ...found }
+    : Object.fromEntries(
+        Object.entries(found).filter(([field]) => {
+          const name = field as keyof Errors
+          return values[name] && values[name] === typed[name]
+        }),
+      )
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   // The password stays in the browser: the server gets a value derived from it.
@@ -93,51 +94,43 @@ export function RegisterPage() {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setSubmitted((n) => n + 1)
-    const found = validateRegistration(email.trim(), username.trim(), password, repeat, invite.trim(), inviteRequired)
+    if (register.isPending) return
     if (Object.keys(found).length === 0) register.mutate()
   }
 
   const serverError = register.error
   const badInvite = serverError instanceof ApiError && serverError.serviceCode === 'API-015'
-  const taken =
-    serverError instanceof ApiError && serverError.status === 409
+  const taken = serverError instanceof ApiError && serverError.status === 409
+  const rejected = badInvite
+    ? 'invite'
+    : taken
       ? serverError.serviceCode === 'API-002'
-        ? 'This username is taken. Choose another one.'
-        : 'An account with this email already exists.'
-      : null
+        ? 'username'
+        : 'email'
+      : undefined
+  if (rejected === 'invite') errors.invite = 'This invite code is invalid or expired.'
+  if (rejected === 'username') errors.username = 'This username is taken. Choose another one.'
+  if (rejected === 'email') errors.email = 'An account with this email already exists.'
 
   if (register.isSuccess && !register.data) {
     return (
-      <main className="h-dvh bg-ground">
-        <StateScreen
-          kind="success"
-          title="Success!"
-          text="Your account has been created."
-          action={
-            <ButtonLink to="/login" replace>
-              Continue
-            </ButtonLink>
-          }
-        />
-      </main>
+      <AuthScene title="Account created" status="Log in to confirm your email and start playing.">
+        <ButtonLink to="/login" replace>
+          Log in
+        </ButtonLink>
+      </AuthScene>
     )
   }
 
-  const alert = !serverError
-    ? null
-    : (taken ??
-      (badInvite
-        ? 'This invite code is unknown, expired or already used.'
-        : serverError instanceof ApiError && serverError.status === 400
-          ? 'Check the fields below.'
-          : 'Could not reach PixelCloud. Check the connection and try again.'))
+  const alert =
+    !serverError || rejected
+      ? null
+      : serverError instanceof ApiError && serverError.status === 400
+        ? 'Check your account details.'
+        : 'Connection failed. Please try again.'
 
   if (confirming && !recovery) {
-    return (
-      <AuthScene title="Confirm your email">
-        <EmailCodeForm email={email.trim()} onVerified={afterCode} />
-      </AuthScene>
-    )
+    return <ConfirmEmail email={email.trim()} onVerified={afterCode} />
   }
 
   return recovery ? (
@@ -146,57 +139,56 @@ export function RegisterPage() {
     </AuthScene>
   ) : (
     <AuthScene
+      attempt={submitted}
       nav={<AuthSwitch />}
-      title="Create an account"
+      title="Create account"
       alert={alert}
+      rejected={rejected}
       alertKey={register.submittedAt}
       actions={
         <AuthAction form="register-form" busy={register.isPending} label="Create account" busyLabel="Creating" />
       }
     >
       <form
+        inert={register.isPending}
         id="register-form"
         onSubmit={submit}
+        onChange={() => {
+          if (register.isError) register.reset()
+        }}
         noValidate
-        className="grid grid-cols-1 gap-x-3 gap-y-2 roomy:grid-cols-2 short:grid-cols-2"
       >
         {inviteRequired && (
-          <div className="col-span-full">
-            <Field
-              inset
-              label="Invite code"
-              name="invite"
-              autoComplete="off"
-              value={invite}
-              onChange={(e) => setInvite(e.target.value)}
-              error={errors.invite}
-              hint="From the friend who invited you."
-              attempt={submitted}
-            />
-          </div>
+          <AuthField
+            label="Invite code"
+            name="invite"
+            placeholder="Enter your invite code"
+            autoFocus={!invite}
+            autoComplete="off"
+            value={invite}
+            onChange={(e) => setInvite(e.target.value)}
+            error={errors.invite}
+          />
         )}
-        <Field
-          inset
+        <AuthField
           label="Email"
           name="email"
           type="email"
+          placeholder="you@example.com"
           autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           error={errors.email}
-          attempt={submitted}
-          autoFocus
+          autoFocus={!inviteRequired || !!invite}
         />
-        <Field
-          inset
+        <AuthField
           label="Username"
           name="username"
+          placeholder="Choose a username"
           autoComplete="username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           error={errors.username}
-          hint="Shown to the other players."
-          attempt={submitted}
         />
         <PasswordPair
           password={password}
@@ -206,7 +198,6 @@ export function RegisterPage() {
           passwordError={errors.password}
           repeatError={errors.repeat}
           hint={PASSWORD_HINT}
-          attempt={submitted}
         />
       </form>
     </AuthScene>

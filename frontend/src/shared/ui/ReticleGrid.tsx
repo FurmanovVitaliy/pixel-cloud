@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-// ReticleGrid: a field of faint crosses behind a screen, the cold counterpart of the pixel field.
+// A field of faint crosses behind the account forms.
 // Under a mouse the crosses near the pointer give way: they part from it and light up, and settle
 // back as it leaves, the pointer followed with a little lag. Drawn on a canvas, and only while
 // something moves: a still pointer costs no frames. A touch screen and reduced motion get the still
@@ -10,8 +10,8 @@ const ARM = 3.5 // px from a cross's middle to the end of an arm
 const REACH = 170 // px round the pointer where the crosses give way
 const PUSH = 9 // px the nearest crosses part by
 const FOLLOW = 0.14 // share of the way to the pointer covered each frame
-const BASE = [176, 200, 236, 0.13] as const // #b0c8ec
-const LIT = [124, 196, 255, 0.6] as const // the ice accent
+const BASE = [166, 195, 247, 0.15] as const
+const LIT = [145, 185, 255, 0.78] as const
 
 export function ReticleGrid({ className = '' }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)

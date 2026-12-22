@@ -1,93 +1,199 @@
-/* The redesigned palette, so far only on the sign-in screens: cold blue graphite, smoky glass and a
-   clean cold white, with the amber left to the mark's pixel. Set on the scene, so the shared
-   controls inside it (fields, buttons, notices) take it and every other page keeps its own. */
+body:has(.auth-scene) {
+  --auth-focus: #91b9ff;
+}
 .auth-scene {
-  --color-ground: #080b10;
-  --color-surface: rgb(17 24 36 / 0.72);
-  --color-raised: rgb(26 36 54 / 0.82);
-  --color-line: rgb(186 208 240 / 0.12);
-  --color-ink: #f2f5fa;
-  --color-muted: #95a4bc;
-  --color-faint: #7989a3;
-  --color-danger: #ff6b72;
-  --color-ok: #4ce09a;
+  --color-ground: #0a1020;
+  --color-surface: #141f36;
+  --color-line: #2e3c59;
+  --color-ink: #f3f6ff;
+  --color-muted: #a7b5cf;
+  --color-faint: #8c9dbb;
+  --color-danger: #ff858d;
+  --accent: #ffac33;
+  --color-ember: var(--accent);
+  --type: 'Manrope Variable', var(--font-sans);
+  --step: clamp(24px, 4dvh, 42px);
+  --edge: clamp(20px, 4vw, 72px);
+  --control: 56px;
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  overflow: clip;
   color: var(--color-ink);
-  background: var(--color-ground);
+  background: radial-gradient(ellipse 75% 75% at 50% 0%, #142348 0%, transparent 85%), var(--color-ground);
+  font-family: var(--type);
 }
-
-/* The light from above: a soft cold beam that fades before the form's middle. */
-.auth-beam {
-  background:
-    radial-gradient(ellipse 46% 52% at 50% -8%, rgb(124 196 255 / 0.13), transparent 70%),
-    radial-gradient(ellipse 80% 60% at 50% 110%, rgb(13 18 26 / 0.9), transparent 70%);
+.auth-brand {
+  position: absolute;
+  top: max(env(safe-area-inset-top), clamp(18px, 4dvh, 56px));
+  left: max(env(safe-area-inset-left), var(--edge));
+  z-index: 1;
 }
-
-/* The grid fades out towards the edges, around the form. */
-.auth-grid {
-  mask-image: radial-gradient(ellipse 70% 72% at 50% 46%, #000 25%, transparent 100%);
+.auth-brand a {
+  gap: 10px;
 }
-
-/* The card, where there is room for it (the roomy variant): its padding here, its glass in three
-   slices behind it (Glass in AuthScene.tsx). Smoky, with a lighter top edge like a bevel catching
-   the beam. */
-@media (min-width: 640px) and (min-height: 640px) {
-  .auth-card {
-    padding: 2rem;
+.auth-brand svg {
+  width: 26px;
+  height: 26px;
+}
+.auth-brand span {
+  font-size: 21px;
+  font-weight: 780;
+  letter-spacing: -0.05em;
+  text-transform: none;
+}
+.auth-main {
+  display: grid;
+  height: 100%;
+  padding: 12px var(--edge);
+  place-items: center;
+}
+.auth-content {
+  width: min(100%, 440px);
+  min-width: 0;
+  container-type: inline-size;
+}
+/* Let the curvature build gradually from the straight edges. The continuous curve
+   needs a longer run than a circular arc for the same apparent rounding. */
+.auth-content {
+  --corner: calc(var(--control) * 0.27);
+}
+.auth-input,
+.auth-submit,
+.auth-result :is(button, input, a) {
+  border-radius: var(--corner);
+}
+@supports (corner-shape: superellipse(1.5)) {
+  .auth-content {
+    --corner: calc(var(--control) * 0.36);
+  }
+  .auth-input,
+  .auth-submit,
+  .auth-result :is(button, input, a) {
+    corner-shape: superellipse(1.5);
   }
 }
-.auth-glass {
+.auth-heading {
+  margin-bottom: var(--step);
+}
+.auth-heading h1 {
+  font-size: clamp(36px, 13cqi, 60px);
+  line-height: 1.08;
+  letter-spacing: -0.055em;
+  word-spacing: 0.045em;
+  font-weight: 680;
+  text-wrap: balance;
+}
+.auth-heading h1 i {
+  display: inline-block;
+  width: 0.155em;
+  height: 0.155em;
+  margin-left: 0.105em;
+  background: var(--accent);
+}
+.auth-heading p,
+.auth-alert {
+  font: 500 15px/1.45 var(--type);
+  color: var(--color-muted);
+  margin-top: 14px;
+}
+.auth-alert {
+  color: var(--color-danger);
+  font-size: 14px;
+}
+.auth-actions {
+  margin-top: 12px;
+}
+.auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--control);
+  width: 100%;
+  padding: 0 22px;
+  color: var(--color-ground);
+  background: var(--accent);
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  font-size: 17px;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+.auth-submit:hover {
+  background: color-mix(in srgb, var(--accent), white 21%);
+}
+.auth-submit:active {
+  transform: scale(0.987);
+}
+.auth-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: var(--step);
+  color: var(--color-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+.auth-switch a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 750;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #596986;
+  transition: color 0.18s;
+}
+.auth-switch a:hover {
+  color: var(--auth-focus);
+}
+.auth-scene ::selection {
+  background: var(--accent);
+  color: var(--color-ground);
+}
+.auth-scene input {
+  caret-color: var(--auth-focus);
+}
+.auth-scene input:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-ink);
+  box-shadow: 0 0 0 100px var(--color-surface) inset;
+}
+.auth-submit:disabled {
+  cursor: wait;
+}
+.auth-switch a::before {
+  content: '';
+  position: absolute;
+  inset: -12px -5px;
+}
+.auth-scene .auth-brand svg {
+  overflow: visible;
+}
+.auth-scene .auth-brand:hover rect:nth-child(2) {
+  transform: translateY(-3px);
+}
+.auth-scene .auth-brand rect:nth-child(2) {
+  fill: var(--accent);
+  transition: transform 0.28s var(--ease-out-expo);
+}
+.auth-grid {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: -1;
-  box-sizing: border-box;
-  border: 1px solid var(--color-line);
-  border-radius: 20px;
-  background: rgb(13 18 26 / 0.66);
-  box-shadow:
-    inset 0 1px 0 rgb(218 234 255 / 0.14),
-    0 30px 80px -40px rgb(0 0 0 / 0.8);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
+  mask-image: radial-gradient(ellipse 75% 85% at 50% 50%, #0003 12%, #000a 58%, transparent 98%);
 }
-
-/* A browser's autofill paints its own pale box and dark text over the field: the field keeps the
-   scene's glass and ink instead. */
-.auth-scene input:-webkit-autofill,
-.auth-scene input:-webkit-autofill:hover,
-.auth-scene input:-webkit-autofill:focus {
-  -webkit-text-fill-color: var(--color-ink);
-  caret-color: var(--color-ink);
-  box-shadow: 0 0 0 100px #111824 inset;
-  transition: background-color 9999s;
+/* The shared focus ring lives outside the scene. The field already has its own inner line. */
+body:has(.auth-scene) [data-focus-ring] > div {
+  corner-shape: superellipse(1.5);
+  border-color: var(--auth-focus);
 }
-
-/* A new form's fields come in one after another, each rising a little into place: alive in the
-   page, not a picture of the whole form moved at once (that read as one jerky slab). After a move
-   only (nav-moved): on the first load the form rises as a whole with the rest (rise). The old
-   form's fields just fade where they stood (morph, authMotion.css). */
-@keyframes auth-field-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-html.nav-moved .auth-fields form > * {
-  animation: auth-field-in 380ms var(--ease-out-expo) 20ms both;
-}
-html.nav-moved .auth-fields form > :nth-child(2) {
-  animation-delay: 55ms;
-}
-html.nav-moved .auth-fields form > :nth-child(3) {
-  animation-delay: 90ms;
-}
-html.nav-moved .auth-fields form > :nth-child(4) {
-  animation-delay: 125ms;
-}
-html.nav-moved .auth-fields form > :nth-child(n + 5) {
-  animation-delay: 160ms;
-}
-@media (prefers-reduced-motion: reduce) {
-  html.nav-moved .auth-fields form > * {
-    animation: none;
-  }
+body:has(.auth-scene) [data-focus-ring] > div > div {
+  display: none;
 }

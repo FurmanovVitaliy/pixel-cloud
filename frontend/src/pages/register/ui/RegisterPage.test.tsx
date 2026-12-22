@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import { authApi } from '@/shared/api/auth'
+import { ApiError } from '@/shared/api/client'
 import { RegisterPage } from './RegisterPage'
 
 const auth = {
@@ -20,20 +21,6 @@ afterEach(() => {
 })
 
 async function open() {
-  // jsdom plays no video; the page's backdrop starts its clips.
-  window.HTMLMediaElement.prototype.play = () => Promise.resolve()
-  window.HTMLMediaElement.prototype.pause = () => {}
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    }),
-  })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter([{ path: '/register', element: <RegisterPage /> }], {
     initialEntries: ['/register'],
@@ -76,4 +63,33 @@ it('asks for the invite when registration is by invitation', async () => {
 
   expect(auth.register).not.toHaveBeenCalled()
   expect(screen.getByText('Ask the owner for an invite code')).toBeTruthy()
+})
+
+it('validates the current values immediately and focuses the first invalid field', async () => {
+  auth.registration.mockResolvedValue(false)
+  await open()
+  await waitFor(() => expect(screen.queryByLabelText('Invite code')).toBeNull())
+  const email = screen.getByLabelText('Email')
+  fireEvent.change(email, { target: { value: 'alice@example.com' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+
+  expect(email.getAttribute('aria-invalid')).toBe('false')
+  expect(document.activeElement).toBe(screen.getByLabelText('Username'))
+  expect(auth.register).not.toHaveBeenCalled()
+})
+
+it('returns to the rejected username and clears the server message on edit', async () => {
+  auth.registration.mockResolvedValue(false)
+  auth.register.mockRejectedValueOnce(new ApiError(409, { service_code: 'API-002' }))
+  await open()
+  await waitFor(() => expect(screen.queryByLabelText('Invite code')).toBeNull())
+  await fillAndSubmit()
+
+  const username = screen.getByLabelText('Username')
+  await screen.findByText(/This username is taken/)
+  expect(document.activeElement).toBe(username)
+  expect(username.getAttribute('aria-invalid')).toBe('true')
+  fireEvent.change(username, { target: { value: 'alice_2' } })
+  await waitFor(() => expect(screen.queryByText(/This username is taken/)).toBeNull())
+  expect(username.getAttribute('aria-invalid')).toBe('false')
 })

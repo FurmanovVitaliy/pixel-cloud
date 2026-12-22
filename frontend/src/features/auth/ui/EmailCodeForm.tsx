@@ -1,30 +1,16 @@
-import { useMutation } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
-import { authApi } from '@/shared/api/auth'
-import { AfterVerifyError, verifyErrorText } from '../model/emailMessages'
+import type { FormEvent } from 'react'
+import { useEmailCode } from '../model/useEmailCode'
 import { Alert, Button, Field } from '@/shared/ui'
 
-// EmailCodeForm asks for the 6-digit code emailed to a new account: at registration and
-// for an account that logs in before confirming.
+// EmailCodeForm asks for the 6-digit code on the standalone verification page
+// when an account logs in before confirming.
 export function EmailCodeForm({ email, onVerified }: { email: string; onVerified: () => void | Promise<void> }) {
-  const [code, setCode] = useState('')
-  const verify = useMutation({
-    mutationFn: async () => {
-      await authApi.verifyEmail(code.trim())
-      // A failure past this point is not a wrong code: the email is already confirmed.
-      await Promise.resolve(onVerified()).catch((err: unknown) => {
-        throw new AfterVerifyError(err)
-      })
-    },
-  })
-  const resend = useMutation({ mutationFn: () => authApi.resendVerification() })
-
+  const { code, setCode, verify, resend, error } = useEmailCode(onVerified)
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (/^\d{6}$/.test(code.trim())) verify.mutate()
   }
 
-  const error = verify.error ?? resend.error
   return (
     <form onSubmit={submit} className="space-y-3" noValidate>
       <p className="mb-5 text-[14px] text-muted">
@@ -54,7 +40,7 @@ export function EmailCodeForm({ email, onVerified }: { email: string; onVerified
         {resend.isPending ? 'Sending…' : 'Send the code again'}
       </Button>
       {error ? (
-        <Alert kind="error">{verifyErrorText(error)}</Alert>
+        <Alert kind="error">{error}</Alert>
       ) : (
         resend.isSuccess && <Alert kind="success">A new code is on its way.</Alert>
       )}

@@ -20,6 +20,22 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   // Layers import each other through one root: @/shared/ui, @/entities/game (.agents/services/frontend.md).
   resolve: { alias: { '@': resolve(import.meta.dirname, 'src') } },
+  build: {
+    // Keep even small font subsets out of the stylesheet so unicode-range can skip them.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // Leave the initial page alone. Combine shared dependencies of lazy routes
+          // so a form does not need a separate request for every small helper.
+          groups: [
+            { name: 'initial', tags: ['$initial'], priority: 10 },
+            { name: 'shared', minShareCount: 2 },
+          ],
+        },
+      },
+    },
+  },
   server: {
     host: '127.0.0.1',
     port: 3000,

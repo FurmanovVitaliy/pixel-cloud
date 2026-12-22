@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10); page chunks and prefetch — `b518c09` (2026-12-11); touch gamepad — `a5dfbff` (2026-12-16); code layout (Feature-Sliced Design) — on top of `4af6020` (2026-12-22)
+> Verified against: `d394cdd` (2026-12-10); page chunks and prefetch — `b518c09` (2026-12-11); touch gamepad — `a5dfbff` (2026-12-16); code layout — `3e46d6e`; account forms and bundling — `frontend/` tree `ae7d70b19597` on top of `532ea42` (2026-12-22)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -59,6 +59,22 @@ PixelCloud provides two player clients:
 - `../flows/webrtc-signaling.md`
 - `../flows/game-library.md`
 
+### Browser account forms
+
+The router keeps one [AuthStage](../../frontend/src/widgets/auth-scene/ui/AuthStage.tsx)
+mounted across `/login`, `/register` and `/forgot-password`. Each page owns its form and
+requests. The [auth-scene widget](../../frontend/src/widgets/auth-scene/) owns the shared
+backdrop, heading, fields, action and validation feedback. Its styles and Manrope typeface
+are scoped to these screens. Other auth routes, including `/tv` and `/verify-email`, use
+their own layouts.
+
+The stage follows the visual viewport as the software keyboard opens. When space runs
+out, [FieldPager](../../frontend/src/widgets/auth-scene/ui/FieldPager.tsx) shows the
+focused row and keeps the inputs mounted in one form. Check keyboard navigation, validation
+and autofill together when changing the order of the fields. Login passes the entered
+email to recovery in router state. Registration and the standalone verification page
+share [email code handling](../../frontend/src/features/auth/model/useEmailCode.ts).
+
 ## Failure modes and limits
 
 - **Unverified station:** if `StationCert` fails signature or DTLS fingerprint verification against the owner's public key, the client refuses the WebRTC session.
@@ -77,7 +93,7 @@ inside a slice, code is split by purpose (`ui/`, `model/`, `lib/`, or named segm
 |---|---|---|
 | `app/` | entry point, router, lazy page chunks, first-page prefetch, global styles, design guards | `main.tsx`, `router.tsx`, `lazyPages.tsx`, `styles/` |
 | `pages/` | one slice per route group; a page and the parts only it uses | `pages/play/`, `pages/library/`, `pages/account/` |
-| `widgets/` | composite blocks used by several pages | `app-shell/` (bar, layout), `hero/`, `screenshot-carousel/` |
+| `widgets/` | composite blocks used by several pages | `app-shell/` (bar, layout), `auth-scene/`, `hero/`, `screenshot-carousel/` |
 | `features/` | user scenarios with their logic | `auth/`, `saves/`, `steam-link/`, `play/` (WebRTC session), `touch-gamepad/` |
 | `entities/` | domain objects and their state | `viewer/` (who is logged in), `keys/` (device and save keys), `game/` (catalog, Steam state, current play) |
 | `shared/` | no domain knowledge: API client, config, UI kit, utilities, gamepad input | `api/`, `config/`, `ui/`, `lib/`, `pad/`, `test/` |
@@ -86,6 +102,7 @@ Key paths:
 
 - `frontend/src/app/router.tsx` — SPA route definitions and auth guards (`RequireLogin` from `entities/viewer`)
 - `frontend/src/app/lazyPages.tsx` — page chunks, preloading and the one-time reload after a publish
+- `frontend/vite.config.ts` — separate route chunks share dependencies outside the initial bundle. WOFF2 subsets load separately when the page uses their character ranges.
 - `frontend/src/app/styles/` — the stylesheet in cascade order: `tokens.css` (colours, type, durations, layout sizes), `base.css`, `utilities.css`, `layout.css`, `motion.css`, `inputs.css`
 - `frontend/src/shared/api/` — HTTP client wrappers for `gateway` and the JSON types
 - `frontend/src/shared/pad/` — Standard Gamepad reading, the on-screen pad state, gamepad navigation of the page and the on-screen keyboard

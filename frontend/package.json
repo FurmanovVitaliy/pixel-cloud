@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource-variable/montserrat": "^5.3.1",
     "@tanstack/react-query": "^5.108.7",
     "lucide-react": "^1.91.0",

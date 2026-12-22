@@ -1,4 +1,4 @@
-import { Field, FieldNote } from '@/shared/ui/Field'
+import { AuthField } from './AuthField'
 
 // A new password and its repeat side by side, under one note: the rules while they are unbroken,
 // the first error once one is. Two rows of fields became one, and the registration fits a phone.
@@ -12,7 +12,6 @@ export function PasswordPair({
   hint,
   labels = ['Password', 'Repeat password'],
   names = ['password', 'repeat-password'],
-  attempt,
 }: {
   password: string
   repeat: string
@@ -23,15 +22,13 @@ export function PasswordPair({
   hint: string
   labels?: [string, string]
   names?: [string, string]
-  attempt?: number
 }) {
   const noteId = `${names[0]}-note`
   return (
-    <div className="col-span-full">
-      <div className="grid grid-cols-2 gap-3">
-        <Field
-          inset
-          bare
+    <div className="auth-passwords">
+      <div>
+        <AuthField
+          paired
           label={labels[0]}
           name={names[0]}
           type="password"
@@ -40,11 +37,9 @@ export function PasswordPair({
           onChange={(e) => onPassword(e.target.value)}
           error={passwordError}
           aria-describedby={noteId}
-          attempt={attempt}
         />
-        <Field
-          inset
-          bare
+        <AuthField
+          paired
           label={labels[1]}
           name={names[1]}
           type="password"
@@ -53,10 +48,16 @@ export function PasswordPair({
           onChange={(e) => onRepeat(e.target.value)}
           error={repeatError}
           aria-describedby={noteId}
-          attempt={attempt}
         />
       </div>
-      <FieldNote id={noteId} error={passwordError ?? repeatError} hint={hint} />
+      <div
+        id={noteId}
+        className="auth-note"
+        aria-live="polite"
+        style={passwordError || repeatError ? { color: 'var(--color-danger)' } : undefined}
+      >
+        {passwordError ?? repeatError ?? hint}
+      </div>
     </div>
   )
 }

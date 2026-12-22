@@ -70,10 +70,6 @@
 @custom-variant portrait (@media (max-aspect-ratio: 1/1));
 /* A phone on its side: little height, so the vertical gaps shrink. */
 @custom-variant short (@media (max-height: 500px));
-/* Room for a framed panel: wide, and tall enough for the longest sign-in form in its card with the
-   bar and the foot line. The sign-in screens set their form in a glass card there, and straight on
-   the scene everywhere else. */
-@custom-variant roomy (@media (min-width: 640px) and (min-height: 640px));
 /* A tablet held upright, narrower than a laptop: four covers across left each narrower than a
    phone's two, so the library grid takes three. */
 @custom-variant tablet-portrait (@media (min-width: 640px) and (max-width: 1023px) and (max-aspect-ratio: 1/1));

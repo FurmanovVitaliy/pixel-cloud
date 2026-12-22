@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { passwordLogin } from '@/features/auth'
 import { thisDevice } from '@/shared/lib/thisDevice'
 import { keysAtLogin } from '@/entities/keys'
+import { credentialRules } from '@/shared/api/auth'
 import { ApiError } from '@/shared/api/client'
-import { AuthAction, AuthScene, AuthSwitch } from '@/widgets/auth-scene'
-import { Field } from '@/shared/ui'
+import { AuthAction, AuthField, AuthScene, AuthSwitch } from '@/widgets/auth-scene'
 
 // safeNext keeps the redirect after login inside the portal: "//host" and "/\\host" are
 // other sites to the browser.
@@ -38,10 +38,6 @@ export function LoginPage() {
   // The button stays live: an empty field is named after a press, not by a grey button. Each press
   // counts, so a field still empty shakes again.
   const [tried, setTried] = useState(0)
-  const passwordField = useRef<HTMLInputElement>(null)
-  // The server said no to this email and password: both fields stand in the error state until one of
-  // them is changed.
-  const [refused, setRefused] = useState(false)
   const login = useMutation({
     mutationFn: () => passwordLogin(email.trim(), password),
     onSuccess: (res) => {
@@ -54,76 +50,73 @@ export function LoginPage() {
       keysAtLogin(res.user.email, password)
       navigate(safeNext(params.get('next')), { replace: true })
     },
-    // A wrong password: back in its field, the typed one selected, so the next try is just typing.
-    onError: (err) => {
-      if (!(err instanceof ApiError && (err.status === 401 || err.status === 404))) return
-      setRefused(true)
-      passwordField.current?.select()
-    },
   })
+  const refused = login.error instanceof ApiError && (login.error.status === 401 || login.error.status === 404)
+  const emailError = !email.trim()
+    ? 'Enter your email.'
+    : !credentialRules.email.test(email.trim())
+      ? 'Enter a valid email address.'
+      : undefined
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setTried((n) => n + 1)
-    if (!email.trim() || !password) return
-    // The answer decides again: no shake of the fields now and of the form again on the answer.
-    setRefused(false)
+    if (emailError || !password || login.isPending) return
     login.mutate()
   }
 
   return (
     <AuthScene
+      attempt={tried}
       nav={<AuthSwitch />}
       title="Welcome back"
-      alert={login.error ? loginErrorText(login.error) : null}
+      rejected={refused ? 'password' : undefined}
+      alert={login.error && !refused ? loginErrorText(login.error) : null}
       alertKey={login.submittedAt}
       actions={<AuthAction form="login-form" busy={login.isPending} label="Log in" busyLabel="Logging in" />}
     >
-      <form id="login-form" onSubmit={submit} noValidate>
-        <Field
-          inset
+      <form
+        id="login-form"
+        inert={login.isPending}
+        onSubmit={submit}
+        onChange={() => {
+          if (login.isError) login.reset()
+        }}
+        noValidate
+      >
+        <AuthField
           label="Email"
           name="email"
           type="email"
+          placeholder="you@example.com"
           autoComplete="email"
           value={email}
           onChange={(e) => {
             setEmail(e.target.value)
-            setRefused(false)
           }}
-          error={tried && !email.trim() ? 'Enter your email.' : refused ? 'Is this the right email?' : undefined}
-          attempt={tried}
-          required
+          error={tried ? emailError : undefined}
+          aria-invalid={refused || !!(tried && emailError)}
           autoFocus
         />
-        <div className="mt-2">
-          <Field
-            inset
-            label="Password"
-            name="password"
-            type="password"
-            ref={passwordField}
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value)
-              setRefused(false)
-            }}
-            error={tried && !password ? 'Enter your password.' : refused ? 'Check the password.' : undefined}
-            attempt={tried}
-            aside={
-              <Link to="/forgot-password" className={quiet}>
-                Forgot password?
-              </Link>
-            }
-            required
-          />
-        </div>
+
+        <AuthField
+          label="Password"
+          name="password"
+          type="password"
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value)
+          }}
+          error={refused ? loginErrorText(login.error) : tried && !password ? 'Enter your password.' : undefined}
+          aside={
+            <Link to="/forgot-password" state={{ email: email.trim() }} className="auth-link hit-area">
+              Forgot password?
+            </Link>
+          }
+        />
       </form>
     </AuthScene>
   )
 }
-
-// A small link in a field's note line: a finger gets a target around it (hit-area).
-const quiet =
-  'hit-area shrink-0 font-semibold text-muted transition-colors duration-(--dur-2) ease-out-expo hover:text-ink active:text-ink'
