@@ -249,6 +249,26 @@ gst-launch-1.0 -q pulsesrc device="$AUDIO_SINK.monitor" \
 audio_pid=$!
 pids+=("$audio_pid")
 
+# va_branches sets h265 and av1 to the pipeline's branches of those encoders the GPU has, named in
+# $1 as va-encoders.sh prints them: an encoder it has not is no branch.
+va_branches() {
+    h265=() av1=()
+    if [[ ",$1," == *,h265,* ]]; then
+        h265=(frames. ! valve name=valve-h265 drop=true
+            ! vapostproc ! 'video/x-raw(memory:VAMemory),format=NV12' ! queue max-size-buffers=3
+            ! vah265enc name=enc-h265 key-int-max="$VIDEO_GOP" b-frames=0
+            ! 'video/x-h265,profile=main'
+            ! h265parse ! rtph265pay name=pay-h265 config-interval=-1 mtu="$VIDEO_PKT_SIZE" pt=97 ! rtp.)
+    fi
+    if [[ ",$1," == *,av1,* ]]; then
+        av1=(frames. ! valve name=valve-av1 drop=true
+            ! vapostproc ! 'video/x-raw(memory:VAMemory),format=NV12' ! queue max-size-buffers=3
+            ! vaav1enc name=enc-av1 key-int-max="$VIDEO_GOP_AV1" gf-group-size=1 rate-control=cbr target-usage=1
+            ! av1parse ! 'video/x-av1,stream-format=obu-stream,alignment=tu'
+            ! rtpav1pay name=pay-av1 mtu="$VIDEO_PKT_SIZE" pt=98 ! rtp.)
+    fi
+}
+
 # gamescope's node gives NV12 without a frame rate. The encoder is told the rate, or it
 # spends the bitrate as for half the frames; the queues let the capture take the next frame
 # while the GPU encodes, or gamescope runs out of buffers and drops frames.
@@ -289,8 +309,18 @@ if [ "$MEDIA_DRIVER" = "software" ]; then
         ! h264parse ! rtph264pay name=pay-h264 config-interval=-1 mtu="$VIDEO_PKT_SIZE" pt=96 ! rtp. \
         funnel name=rtp ! udpsink host="$RTP_HOST" port="$VIDEO_PORT" sync=false >"$HOME/logs/video.log" 2>&1 &
 else
+    # Only the encoders the GPU has (va-encoders.sh): the pipeline is parsed whole, and one element
+    # it does not know fails it, the stream in every codec with it. The station offers the
+    # browser the same codecs, found by the same script.
+    encoders=$(/opt/pixel-cloud/va-encoders.sh)
+    log "the GPU encodes: ${encoders:-nothing}"
+    if [[ ",$encoders," != *,h264,* ]]; then
+        log "the GPU has no H.264 encoder (VA-API): the session cannot stream"
+        exit 1
+    fi
+    va_branches "$encoders"
     # shellcheck disable=SC2097,SC2098 # the same values, put in the encoder's environment as well
-    VIDEO_BITRATE="$VIDEO_BITRATE" FPS="$FPS" AMD_DEBUG=lowlatencyenc /opt/pixel-cloud/video-encoder.py "$video_control" h264,h265,av1 \
+    VIDEO_BITRATE="$VIDEO_BITRATE" FPS="$FPS" AMD_DEBUG=lowlatencyenc /opt/pixel-cloud/video-encoder.py "$video_control" "$encoders" \
         pipewiresrc name=capture path="$node" do-timestamp=true always-copy=true \
         ! queue max-size-buffers=3 leaky=downstream \
         ! videorate name=rate drop-only=true ! capsfilter name=fps caps="video/x-raw,framerate=$FPS/1" \
@@ -300,16 +330,7 @@ else
         ! vah264enc name=enc-h264 key-int-max="$VIDEO_GOP_H264" \
         ! "video/x-h264,profile=$VIDEO_PROFILE" \
         ! h264parse ! rtph264pay name=pay-h264 config-interval=-1 mtu="$VIDEO_PKT_SIZE" pt=96 ! rtp. \
-        frames. ! valve name=valve-h265 drop=true \
-        ! vapostproc ! 'video/x-raw(memory:VAMemory),format=NV12' ! queue max-size-buffers=3 \
-        ! vah265enc name=enc-h265 key-int-max="$VIDEO_GOP" b-frames=0 \
-        ! video/x-h265,profile=main \
-        ! h265parse ! rtph265pay name=pay-h265 config-interval=-1 mtu="$VIDEO_PKT_SIZE" pt=97 ! rtp. \
-        frames. ! valve name=valve-av1 drop=true \
-        ! vapostproc ! 'video/x-raw(memory:VAMemory),format=NV12' ! queue max-size-buffers=3 \
-        ! vaav1enc name=enc-av1 key-int-max="$VIDEO_GOP_AV1" gf-group-size=1 rate-control=cbr target-usage=1 \
-        ! av1parse ! 'video/x-av1,stream-format=obu-stream,alignment=tu' \
-        ! rtpav1pay name=pay-av1 mtu="$VIDEO_PKT_SIZE" pt=98 ! rtp. \
+        "${h265[@]}" "${av1[@]}" \
         funnel name=rtp ! udpsink host="$RTP_HOST" port="$VIDEO_PORT" sync=false >"$HOME/logs/video.log" 2>&1 &
 fi
 video_pid=$!

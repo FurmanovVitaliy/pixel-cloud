@@ -35,6 +35,10 @@ func (s *Service) Health() Health {
 		}
 	}
 
+	if problem := s.encoderProblem(); problem != "" {
+		h.Problems = append(h.Problems, problem)
+	}
+
 	if s.steamInput == nil {
 		h.Problems = append(h.Problems, "Steam Input is off: the station runs no steam input driver")
 	} else if err := s.steamInput.Ready(); err != nil {

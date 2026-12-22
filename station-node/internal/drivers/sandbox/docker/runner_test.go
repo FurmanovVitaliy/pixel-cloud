@@ -2,6 +2,8 @@ package docker
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/FurmanovVitaliy/pixel-cloud/station-node/internal/domain/sessions"
@@ -177,4 +179,38 @@ func TestProbe_ADockerThatDoesNotAnswer(t *testing.T) {
 	t.Parallel()
 
 	require.Error(t, (&Runner{binary: "/nonexistent/docker"}).Probe(context.Background()))
+}
+
+// Output runs the container in the foreground, never pulls the image, and gives what it printed;
+// a container that fails is the error, and so is a spec docker would read as something else.
+func TestOutput(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	args := filepath.Join(dir, "args")
+	fake := func(name, body string) *Runner {
+		path := filepath.Join(dir, name)
+		script := "#!/bin/sh\nfor a; do echo \"$a\"; done > " + args + "\n" + body + "\n"
+		require.NoError(t, os.WriteFile(path, []byte(script), 0o700))
+
+		return &Runner{binary: path}
+	}
+
+	out, err := fake("docker", "echo h264,h265").Output(context.Background(),
+		sessions.ContainerSpec{Name: "probe", Image: "img", NetworkMode: "none", Entrypoint: "/e.sh"})
+	require.NoError(t, err)
+	assert.Equal(t, "h264,h265\n", out)
+
+	given, err := os.ReadFile(args)
+	require.NoError(t, err)
+	assert.Equal(t, "run\n--pull\nnever\n--rm\n--name\nprobe\n--network\nnone\n--entrypoint\n/e.sh\nimg\n", string(given))
+
+	_, err = fake("failing", "echo 'no such image' >&2; exit 125").Output(context.Background(),
+		sessions.ContainerSpec{Name: "probe", Image: "img"})
+	require.ErrorContains(t, err, "no such image")
+
+	_, err = (&Runner{binary: "/nonexistent/docker"}).Output(context.Background(),
+		sessions.ContainerSpec{Name: "probe", Image: "--privileged"})
+	require.Error(t, err)
+	assert.NotContains(t, err.Error(), "/nonexistent/docker", "refused before docker runs")
 }

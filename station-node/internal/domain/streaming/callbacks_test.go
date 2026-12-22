@@ -70,3 +70,56 @@ func TestService_APeerThatCannotBeMade(t *testing.T) {
 	require.ErrorIs(t, err, streaming.ErrPeerFailed)
 	assert.False(t, svc.Active(testSession))
 }
+
+// The offer carries only the codecs the session image encodes, of those the config allows; H.264
+// always.
+func TestService_KeepCodecsNarrowsTheOffer(t *testing.T) {
+	t.Parallel()
+
+	svc := streaming.NewService(slog.New(slog.DiscardHandler), streaming.Config{
+		H264Profile: "constrained-baseline", IncludeLoopback: true, H265: true, AV1: true,
+	})
+
+	offer := func() string {
+		t.Helper()
+
+		sink := &signalRecorder{}
+		require.NoError(t, svc.Start(context.Background(), streaming.StartParams{SessionID: testSession, Media: newUDPMedia(t), Sink: sink}))
+
+		defer svc.Stop(testSession)
+
+		offers := sink.ofType(streaming.SignalOffer)
+		require.Len(t, offers, 1)
+
+		return offers[0].SDP
+	}
+
+	sdp := offer()
+	assert.Contains(t, sdp, "H264/90000")
+	assert.Contains(t, sdp, "H265/90000", "before the check, what the config allows")
+	assert.Contains(t, sdp, "AV1/90000")
+
+	svc.KeepCodecs([]string{"h264", "h265"})
+
+	sdp = offer()
+	assert.Contains(t, sdp, "H264/90000")
+	assert.Contains(t, sdp, "H265/90000")
+	assert.NotContains(t, sdp, "AV1/90000", "a GPU without AV1 encoding")
+
+	svc.KeepCodecs(nil)
+
+	sdp = offer()
+	assert.Contains(t, sdp, "H264/90000", "H.264 is offered anyway")
+	assert.NotContains(t, sdp, "H265/90000")
+
+	// A codec the config does not allow stays off, whatever the GPU encodes.
+	narrow := streaming.NewService(slog.New(slog.DiscardHandler), streaming.Config{H264Profile: "constrained-baseline", IncludeLoopback: true})
+	narrow.KeepCodecs([]string{"h264", "h265", "av1"})
+
+	sink := &signalRecorder{}
+	require.NoError(t, narrow.Start(context.Background(), streaming.StartParams{SessionID: testSession, Media: newUDPMedia(t), Sink: sink}))
+	t.Cleanup(func() { narrow.Stop(testSession) })
+	require.Len(t, sink.ofType(streaming.SignalOffer), 1)
+	assert.NotContains(t, sink.ofType(streaming.SignalOffer)[0].SDP, "H265/90000")
+	assert.NotContains(t, sink.ofType(streaming.SignalOffer)[0].SDP, "AV1/90000")
+}

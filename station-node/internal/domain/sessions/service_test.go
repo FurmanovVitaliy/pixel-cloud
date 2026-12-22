@@ -210,6 +210,13 @@ type fakeRunner struct {
 	openers []sessions.ContainerSpec
 	// onOpener, when set, does what an opener would before it exits.
 	onOpener func(spec sessions.ContainerSpec)
+	// outputs are the containers run to their end (Output); each prints output, or fails with
+	// outputErr.
+	outputs   []sessions.ContainerSpec
+	output    string
+	outputErr error
+	// outputHangs makes Output run until its context ends, as a container that does not exit.
+	outputHangs bool
 }
 
 func newFakeRunner() *fakeRunner {
@@ -242,6 +249,21 @@ func (f *fakeRunner) Run(_ context.Context, spec sessions.ContainerSpec) (string
 	f.exited[id] = make(chan struct{})
 
 	return id, nil
+}
+
+func (f *fakeRunner) Output(ctx context.Context, spec sessions.ContainerSpec) (string, error) {
+	f.mu.Lock()
+	f.outputs = append(f.outputs, spec)
+	output, outputErr, hangs := f.output, f.outputErr, f.outputHangs
+	f.mu.Unlock()
+
+	if hangs {
+		<-ctx.Done()
+
+		return "", ctx.Err()
+	}
+
+	return output, outputErr
 }
 
 func (f *fakeRunner) Wait(ctx context.Context, containerID string) error {

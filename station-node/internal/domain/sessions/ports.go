@@ -65,6 +65,9 @@ type Saves interface {
 type ContainerRunner interface {
 	// Run starts the container detached and returns its id.
 	Run(ctx context.Context, spec ContainerSpec) (string, error)
+	// Output runs the container to its end, removes it and gives what it printed; one that fails
+	// is the error.
+	Output(ctx context.Context, spec ContainerSpec) (string, error)
 	// Wait blocks until the container exits.
 	Wait(ctx context.Context, containerID string) error
 	// WaitExit blocks until the container exits and gives its exit code, -1 when unknown.

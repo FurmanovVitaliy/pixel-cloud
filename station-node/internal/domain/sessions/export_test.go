@@ -32,3 +32,6 @@ func (s *Service) WantSteam() { s.wantSteam() }
 
 // RunSteamUpdate runs one update of the station's Steam client.
 func (s *Service) RunSteamUpdate(ctx context.Context) error { return s.runSteamUpdate(ctx) }
+
+// SetEncodersRetry lets the tests see a failed check of the session image's encoders made again sooner.
+func (s *Service) SetEncodersRetry(d time.Duration) { s.encodersRetry = d }

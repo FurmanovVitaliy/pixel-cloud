@@ -263,7 +263,22 @@ func newSessionService(
 
 	fecMedia, fecRepair := cfg.Session.Video.FEC()
 
-	return sessions.New(log, sessions.Config{
+	streamer := streaming.NewService(log, streaming.Config{
+		H264Profile: cfg.Session.Video.Profile,
+		// Without the session's socket directory nobody tells the encoder to switch; software
+		// sessions encode H.264 only.
+		H265:        !softwareMedia && cfg.Session.Video.H265 && cfg.Session.NetworkMode == "none",
+		AV1:         !softwareMedia && cfg.Session.Video.AV1 && cfg.Session.NetworkMode == "none",
+		FEC:         wrtc.FEC{Media: fecMedia, Repair: fecRepair},
+		ICEServers:  cfg.Session.ICEServers,
+		PortMin:     cfg.Session.ICEPortMin,
+		PortMax:     cfg.Session.ICEPortMax,
+		PortGuesses: max(cfg.Session.ICEPortGuesses, 0),
+		Certificate: dtlsCert,
+		Identity:    identity,
+	})
+
+	service := sessions.New(log, sessions.Config{
 		ContainerPrefix: cfg.Session.ContainerPrefix,
 		MaxSessions:     cfg.Session.MaxSessions,
 		Image:           cfg.Session.Image,
@@ -289,20 +304,15 @@ func newSessionService(
 		ReconnectTimeout: cfg.Session.ReconnectTimeout,
 		Video:            sessions.VideoConfig(cfg.Session.Video),
 		Audio:            sessions.AudioConfig(cfg.Session.Audio),
-	}, games, resources, drv.sandbox, streaming.NewService(log, streaming.Config{
-		H264Profile: cfg.Session.Video.Profile,
-		// Without the session's socket directory nobody tells the encoder to switch; software
-		// sessions encode H.264 only.
-		H265:        !softwareMedia && cfg.Session.Video.H265 && cfg.Session.NetworkMode == "none",
-		AV1:         !softwareMedia && cfg.Session.Video.AV1 && cfg.Session.NetworkMode == "none",
-		FEC:         wrtc.FEC{Media: fecMedia, Repair: fecRepair},
-		ICEServers:  cfg.Session.ICEServers,
-		PortMin:     cfg.Session.ICEPortMin,
-		PortMax:     cfg.Session.ICEPortMax,
-		PortGuesses: max(cfg.Session.ICEPortGuesses, 0),
-		Certificate: dtlsCert,
-		Identity:    identity,
-	})).WithDrivers(drv.input.steam(), drv.probes(*cfg)...), nil
+	}, games, resources, drv.sandbox, streamer).WithDrivers(drv.input.steam(), drv.probes(*cfg)...)
+
+	// The session image may have no encoder on this GPU for a codec the config offers: AV1 on AMD's
+	// GPUs before RDNA 3.
+	if !softwareMedia {
+		service.WithEncoders(streamer.KeepCodecs)
+	}
+
+	return service, nil
 }
 
 // loadIdentityKey reads the station's identity key, base64 as the installer wrote it; an empty

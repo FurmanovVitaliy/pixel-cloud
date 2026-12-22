@@ -20,6 +20,11 @@ type brokenRunner struct{}
 func (brokenRunner) Run(context.Context, ContainerSpec) (string, error) {
 	return "", errors.New("docker down")
 }
+
+func (brokenRunner) Output(context.Context, ContainerSpec) (string, error) {
+	return "", errors.New("docker down")
+}
+
 func (brokenRunner) Wait(context.Context, string) error                       { return nil }
 func (brokenRunner) WaitExit(context.Context, string) (int, error)            { return 0, nil }
 func (brokenRunner) Stop(context.Context, string, time.Duration) error        { return nil }

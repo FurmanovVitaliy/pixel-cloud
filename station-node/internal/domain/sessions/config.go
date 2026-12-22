@@ -19,7 +19,7 @@ type VideoConfig struct {
 	GOP            int
 	PacketSize     int
 	Profile        string
-	// H265 and AV1 are for the stream; the container always has all the encoders.
+	// H265 and AV1 are for the stream; the container builds the encoders the GPU has (WithEncoders).
 	H265 bool
 	AV1  bool
 	// FECMedia and FECRepair are for the stream as well.

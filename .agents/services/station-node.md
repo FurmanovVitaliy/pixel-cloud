@@ -3,7 +3,7 @@
 > Purpose: explain how `station-node` runs on a gaming PC, its boundaries, drivers, session sandbox, and streaming pipeline.
 > Scope: `station-node` only; cross-service sequences belong in `../flows/`.
 > Status: CURRENT
-> Verified against: `f0d51e2` (2026-12-11)
+> Verified against: `f0d51e2` (2026-12-11), `795084c` (encoders) (2026-12-22)
 > Primary code paths:
 >   - `station-node/cmd/**`
 >   - `station-node/internal/**`
@@ -64,6 +64,7 @@
 
 - **Platform/driver limits:** `docker` (sandbox), `uinput` (input), and `vaapi` / `software` (media) drivers are implemented; Linux only.
 - **Driver readiness:** at startup `station-node` checks driver readiness and reports any unready driver to `hub` (visible in the owner panel).
+- **Encoders:** at startup a station that encodes on the GPU asks the session image which codecs it encodes there and offers browsers only those; a failed check, or a GPU without H.264 encoding, is reported to `hub` the same way ([streaming](../engineering/streaming.md)).
 - **Failed sessions:** crash/failure diagnostics are packaged and uploaded to `hub` via `PutSessionReport`.
 
 ## Code map

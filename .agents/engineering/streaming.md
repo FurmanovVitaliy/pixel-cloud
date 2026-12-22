@@ -3,7 +3,7 @@
 > Purpose: explain how PixelCloud captures, encodes, transports, and adapts game video, audio, and input over WebRTC.
 > Scope: `station-node/docker/session/video-encoder.py`, `station-node/pkg/wrtc/`, `station-node/internal/domain/sessions/video_control.go`, and `frontend/src/play/bitrate.ts`. Raw benchmark journals stay private.
 > Status: CURRENT
-> Verified against: `5b7ecd8` (station brake), `b35862c` (AV1), `22d6120` (key frame on a clear path) (2026-12-20)
+> Verified against: `5b7ecd8` (station brake), `b35862c` (AV1), `22d6120` (key frame on a clear path) (2026-12-20), `795084c` (codecs the GPU encodes) (2026-12-22)
 > Primary code paths:
 >   - `station-node/docker/session/video-encoder.py`
 >   - `station-node/internal/domain/sessions/video_control.go`
@@ -46,6 +46,7 @@ flowchart LR
   - `codec <name>` — switches the active `valve-<codec>` on a keyframe.
   - `fps <n>` — adjusts the `fps` capsfilter within the session's configured ceiling; `vah265enc` and `vaav1enc` take a new rate at or below the one they opened at from the next frame, without a key frame (the image's `gst-va-h265-live-bitrate.patch`, `gst-va-av1-live-framerate.patch`).
 - **Codec choice:** the station offers H.265, H.264 and last AV1, and takes AV1 only when the client's answer puts it first, else H.265 when the answer has it, else H.264. The browser (`frontend/src/play/codec.ts`) asks `MediaCapabilities` once whether the device decodes the station's largest stream (1440p, 120 fps, 25 Mbit/s) in AV1 smoothly and power-efficiently, and then puts AV1 first; otherwise it keeps the station's order. The TV app (`PLAY_CODEC`) asks for H.265. `?codec=av1|h265|h264` asks for one on any device. A connection in AV1 that decodes nothing falls back to the station's order for the rest of the page.
+- **Codecs the GPU encodes:** the offer goes out before the session's container starts (the container starts on the player's keys, which arrive over the stream), so at its start the station runs the session image's `va-encoders.sh` once — a locked container on the render node, no network, `docker run --pull never` — and drops H.265 or AV1 from every later offer when the GPU has no encoder for it (AV1 on AMD GPUs before RDNA 3). `session.sh` builds only the same encoders. Until a check succeeds (retried each minute) the station offers what the config allows, and the owner panel shows the failure; a GPU without H.264 encoding is reported there as unable to stream. The codecs found are reported among the station's versions (`encoders`).
 - **AV1 encoder settings:** `vaav1enc` runs at `target-usage=1`, the fastest on AMD VCN. At 2560×1440 it took `3.9 ms` a frame against `8.9 ms` at the default `4` (and `15.7 ms` at `7`); `vah265enc` takes `3.4–3.5 ms`. At `4`, under a game at 1440p, it fell behind the capture, and gamescope's PipeWire stream ran out of buffers. Its GOP may be up to `32768` frames, as `vah265enc`'s (`gst-va-av1-gop.patch`; upstream caps it at `1024`, a key frame every 17 s at 60 fps).
 - **AV1 on the bench** (paired, 8 Mbit/s asked, Big Buck Bunny): VMAF `96 → 99.2–99.8`, 5th percentile `84–87 → 97.7–99.5`, at `8.9 → 5.8 Mbit/s` sent; encode time on par. AV1 frames arrive slightly less evenly (spread p95 `+2–3 ms`).
 - **The capture never waits:** the queue right after `pipewiresrc` is `leaky=downstream`. An encoder that falls behind loses frames instead of blocking `pipewiresrc`, which would stop taking gamescope's frames until gamescope's PipeWire stream ran out of buffers and the capture failed.
@@ -94,6 +95,8 @@ Validated on the bench (paired runs, 2026-12-17): reaction to a `25 → 3 Mbit/s
 ## Code map
 
 - `station-node/docker/session/video-encoder.py` — live-steered GStreamer VA-API pipeline
+- `station-node/docker/session/va-encoders.sh` — the codecs the GPU encodes; `session.sh` (`va_branches`) builds only their encoders
+- `station-node/internal/domain/sessions/encoders.go` — the station's check of the session image's encoders; `streaming.Service.KeepCodecs` narrows the offer
 - `station-node/internal/domain/sessions/video_control.go` — `videoControl`, `setBitrate`, `brake`, `brakeCeiling`, `pathQueue`, `encoderConnected`
 - `station-node/pkg/wrtc/` — `peer.go`, `fec.go`, `playout.go`, `resends.go`, `keyframes.go`, `keyarrival.go`, `brake.go`
 - `frontend/src/play/bitrate.ts` — `BITRATE` controller, `atBrake`, `parseBrake`
