@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"log/slog"
+	"slices"
 	"sync"
 	"time"
 
@@ -126,11 +127,28 @@ type Service struct {
 
 	mu      sync.Mutex
 	streams map[string]*stream
+	// h265 and av1 are the codecs offered besides H.264: the config's, less those the session
+	// image does not encode (KeepCodecs).
+	h265, av1 bool
 }
 
 // NewService creates a service.
 func NewService(log *slog.Logger, cfg Config) *Service {
-	return &Service{log: log.With(slog.String("component", "streaming")), cfg: cfg, streams: make(map[string]*stream)}
+	return &Service{
+		log: log.With(slog.String("component", "streaming")), cfg: cfg, streams: make(map[string]*stream),
+		h265: cfg.H265, av1: cfg.AV1,
+	}
+}
+
+// KeepCodecs offers, from the next stream on, only those of the config's codecs that are among
+// codecs (wrtc.CodecH265, wrtc.CodecAV1): the ones the session image encodes. H.264 is always
+// offered.
+func (s *Service) KeepCodecs(codecs []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.h265 = s.cfg.H265 && slices.Contains(codecs, wrtc.CodecH265)
+	s.av1 = s.cfg.AV1 && slices.Contains(codecs, wrtc.CodecAV1)
 }
 
 // Start creates the peer connection of a session, starts forwarding its RTP and sends
@@ -153,6 +171,7 @@ func (s *Service) Start(ctx context.Context, params StartParams) error {
 	}
 
 	s.streams[params.SessionID] = st
+	h265, av1 := s.h265, s.av1
 	s.mu.Unlock()
 
 	// Gathering starts with the offer, so its candidates may be ready before the offer
@@ -161,8 +180,8 @@ func (s *Service) Start(ctx context.Context, params StartParams) error {
 
 	peer, err := wrtc.New(wrtc.Config{
 		H264Profile:     s.cfg.H264Profile,
-		H265:            s.cfg.H265,
-		AV1:             s.cfg.AV1,
+		H265:            h265,
+		AV1:             av1,
 		FEC:             s.cfg.FEC,
 		ICEServers:      s.cfg.ICEServers,
 		IncludeLoopback: s.cfg.IncludeLoopback,

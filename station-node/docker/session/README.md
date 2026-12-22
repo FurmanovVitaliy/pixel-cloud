@@ -95,7 +95,7 @@ When `RTP_SOCKET_DIR` is set, `session.sh` starts `text-input.py`, which connect
 
 ## Encoder control
 
-`video-encoder.py` runs the GStreamer pipeline with three encoders (`enc-h264`, `enc-h265`, `enc-av1`) behind `valve-<codec>` elements, starting on H.264 (H.264 PT 96, H.265 PT 97, AV1 PT 98 via `rtpav1pay`, `vaav1enc` with `gf-group-size=1`). When `RTP_SOCKET_DIR` is set, it listens on `$RTP_SOCKET_DIR/video-ctl.sock` for line commands:
+`video-encoder.py` runs the GStreamer pipeline with an encoder per codec the GPU encodes (`enc-h264`, and `enc-h265`, `enc-av1` where the GPU has them) behind `valve-<codec>` elements, starting on H.264 (H.264 PT 96, H.265 PT 97, AV1 PT 98 via `rtpav1pay`, `vaav1enc` with `gf-group-size=1`). `va-encoders.sh` names those codecs (`gst-inspect-1.0 --exists va<codec>enc`: GStreamer's `va` plugin registers no encoder the driver cannot run, such as `vaav1enc` on AMD GPUs before RDNA 3); `session.sh` builds only their branches, since one unknown element fails the whole pipeline, and ends the session when there is no H.264 encoder. The station runs the same script in the image at its start and offers the browser only those codecs. When `RTP_SOCKET_DIR` is set, `video-encoder.py` listens on `$RTP_SOCKET_DIR/video-ctl.sock` for line commands:
 
 | Command | Action |
 |---|---|

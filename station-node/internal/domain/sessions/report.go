@@ -336,6 +336,8 @@ func (s *Service) versions() map[string]string {
 		gpuVersions(v, sysDRM, s.cfg.CardNode)
 	}
 
+	s.encoderVersions(v)
+
 	return v
 }
 

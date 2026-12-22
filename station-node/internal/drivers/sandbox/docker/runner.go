@@ -40,6 +40,16 @@ func (r *Runner) Run(ctx context.Context, spec sessions.ContainerSpec) (string, 
 	return strings.TrimSpace(out), nil
 }
 
+// Output runs the container to its end and gives what it printed; docker removes it. An image the
+// daemon does not have is an error, not a pull: it checks the image the station runs.
+func (r *Runner) Output(ctx context.Context, spec sessions.ContainerSpec) (string, error) {
+	if err := checkSpec(spec); err != nil {
+		return "", err
+	}
+
+	return r.exec(ctx, append([]string{"run", "--pull", "never"}, containerArgs(spec)...)...)
+}
+
 // Probe reports whether the docker daemon answers.
 func (r *Runner) Probe(ctx context.Context) error {
 	_, err := r.exec(ctx, "version", "--format", "{{.Server.Version}}")
@@ -135,9 +145,16 @@ func (r *Runner) exec(ctx context.Context, args ...string) (string, error) {
 	return stdout.String(), nil
 }
 
-//nolint:gocyclo // refactor: split when the station is refactored
+// runArgs starts the container detached.
 func runArgs(spec sessions.ContainerSpec) []string {
-	args := []string{"run", "--detach", "--rm", "--name", spec.Name}
+	return append([]string{"run", "--detach"}, containerArgs(spec)...)
+}
+
+// containerArgs are the arguments of docker run after its mode: the container, removed when it exits.
+//
+//nolint:gocyclo // refactor: split when the station is refactored
+func containerArgs(spec sessions.ContainerSpec) []string {
+	args := []string{"--rm", "--name", spec.Name}
 	if spec.NetworkMode != "" {
 		args = append(args, "--network", spec.NetworkMode)
 	}

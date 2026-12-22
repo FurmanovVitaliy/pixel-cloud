@@ -131,7 +131,7 @@ RUN echo "**** Prefix template ****" \
     && chmod -R a+rX /opt/prefix-template \
     && (cd /opt/prefix-template && find . -type f -print0 | sort -z | xargs -0 sha256sum) >/opt/prefix-template.sha256
 
-COPY entrypoint.sh session.sh rtp-relay.py text-input.py mic-relay.py video-encoder.py /opt/pixel-cloud/
+COPY entrypoint.sh session.sh rtp-relay.py text-input.py mic-relay.py video-encoder.py va-encoders.sh /opt/pixel-cloud/
 RUN chmod +x /opt/pixel-cloud/*
 
 # The session runs as whatever uid the station gives it, on a read-only root. dbus
@@ -151,7 +151,7 @@ RUN echo "**** Install the display of the Steam update ****" \
     && dnf5 -y --setopt=install_weak_deps=False --repo=fedora install xorg-x11-server-Xvfb xorg-x11-xauth which python3-gobject-base \
     && dnf5 clean all
 
-COPY entrypoint.sh session.sh rtp-relay.py text-input.py mic-relay.py video-encoder.py \
+COPY entrypoint.sh session.sh rtp-relay.py text-input.py mic-relay.py video-encoder.py va-encoders.sh \
     steam-launch.sh steam-config.py steam-update.sh steam-copy.sh steam-signout.py login1.py \
     networkmanager.py system-bus.conf /opt/pixel-cloud/
 COPY steamos-session-select /usr/local/bin/

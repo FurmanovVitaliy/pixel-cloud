@@ -101,6 +101,12 @@ type Service struct {
 	binaryVersion func() string
 	// journalReadable tells Health whether kernelLines can read anything.
 	journalReadable func() bool
+	// encodersFound, when set, is told the codecs the session image encodes on the station's GPU
+	// once Start found them (WithEncoders); encoders is what the check found so far, and
+	// encodersRetry the pause after a check that failed.
+	encodersFound func(codecs []string)
+	encoders      encoders
+	encodersRetry time.Duration
 }
 
 // waiting is what the start of a created session needs: the player's keys start it, or a clean
@@ -179,6 +185,7 @@ func New(
 		kernelLines:     readKernel,
 		binaryVersion:   stationBinary,
 		journalReadable: journalReadable,
+		encodersRetry:   encodersRetry,
 	}
 }
 
@@ -223,6 +230,12 @@ func (s *Service) Start(ctx context.Context) error {
 	s.wg.Go(func() {
 		s.keepSteamUpdated(s.ctx)
 	})
+
+	if s.encodersFound != nil && s.cfg.MaxSessions > 0 {
+		s.wg.Go(func() {
+			s.keepFindingEncoders(s.ctx)
+		})
+	}
 
 	return nil
 }
