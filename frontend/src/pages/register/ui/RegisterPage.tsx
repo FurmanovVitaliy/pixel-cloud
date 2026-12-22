@@ -1,17 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { authApi, credentialRules } from '@/shared/api/auth'
 import { useRegistration, EmailCodeForm } from '@/features/auth'
 import { ApiError } from '@/shared/api/client'
 import { thisDevice } from '@/shared/lib/thisDevice'
 import { PASSWORD_HINT, passwordError, repeatError, usernameError } from '@/shared/lib/credentials'
 import { useDebounced } from '@/shared/lib/useDebounced'
-import { AuthFrame } from '@/widgets/hero'
+import { AuthAction, AuthScene, AuthSwitch, PasswordPair } from '@/widgets/auth-scene'
 import { RecoveryDownload } from '@/features/saves'
 import { loginValue, keysAtLogin, makeRecovery } from '@/entities/keys'
 import { StateScreen } from '@/shared/ui/StateScreen'
-import { Alert, Button, ButtonLink, Field, textLinkClass } from '@/shared/ui'
+import { ButtonLink, Field } from '@/shared/ui'
 
 type Errors = Partial<Record<'email' | 'username' | 'password' | 'repeat' | 'invite', string>>
 
@@ -44,7 +44,8 @@ export function RegisterPage() {
   const [repeat, setRepeat] = useState('')
   // A field is checked half a second after the player stops typing in it, once it is not
   // empty; after a submit every field is checked.
-  const [submitted, setSubmitted] = useState(false)
+  // Counts the submits: a field still in error shakes on each.
+  const [submitted, setSubmitted] = useState(0)
   const typed = useDebounced({ email, username, password, repeat, invite }, 500)
   const found = validateRegistration(
     typed.email.trim(),
@@ -91,7 +92,7 @@ export function RegisterPage() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    setSubmitted(true)
+    setSubmitted((n) => n + 1)
     const found = validateRegistration(email.trim(), username.trim(), password, repeat, invite.trim(), inviteRequired)
     if (Object.keys(found).length === 0) register.mutate()
   }
@@ -122,33 +123,60 @@ export function RegisterPage() {
     )
   }
 
+  const alert = !serverError
+    ? null
+    : (taken ??
+      (badInvite
+        ? 'This invite code is unknown, expired or already used.'
+        : serverError instanceof ApiError && serverError.status === 400
+          ? 'Check the fields below.'
+          : 'Could not reach PixelCloud. Check the connection and try again.'))
+
   if (confirming && !recovery) {
     return (
-      <AuthFrame title="Confirm your email">
+      <AuthScene title="Confirm your email">
         <EmailCodeForm email={email.trim()} onVerified={afterCode} />
-      </AuthFrame>
+      </AuthScene>
     )
   }
 
   return recovery ? (
-    <AuthFrame title="Save your recovery file">
+    <AuthScene title="Save your recovery file">
       <RecoveryDownload email={email.trim()} code={recovery} onDone={() => navigate('/library', { replace: true })} />
-    </AuthFrame>
+    </AuthScene>
   ) : (
-    <AuthFrame title="Create an account">
-      <form onSubmit={submit} className="space-y-3" noValidate>
+    <AuthScene
+      nav={<AuthSwitch />}
+      title="Create an account"
+      alert={alert}
+      alertKey={register.submittedAt}
+      actions={
+        <AuthAction form="register-form" busy={register.isPending} label="Create account" busyLabel="Creating" />
+      }
+    >
+      <form
+        id="register-form"
+        onSubmit={submit}
+        noValidate
+        className="grid grid-cols-1 gap-x-3 gap-y-2 roomy:grid-cols-2 short:grid-cols-2"
+      >
         {inviteRequired && (
-          <Field
-            label="Invite code"
-            name="invite"
-            autoComplete="off"
-            value={invite}
-            onChange={(e) => setInvite(e.target.value)}
-            error={errors.invite}
-            hint="PixelCloud is for invited friends only."
-          />
+          <div className="col-span-full">
+            <Field
+              inset
+              label="Invite code"
+              name="invite"
+              autoComplete="off"
+              value={invite}
+              onChange={(e) => setInvite(e.target.value)}
+              error={errors.invite}
+              hint="From the friend who invited you."
+              attempt={submitted}
+            />
+          </div>
         )}
         <Field
+          inset
           label="Email"
           name="email"
           type="email"
@@ -156,9 +184,11 @@ export function RegisterPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           error={errors.email}
+          attempt={submitted}
           autoFocus
         />
         <Field
+          inset
           label="Username"
           name="username"
           autoComplete="username"
@@ -166,47 +196,19 @@ export function RegisterPage() {
           onChange={(e) => setUsername(e.target.value)}
           error={errors.username}
           hint="Shown to the other players."
+          attempt={submitted}
         />
-        <Field
-          label="Password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={errors.password}
+        <PasswordPair
+          password={password}
+          repeat={repeat}
+          onPassword={setPassword}
+          onRepeat={setRepeat}
+          passwordError={errors.password}
+          repeatError={errors.repeat}
           hint={PASSWORD_HINT}
+          attempt={submitted}
         />
-        <Field
-          label="Repeat password"
-          name="repeat-password"
-          type="password"
-          autoComplete="new-password"
-          value={repeat}
-          onChange={(e) => setRepeat(e.target.value)}
-          error={errors.repeat}
-        />
-        <Button type="submit" className="mt-2 w-full" disabled={register.isPending}>
-          {register.isPending ? 'Creating…' : 'Create account'}
-        </Button>
-        {/* Under the button, so it does not move the fields. */}
-        {serverError && (
-          <Alert kind="error">
-            {taken ??
-              (badInvite
-                ? 'This invite code is unknown, expired or already used.'
-                : serverError instanceof ApiError && serverError.status === 400
-                  ? 'Check the fields above.'
-                  : 'Could not reach PixelCloud. Check the connection and try again.')}
-          </Alert>
-        )}
       </form>
-      <p className="mt-6 text-[14px] text-muted">
-        Already have one?{' '}
-        <Link to="/login" className={textLinkClass}>
-          Log in
-        </Link>
-      </p>
-    </AuthFrame>
+    </AuthScene>
   )
 }

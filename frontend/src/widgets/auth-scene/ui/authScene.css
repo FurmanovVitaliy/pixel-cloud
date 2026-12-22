@@ -1,0 +1,93 @@
+/* The redesigned palette, so far only on the sign-in screens: cold blue graphite, smoky glass and a
+   clean cold white, with the amber left to the mark's pixel. Set on the scene, so the shared
+   controls inside it (fields, buttons, notices) take it and every other page keeps its own. */
+.auth-scene {
+  --color-ground: #080b10;
+  --color-surface: rgb(17 24 36 / 0.72);
+  --color-raised: rgb(26 36 54 / 0.82);
+  --color-line: rgb(186 208 240 / 0.12);
+  --color-ink: #f2f5fa;
+  --color-muted: #95a4bc;
+  --color-faint: #7989a3;
+  --color-danger: #ff6b72;
+  --color-ok: #4ce09a;
+  color: var(--color-ink);
+  background: var(--color-ground);
+}
+
+/* The light from above: a soft cold beam that fades before the form's middle. */
+.auth-beam {
+  background:
+    radial-gradient(ellipse 46% 52% at 50% -8%, rgb(124 196 255 / 0.13), transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 110%, rgb(13 18 26 / 0.9), transparent 70%);
+}
+
+/* The grid fades out towards the edges, around the form. */
+.auth-grid {
+  mask-image: radial-gradient(ellipse 70% 72% at 50% 46%, #000 25%, transparent 100%);
+}
+
+/* The card, where there is room for it (the roomy variant): its padding here, its glass in three
+   slices behind it (Glass in AuthScene.tsx). Smoky, with a lighter top edge like a bevel catching
+   the beam. */
+@media (min-width: 640px) and (min-height: 640px) {
+  .auth-card {
+    padding: 2rem;
+  }
+}
+.auth-glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-sizing: border-box;
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  background: rgb(13 18 26 / 0.66);
+  box-shadow:
+    inset 0 1px 0 rgb(218 234 255 / 0.14),
+    0 30px 80px -40px rgb(0 0 0 / 0.8);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+/* A browser's autofill paints its own pale box and dark text over the field: the field keeps the
+   scene's glass and ink instead. */
+.auth-scene input:-webkit-autofill,
+.auth-scene input:-webkit-autofill:hover,
+.auth-scene input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-ink);
+  caret-color: var(--color-ink);
+  box-shadow: 0 0 0 100px #111824 inset;
+  transition: background-color 9999s;
+}
+
+/* A new form's fields come in one after another, each rising a little into place: alive in the
+   page, not a picture of the whole form moved at once (that read as one jerky slab). After a move
+   only (nav-moved): on the first load the form rises as a whole with the rest (rise). The old
+   form's fields just fade where they stood (morph, authMotion.css). */
+@keyframes auth-field-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+html.nav-moved .auth-fields form > * {
+  animation: auth-field-in 380ms var(--ease-out-expo) 20ms both;
+}
+html.nav-moved .auth-fields form > :nth-child(2) {
+  animation-delay: 55ms;
+}
+html.nav-moved .auth-fields form > :nth-child(3) {
+  animation-delay: 90ms;
+}
+html.nav-moved .auth-fields form > :nth-child(4) {
+  animation-delay: 125ms;
+}
+html.nav-moved .auth-fields form > :nth-child(n + 5) {
+  animation-delay: 160ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.nav-moved .auth-fields form > * {
+    animation: none;
+  }
+}

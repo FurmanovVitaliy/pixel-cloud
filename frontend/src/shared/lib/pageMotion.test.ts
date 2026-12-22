@@ -44,9 +44,9 @@ it('falls through the home page into the library and rises back out of it', () =
 it('changes the sign-in forms in place instead of sliding them', () => {
   expect(classifyNav(at('/'), at('/login'))).toBe('swap')
   expect(classifyNav(at('/login'), at('/'))).toBe('swap')
-  expect(classifyNav(at('/login'), at('/register'))).toBe('swap')
-  expect(classifyNav(at('/register'), at('/login'))).toBe('swap')
-  expect(classifyNav(at('/login'), at('/forgot-password'))).toBe('swap')
+  expect(classifyNav(at('/login'), at('/register'))).toBe('morph')
+  expect(classifyNav(at('/register'), at('/login'))).toBe('morph')
+  expect(classifyNav(at('/login'), at('/forgot-password'))).toBe('morph')
   expect(classifyNav(at('/login'), at('/library'))).toBe('swap')
   expect(classifyNav(at('/library'), at('/login'))).toBe('swap')
 })

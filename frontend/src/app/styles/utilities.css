@@ -209,3 +209,21 @@
     transform: scaleX(1);
   }
 }
+
+/* PixelDots: each pixel lights up in turn, the wait of the redesigned screens. */
+@keyframes pixel-wait {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@utility pixel-wait {
+  animation: pixel-wait 900ms ease-in-out infinite both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0.6;
+  }
+}

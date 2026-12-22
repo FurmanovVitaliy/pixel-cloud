@@ -1,0 +1,127 @@
+/* morph: from one screen of the sign-in stage to another (the login, the registration, the
+   recovery). The kind of move is told in shared/lib/pageMotion.ts; its look lives here, beside the
+   parts it moves, and is loaded with the stage (AuthStage). The stage does not move or fade: the page under the named parts
+   is the same on both sides, so it changes at once, unseen. Only what differs moves: the switch's
+   pixel glides to its word and the words change their light, the card grows or shrinks to the next
+   form, the old title and form step out quickly and the new ones rise in. A cross-fade of the whole
+   page dimmed everything that stayed (the grid, the switch, the glass) half-way through: a flicker. */
+html[data-nav='morph']::view-transition-old(page) {
+  animation: none;
+  opacity: 0;
+}
+html[data-nav='morph']::view-transition-new(page) {
+  animation: none;
+}
+::view-transition-group(auth-dot),
+::view-transition-group(auth-switch),
+::view-transition-group(auth-glass),
+::view-transition-group(auth-title),
+::view-transition-group(auth-status),
+::view-transition-group(auth-fields),
+::view-transition-group(auth-action),
+::view-transition-group(auth-pill),
+::view-transition-group(auth-pill-label) {
+  animation-duration: var(--dur-move);
+  animation-timing-function: var(--ease-nav);
+}
+/* The card's glass: the transition's own box for it is drawn as the card (the same edge as
+   .auth-glass in authScene.css) and grows to the next form; the pictures of the old
+   and the new glass are not shown, as a picture stretched would stretch the corners too. */
+::view-transition-old(auth-glass),
+::view-transition-new(auth-glass) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-group(auth-glass) {
+  box-sizing: border-box;
+  border: 1px solid rgb(186 208 240 / 0.12);
+  border-radius: 20px;
+  /* No blur behind it while it grows: blurring the backdrop anew every frame of the resize is
+     what dropped frames. Over the dark grid a denser fill looks the same for the moment. */
+  background: rgb(11 15 22 / 0.9);
+  box-shadow:
+    inset 0 1px 0 rgb(218 234 255 / 0.14),
+    0 30px 80px -40px rgb(0 0 0 / 0.8);
+}
+/* What differs flows into the next, never out and then in: an empty card between the two blinked.
+   Words roll: the old ones leave upwards and fade while the new ones come up from below a moment
+   later, so they pass each other moving apart and are never read one over the other (laid on top
+   of each other in a cross-fade they doubled). The title leads, the line under it follows. The
+   fields give way to the new ones, which rise a little. The pill is the same on both sides: it
+   travels to its place whole and solid, and only its words roll inside it. */
+html[data-nav='morph']::view-transition-old(auth-title),
+html[data-nav='morph']::view-transition-old(auth-pill-label) {
+  animation: morph-roll-out 160ms var(--ease-out-expo) both;
+}
+html[data-nav='morph']::view-transition-new(auth-title),
+html[data-nav='morph']::view-transition-new(auth-pill-label) {
+  animation: morph-roll-in 420ms var(--ease-out-expo) 80ms both;
+}
+html[data-nav='morph']::view-transition-old(auth-status) {
+  animation: morph-roll-out 160ms var(--ease-out-expo) 20ms both;
+}
+html[data-nav='morph']::view-transition-new(auth-status) {
+  animation: morph-roll-in 420ms var(--ease-out-expo) 110ms both;
+}
+html[data-nav='morph']::view-transition-old(auth-fields),
+html[data-nav='morph']::view-transition-old(auth-action) {
+  animation: morph-fade-out 150ms var(--ease-out-expo) both;
+}
+/* The new fields bring their own motion, one after another, in the live page (auth-field-in,
+   authScene.css): the picture of them only shows it. */
+html[data-nav='morph']::view-transition-new(auth-fields) {
+  animation: none;
+}
+html[data-nav='morph']::view-transition-new(auth-action) {
+  animation: morph-rise 440ms var(--ease-out-expo) 110ms both;
+}
+/* Words keep their own size while their box grows to the next ones: a picture of words stretched
+   to the new width swelled. The title and the line under it hold to the left, the pill's words to
+   its middle. */
+::view-transition-old(auth-title),
+::view-transition-new(auth-title),
+::view-transition-old(auth-status),
+::view-transition-new(auth-status) {
+  width: auto;
+  height: auto;
+}
+::view-transition-old(auth-pill-label),
+::view-transition-new(auth-pill-label) {
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: auto;
+}
+/* The pill itself, bare (its words are named apart): the new one alone, carried. */
+::view-transition-old(auth-pill) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(auth-pill) {
+  animation: none;
+}
+@keyframes morph-roll-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.35em);
+    filter: blur(2px);
+  }
+}
+@keyframes morph-roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em);
+    filter: blur(2px);
+  }
+}
+@keyframes morph-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes morph-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

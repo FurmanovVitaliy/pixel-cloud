@@ -27,6 +27,9 @@
   --color-ember: #f5a524;
   /* The lighter pixels of the focus corners, beside the ember one at the vertex. */
   --color-spark: #ffd166;
+  /* The cold accent of the redesigned screens (the sign-in screens so far): focus, the picked
+     switch, the light of the grid. */
+  --color-ice: #7cc4ff;
   --color-danger: #ff6b5e;
   --color-ok: #6fd39a;
 

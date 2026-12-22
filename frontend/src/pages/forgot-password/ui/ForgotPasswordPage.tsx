@@ -6,9 +6,10 @@ import { ApiError } from '@/shared/api/client'
 import { keysApi } from '@/shared/api/keys'
 import { resetCodeErrorText } from '@/features/auth'
 import { thisDevice } from '@/shared/lib/thisDevice'
-import { AuthFrame } from '@/widgets/hero'
+import { AuthAction, AuthScene, AuthSwitch, PasswordPair } from '@/widgets/auth-scene'
 import { OpenSaves } from '@/features/saves'
-import { Alert, Button, Field, quietLinkClass, textLinkClass } from '@/shared/ui'
+import { Field, textLinkClass } from '@/shared/ui'
+import { PixelDots } from '@/shared/ui/PixelDots'
 import { signRecovery, loginValue, recoveryCodeOf, keysAfterEmailReset, keysAfterReset } from '@/entities/keys'
 import { PASSWORD_HINT, passwordError, repeatError } from '@/shared/lib/credentials'
 
@@ -39,7 +40,15 @@ export function ForgotPasswordPage() {
   const [password, setPassword] = useState('')
   const [repeat, setRepeat] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  // Counts the submits: a field still in error shakes on each.
+  const [attempt, setAttempt] = useState(0)
   const mail = email.trim()
+
+  // "I have a recovery file" asks for the email first, as an empty submit does.
+  const submitEmpty = () => {
+    setSubmitted(true)
+    setAttempt((n) => n + 1)
+  }
 
   const go = (next: Step) => {
     setStep(next)
@@ -97,12 +106,14 @@ export function ForgotPasswordPage() {
   const submitEmail = (e: FormEvent) => {
     e.preventDefault()
     setSubmitted(true)
+    setAttempt((n) => n + 1)
     if (mail) sendCode.mutate()
   }
 
   const submitReset = (e: FormEvent) => {
     e.preventDefault()
     setSubmitted(true)
+    setAttempt((n) => n + 1)
     if (passwordError(password, mail) || repeatError(password, repeat)) return
     if (step === 'code' && CODE.test(code)) byCode.mutate()
     if (step === 'file' && file) byFile.mutate()
@@ -112,23 +123,29 @@ export function ForgotPasswordPage() {
   // recovery file, or the player goes on without them.
   if (byCode.isSuccess && !byCode.data) {
     return (
-      <AuthFrame title="Password changed">
+      <AuthScene title="Password changed" status="Your saves open with your recovery file.">
         <OpenSaves account={mail.toLowerCase()} />
-        <p className="mt-6 text-[14px]">
+        <p className="mt-5 text-[14px]">
           <Link to="/library" replace className={textLinkClass}>
             Go to the library
           </Link>
         </p>
-      </AuthFrame>
+      </AuthScene>
     )
   }
 
   if (step === 'email') {
     return (
-      <AuthFrame title="Forgot your password?">
-        <form onSubmit={submitEmail} className="space-y-3" noValidate>
-          <p className="mb-5 text-[14px] text-muted">We email you a code to choose a new password.</p>
+      <AuthScene
+        nav={<AuthSwitch here="Recovery" />}
+        title="Forgot your password?"
+        alert={sendCode.error ? 'Could not reach PixelCloud. Check the connection and try again.' : null}
+        alertKey={sendCode.submittedAt}
+        actions={<AuthAction form="email-form" busy={sendCode.isPending} label="Email me a code" busyLabel="Sending" />}
+      >
+        <form id="email-form" onSubmit={submitEmail} noValidate>
           <Field
+            inset
             label="Email"
             name="email"
             type="email"
@@ -136,27 +153,17 @@ export function ForgotPasswordPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             error={submitted && !mail ? 'Enter your email.' : undefined}
+            attempt={attempt}
+            aside={
+              <button type="button" className={quiet} onClick={() => (mail ? go('file') : submitEmpty())}>
+                I have a recovery file
+              </button>
+            }
             required
             autoFocus
           />
-          <Button type="submit" className="w-full" disabled={sendCode.isPending}>
-            {sendCode.isPending ? 'Sending…' : 'Email me a code'}
-          </Button>
-          {sendCode.error && (
-            <Alert kind="error">Could not reach PixelCloud. Check the connection and try again.</Alert>
-          )}
         </form>
-        <p className="mt-4 text-[14px]">
-          <button type="button" className={quietLinkClass} onClick={() => (mail ? go('file') : setSubmitted(true))}>
-            I have a recovery file
-          </button>
-        </p>
-        <p className="mt-6 text-[14px]">
-          <Link to="/login" className={textLinkClass}>
-            Back to log in
-          </Link>
-        </p>
-      </AuthFrame>
+      </AuthScene>
     )
   }
 
@@ -165,17 +172,36 @@ export function ForgotPasswordPage() {
     step === 'code' ? byCode.error && resetCodeErrorText(byCode.error) : byFile.error && fileErrorText(byFile.error)
 
   return (
-    <AuthFrame title="New password">
-      <p className="mb-5 text-[14px] text-muted">
-        {step === 'code' ? 'We sent a code to ' : 'Recovery for '}
-        <span className="text-ink">{mail}</span>{' '}
-        <button type="button" className={quietLinkClass} onClick={() => go('email')}>
-          Change
-        </button>
-      </p>
-      <form onSubmit={submitReset} className="space-y-3" noValidate>
+    <AuthScene
+      nav={<AuthSwitch here="Recovery" />}
+      title="New password"
+      alert={error || null}
+      alertKey={step === 'code' ? byCode.submittedAt : byFile.submittedAt}
+      actions={
+        <>
+          <AuthAction form="reset-form" busy={pending} label="Set new password" busyLabel="Saving" />
+          {/* The ways off this step: short links under the action, no sentence to read first. */}
+          <p className="mt-3 flex justify-center gap-5 text-[13px] leading-5">
+            <button type="button" className={quiet} onClick={() => go('email')}>
+              Change email
+            </button>
+            {step === 'code' ? (
+              <button type="button" className={quiet} onClick={() => go('file')}>
+                Use the recovery file
+              </button>
+            ) : (
+              <button type="button" className={quiet} onClick={() => sendCode.mutate()}>
+                Email me a code instead
+              </button>
+            )}
+          </p>
+        </>
+      }
+    >
+      <form id="reset-form" onSubmit={submitReset} noValidate className="grid gap-y-2">
         {step === 'code' ? (
           <Field
+            inset
             label="Code from the email"
             name="reset-code"
             inputMode="numeric"
@@ -184,76 +210,84 @@ export function ForgotPasswordPage() {
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
             error={errors.code}
-            hint="Works for 15 minutes."
+            hint={`Sent to ${mail}`}
+            attempt={attempt}
+            aside={
+              <button type="button" className={quiet} disabled={sendCode.isPending} onClick={() => sendCode.mutate()}>
+                {sendCode.isPending ? (
+                  <>
+                    Sending <PixelDots />
+                  </>
+                ) : (
+                  'Send again'
+                )}
+              </button>
+            }
             autoFocus
           />
         ) : (
-          <label className="block">
-            <span className="mb-1.5 block text-[13px] font-medium text-muted">Recovery file</span>
-            <input
-              type="file"
-              accept=".txt,text/plain"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="block h-12 w-full text-[14px] text-ink file:mr-3 file:h-12 file:rounded-[8px] file:border file:border-line file:bg-surface file:px-4 file:text-ink"
-            />
-            <span className="mt-1.5 block h-[18px] text-[13px] leading-[18px] text-danger">
-              {submitted && !file ? 'Choose the file you saved.' : ''}
-            </span>
-          </label>
+          <FilePick
+            mail={mail}
+            file={file}
+            onFile={setFile}
+            error={submitted && !file ? 'Choose the file you saved.' : undefined}
+          />
         )}
-        <Field
-          label="New password"
-          name="new-password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={errors.password}
+        <PasswordPair
+          password={password}
+          repeat={repeat}
+          onPassword={setPassword}
+          onRepeat={setRepeat}
+          passwordError={errors.password}
+          repeatError={errors.repeat}
           hint={PASSWORD_HINT}
+          labels={['New password', 'Repeat password']}
+          names={['new-password', 'repeat']}
+          attempt={attempt}
         />
-        <Field
-          label="Repeat the new password"
-          name="repeat"
-          type="password"
-          autoComplete="new-password"
-          value={repeat}
-          onChange={(e) => setRepeat(e.target.value)}
-          error={errors.repeat}
-        />
-        <Button type="submit" className="w-full" disabled={pending}>
-          {pending ? 'Saving…' : 'Set new password'}
-        </Button>
-        {error && <Alert kind="error">{error}</Alert>}
       </form>
-      <p className="mt-4 text-[13px] leading-snug text-muted">
-        {step === 'code'
-          ? 'Your saves open only in a browser where they are already open, or with your recovery file.'
-          : 'The recovery file brings back your password and your saves.'}
-      </p>
-      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
-        {step === 'code' ? (
-          <>
-            <button
-              type="button"
-              className={quietLinkClass}
-              disabled={sendCode.isPending}
-              onClick={() => sendCode.mutate()}
-            >
-              {sendCode.isPending ? 'Sending…' : 'Send again'}
-            </button>
-            <button type="button" className={quietLinkClass} onClick={() => go('file')}>
-              Use recovery file
-            </button>
-          </>
-        ) : (
-          <button type="button" className={quietLinkClass} onClick={() => sendCode.mutate()}>
-            Email me a code instead
-          </button>
-        )}
-        <Link to="/login" className={textLinkClass}>
-          Back to log in
-        </Link>
-      </p>
-    </AuthFrame>
+    </AuthScene>
+  )
+}
+
+// A small link-like control in a note or a line of text: a finger gets a target around it.
+const quiet =
+  'hit-area shrink-0 font-semibold text-muted underline decoration-muted/40 underline-offset-4 transition-colors duration-(--dur-2) ease-out-expo hover:text-ink active:text-ink disabled:opacity-50'
+
+// The recovery file, picked in a box like the fields beside it: the label inside, the file's name
+// once one is picked.
+function FilePick({
+  mail,
+  file,
+  onFile,
+  error,
+}: {
+  // The account the file is for, said under the box.
+  mail: string
+  file: File | null
+  onFile: (f: File | null) => void
+  error?: string
+}) {
+  return (
+    <div>
+      <label
+        className={`press relative flex h-[52px] cursor-pointer flex-col justify-center rounded-[12px] border bg-surface px-4 transition-[border-color,transform] duration-(--dur-2) ease-out-expo hover:border-ice/25 has-[:focus-visible]:border-ice/70 short:h-12 ${error ? 'border-danger' : 'border-line'}`}
+      >
+        <span className="text-[12px] leading-4 font-semibold text-muted">Recovery file</span>
+        <span className={`truncate text-[15px] leading-6 ${file ? 'text-ink' : 'text-faint'}`}>
+          {file ? file.name : 'Choose the .txt file you saved'}
+        </span>
+        <input
+          type="file"
+          accept=".txt,text/plain"
+          aria-invalid={!!error}
+          onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+          className="sr-only"
+        />
+      </label>
+      <div className={`mt-1 h-4 truncate text-[12px] leading-4 ${error ? 'text-danger' : 'text-faint'}`}>
+        {error ?? `For ${mail}`}
+      </div>
+    </div>
   )
 }

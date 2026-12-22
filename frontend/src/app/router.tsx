@@ -1,7 +1,9 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { Suspense } from 'react'
+import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import { RequireLogin } from '@/entities/viewer'
 import { SHOW_FAQ } from '@/shared/config'
 import { AppShell, Layout } from '@/widgets/app-shell'
+import { AuthStage } from '@/widgets/auth-scene'
 import { ToDetails } from './ToDetails'
 import { HomePage } from '@/pages/landing'
 import { LoginPage } from '@/pages/login'
@@ -31,14 +33,24 @@ export const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     children: [
       { path: '/', element: <HomePage /> },
-      { path: '/login', element: <LoginPage /> },
+      {
+        // The login, the registration and the recovery share one stage, kept while moving between
+        // them: only the form changes.
+        element: (
+          <AuthStage>
+            <Suspense fallback={null}>
+              <Outlet />
+            </Suspense>
+          </AuthStage>
+        ),
+        children: [
+          { path: '/login', element: <LoginPage /> },
+          { path: '/register', element: <Register /> },
+          { path: '/forgot-password', element: <ForgotPassword /> },
+        ],
+      },
       // The phone opens this from the TV app's QR code.
       { path: '/tv', element: <TvLogin /> },
-      { path: '/register', element: <Register /> },
-      {
-        path: '/forgot-password',
-        element: <ForgotPassword />,
-      },
       // The emailed code and link.
       { path: '/verify-email', element: <VerifyEmail /> },
       // The emailed link is gone: an old one leads to the code.
