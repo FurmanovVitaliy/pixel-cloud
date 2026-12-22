@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, type RefObject } from 'react'
-import { PixelArrow } from './PixelArrow'
+import { PixelArrow } from '@/shared/ui/PixelArrow'
 
 // If the keyboard leaves room for just one row, keep the same form and the browser's
 // tab order. Following focus also covers autofill, keyboard Next and validation errors.
@@ -37,7 +37,7 @@ export function FieldPager({ body }: { body: RefObject<HTMLDivElement | null> })
 
   function go(i: number) {
     const row = body.current?.querySelector('form')?.children[i]
-    row?.querySelector('input')?.focus({ preventScroll: true })
+    row?.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true })
   }
 
   if (count < 2) return null

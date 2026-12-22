@@ -1,3 +1,5 @@
+import { preference } from '@/shared/lib/interfacePrefs'
+
 // Feedback of the gamepad's walk through the site: a short sound for each step and a light
 // rumble in a few places only (a press, the end of the page). The sounds are synthesized, no
 // files to load. Browsers without vibrationActuator (Firefox) or without audio skip it quietly.
@@ -18,8 +20,8 @@ const RUMBLE: Partial<Record<Cue, { duration: number; weakMagnitude: number; str
 let audio: AudioContext | null = null
 
 export function cue(kind: Cue, pad: Gamepad) {
-  rumble(kind, pad)
-  sound(kind)
+  if (preference('haptics') !== 'Off') rumble(kind, pad)
+  if (preference('sounds') !== 'Off') sound(kind)
 }
 
 function rumble(kind: Cue, pad: Gamepad) {

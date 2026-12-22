@@ -1,6 +1,5 @@
-export { resetCodeErrorText } from './model/emailMessages'
+export { AfterVerifyError, resetCodeErrorText } from './model/emailMessages'
 export { passwordLogin } from './model/passwordLogin'
 export { useLogout } from './model/useLogout'
 export { useRegistration } from './model/useRegistration'
-export { EmailCodeForm } from './ui/EmailCodeForm'
 export { useEmailCode } from './model/useEmailCode'

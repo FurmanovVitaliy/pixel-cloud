@@ -12,6 +12,8 @@
     @slot;
   }
 }
+/* Portrait phone: navigation docks at the bottom edge so primary tabs stay within thumb reach. */
+@custom-variant dock (@media (max-width: 639px) and (min-height: 501px));
 /* The filter panel is a bottom sheet on a phone and a tablet — any screen up to 1024px, a touch one
    up to 1199px (an iPad Pro 11 in landscape); a side drawer elsewhere. Keep in step with NARROW
    in FilterPanel.tsx. */
@@ -97,11 +99,15 @@
   initial-value: 0%;
 }
 
+.app-canvas {
+  background: radial-gradient(ellipse 75% 65% at 50% 0%, var(--color-glow) 0%, transparent 80%), var(--color-ground);
+}
+
 .hero-stage {
   --m: clamp(12px, 2.4vw, 44px);
-  --top: calc(var(--nav-h) + var(--m));
+  --top: calc(max(var(--nav-h), env(safe-area-inset-top)) + var(--m));
   --fw: calc(100vw - 2 * var(--m));
-  --fh: calc(100dvh - var(--top) - var(--m));
+  --fh: calc(100dvh - var(--top) - var(--dock-h) - var(--m));
 }
 .hero-frame {
   position: absolute;

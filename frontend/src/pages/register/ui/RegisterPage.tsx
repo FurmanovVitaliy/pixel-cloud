@@ -7,11 +7,10 @@ import { ApiError } from '@/shared/api/client'
 import { thisDevice } from '@/shared/lib/thisDevice'
 import { PASSWORD_HINT, passwordError, repeatError, usernameError } from '@/shared/lib/credentials'
 import { useDebounced } from '@/shared/lib/useDebounced'
-import { AuthAction, AuthField, AuthScene, AuthSwitch, PasswordPair } from '@/widgets/auth-scene'
+import { AuthAction, AuthField, AuthScene, AuthSwitch, ConfirmEmail, PasswordPair } from '@/widgets/auth-scene'
 import { RecoveryDownload } from '@/features/saves'
 import { loginValue, keysAtLogin, makeRecovery } from '@/entities/keys'
 import { ButtonLink } from '@/shared/ui'
-import { ConfirmEmail } from './ConfirmEmail'
 
 type Errors = Partial<Record<'email' | 'username' | 'password' | 'repeat' | 'invite', string>>
 

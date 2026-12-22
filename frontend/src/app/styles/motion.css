@@ -39,9 +39,13 @@
 ::view-transition-new(root),
 ::view-transition-group(page),
 ::view-transition-group(site-nav),
-::view-transition-old(site-nav),
 ::view-transition-new(site-nav) {
   animation: none;
+}
+/* The bar is translucent: hide its frozen old snapshot so active indicators never ghost during
+   a page transition while the live new bar updates immediately. */
+::view-transition-old(site-nav) {
+  display: none;
 }
 ::view-transition-group(site-nav) {
   z-index: 30;

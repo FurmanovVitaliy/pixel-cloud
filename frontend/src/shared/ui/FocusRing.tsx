@@ -3,11 +3,10 @@ import { flushSync } from 'react-dom'
 
 // The focus ring: one layer over the page draws it
 // around whatever has the keyboard or gamepad focus, so every control gets the same ring and
-// no scroll box clips it. Two solid ember lines, rounded to the control's corners.
+// no scroll box clips it. A single crisp focus-blue line rounded to the control's corners.
 
 const OFFSET = 5 // outer line's distance from the control
 const LINE = 1.5
-const BETWEEN = 3 // from the outer line to the inner one
 const SIDE = 6 // side margin for a control with no box of its own
 
 type Ring = {
@@ -111,6 +110,7 @@ function shown(el: Element | null): el is HTMLElement {
   // Only an explicit walk with the gamepad or the keyboard draws the ring (inputAfter): Safari on
   // iPhone matches :focus-visible on a tapped field and on a focus the page moves itself.
   const mode = document.documentElement.dataset.input
+  if (mode === 'gamepad' && el.closest('[data-pad-skip]')) return false
   return mode === 'gamepad' || (mode === 'keyboard' && el.matches(':focus-visible'))
 }
 
@@ -215,7 +215,7 @@ export function FocusRing() {
       <div
         // A wrap round a switch's tabs shows the ring anew, after the marker's travel.
         key={ring.jump}
-        className="absolute top-0 left-0 border-ember [will-change:transform]"
+        className="absolute top-0 left-0 border-focus [will-change:transform]"
         style={{
           animation: ring.jump > 0 ? 'fade-in 160ms ease-out 300ms both' : undefined,
           transform: `translate3d(${ring.x}px, ${ring.y}px, 0)`,
@@ -225,12 +225,7 @@ export function FocusRing() {
           borderRadius: ring.r,
           transition: ring.move,
         }}
-      >
-        <div
-          className="absolute border-ember"
-          style={{ inset: BETWEEN - LINE, borderWidth: LINE, borderRadius: Math.max(0, ring.r - BETWEEN) }}
-        />
-      </div>
+      />
     </div>
   )
 }

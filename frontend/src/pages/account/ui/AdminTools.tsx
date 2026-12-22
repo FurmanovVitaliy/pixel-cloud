@@ -7,7 +7,7 @@ import { Alert, Button, Field } from '@/shared/ui'
 // AdminTools are the owner's tools under the password: invites and blocking a user.
 export function AdminTools() {
   return (
-    <div className="flex min-w-0 shrink-0 flex-col gap-8 border-t border-line pt-8 max-lg:order-8 [&>section+section]:border-t [&>section+section]:border-line [&>section+section]:pt-8">
+    <div className="flex min-w-0 shrink-0 flex-col gap-8 [&>section+section]:border-t [&>section+section]:border-line [&>section+section]:pt-8">
       <Invites />
       <BlockUser />
     </div>
@@ -34,7 +34,7 @@ function Invites() {
     <section className="@container flex shrink-0 flex-col">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1 @max-[21rem]:w-full @max-[21rem]:flex-none">
-          <h2 className="text-h2 font-bold tracking-[-0.01em]">Invite a friend</h2>
+          <h3 className="text-lg font-bold">Invite a friend</h3>
           <p className="mt-1 text-[14px] text-muted">Invite-only. Each code works once, for 7 days.</p>
         </div>
         <Button
@@ -86,7 +86,7 @@ function BlockUser() {
 
   return (
     <section className="shrink-0">
-      <h2 className="text-h2 font-bold tracking-[-0.01em]">Block a user</h2>
+      <h3 className="text-lg font-bold">Block a user</h3>
       <p className="mt-1 text-[14px] text-muted">A blocked user can no longer log in or play.</p>
       <form onSubmit={submit} className="mt-6 flex flex-wrap items-end justify-end gap-3">
         <div className="min-w-[min(100%,240px)] flex-1">

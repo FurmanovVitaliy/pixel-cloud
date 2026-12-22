@@ -1,20 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
-import { LogOut } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { Gamepad2, LogOut, Monitor, Shield, Tv } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useStats } from '@/entities/game'
 import { useMe } from '@/entities/viewer'
 import { useLogout } from '@/features/auth'
-import { OpenSaves, PasswordSection } from '@/features/saves'
 import { AHEAD_MS } from '@/shared/api/cache'
 import { gamesApi } from '@/shared/api/games'
-import { trackScrollTop } from '@/shared/lib/scrollFade'
-import { Button } from '@/shared/ui'
-import { PixelField } from '@/shared/ui/PixelField'
+import { ReticleGrid } from '@/shared/ui/ReticleGrid'
+import { AuthTitle } from '@/widgets/auth-scene'
+import { AccountRow } from './AccountPanel'
 import { AdminTools } from './AdminTools'
 import { StationDownload, TvApp } from './Downloads'
 import { PlaySection, StatsStrip } from './PlayerStats'
-import { SessionsSection } from './SessionsSection'
+import { Preferences } from './Preferences'
+import { Security } from './Security'
 import { SteamAccount } from './SteamAccount'
+import './account.css'
 
 export function AccountPage() {
   const { user } = useMe()
@@ -22,92 +23,93 @@ export function AccountPage() {
   const logout = useLogout()
   const stats = useStats()
   const catalog = useQuery({ queryKey: ['catalog'], queryFn: gamesApi.list, staleTime: AHEAD_MS })
+  const [params, setParams] = useSearchParams()
   if (!user) return null
-  const logOut = () => logout.mutate(undefined, { onSettled: () => navigate('/') })
-
+  const admin = user.role === 'ADMIN'
   return (
-    // The profile stays put above the sections. One column on a phone or a tablet,
-    // the whole body scrolling: play, the login, then Steam, the station and the TV app.
-    // From 1024px the login is the left column and play with the machines is the right one.
-    // On an ultrawide screen the station and the TV app are a third column. The owner's tools
-    // stay under the password. Every column scrolls on its own and fades where the screen
-    // cuts it, so nothing is cut without a sign.
-    // Each column's head dissolves once it scrolls (scroll-fade-head), so a section never ends on
-    // the hard line under the profile.
-    <div className="flex h-full flex-col pt-8 sm:pt-10 short:pt-3" onScrollCapture={trackScrollTop}>
-      <PixelField at="50% 25%" fixed={false} />
-      {/* A phone on its side keeps the profile to one low row, so the sections have the height. */}
-      <div className="flex shrink-0 flex-wrap items-center gap-4 border-b border-line pb-6 sm:gap-5 sm:pb-8 short:pb-3">
-        <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-raised text-[22px] font-bold text-ink uppercase sm:size-16 sm:text-[26px] short:size-10 short:text-[18px]">
-          {user.avatarUrl ? <img src={user.avatarUrl} alt="" className="size-full object-cover" /> : user.username[0]}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-h1 font-bold tracking-[-0.02em] short:text-h2">{user.username}</h1>
-          <p className="flex min-w-0 gap-2 text-[15px] text-muted">
-            <span className="truncate">{user.email}</span>
-            {user.role === 'ADMIN' && <span className="shrink-0 font-sans font-semibold text-ink">Admin</span>}
-          </p>
-        </div>
-        {/* Under the name on a phone, centred; on a tablet in line with the name. */}
-        {/* Until the stats come the strip holds its place unseen. */}
-        {!stats.isError && (
-          <div
-            aria-hidden={!stats.data || undefined}
-            className={`max-lg:order-last max-lg:basis-full max-sm:flex max-sm:justify-center sm:max-lg:pl-[84px] short:order-none short:basis-auto short:pl-0! ${stats.data ? '' : 'invisible'}`}
-          >
-            <StatsStrip stats={stats.data} />
+    <>
+      <div aria-hidden className="account-light absolute inset-0 -z-10">
+        <ReticleGrid className="auth-grid" />
+      </div>
+      <div className="account" data-pad-scroll>
+        <header className="account-profile">
+          <div className="account-avatar" aria-hidden>
+            {user.avatarUrl ? (
+              <img src={user.avatarUrl} alt="" className="size-full object-cover" />
+            ) : (
+              <img alt="" src="/badges/player.svg" />
+            )}
           </div>
-        )}
-        {/* The gamepad's focus lands here when the page opens. */}
-        <span data-pad-landing className="shrink-0">
-          {/* A phone keeps only the icon, as End session does, so the email beside it is not cut short. */}
-          <Button
-            variant="quiet"
-            className="shrink-0 max-sm:w-11 max-sm:px-0"
+          <div className="min-w-0 flex-1">
+            <div className="auth-heading" title={user.username}>
+              <AuthTitle title={user.username} />
+            </div>
+            <p className="text-[14px] text-muted [overflow-wrap:anywhere]">
+              {user.email}
+              {admin && <strong> · Admin</strong>}
+            </p>
+          </div>
+          {!stats.isError && <StatsStrip stats={stats.data} />}
+          <button
+            className="account-logout max-sm:w-11"
             disabled={logout.isPending}
-            onClick={logOut}
+            onClick={() => logout.mutate(undefined, { onSettled: () => navigate('/') })}
             aria-label="Log out"
             title="Log out"
           >
-            <LogOut className="size-4" aria-hidden /> <span className="max-sm:hidden">Log out</span>
-          </Button>
-        </span>
-      </div>
-
-      <div
-        data-pad-scroll
-        className="flex min-h-0 flex-1 flex-col gap-8 pt-8 short:pt-4 max-lg:scroll-fade-head max-lg:overflow-y-auto lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:gap-14 lg:overflow-hidden ultra:grid-cols-3"
-      >
-        {/* The login. On a phone these sections join the one scrolling column. */}
-        <div className="max-lg:contents lg:col-start-1 lg:flex lg:min-h-0 lg:flex-col lg:gap-8 lg:scroll-fade-head lg:overflow-y-auto [&>section+section]:border-t [&>section+section]:border-line [&>section+section]:pt-8">
-          <SessionsSection logout={logout} />
-          <PasswordSection email={user.email} className="max-lg:order-4" />
-          {user.role === 'ADMIN' && <AdminTools />}
-        </div>
-
-        {/* Play, then the machines. On an ultrawide screen the station and the TV app
-            leave this column and scroll on their own. */}
-        <div
-          data-pad-scroll
-          className="max-lg:contents lg:col-start-2 lg:flex lg:min-h-0 lg:flex-col lg:gap-8 lg:scroll-fade-head lg:overflow-y-auto ultra:col-span-2 ultra:grid! ultra:grid-cols-2! ultra:grid-rows-[minmax(0,1fr)]! ultra:gap-14! ultra:overflow-visible! ultra:p-0! ultra:[mask-image:none]!"
-        >
-          <div
-            data-pad-scroll
-            className="max-lg:contents lg:contents ultra:flex! ultra:min-h-0! ultra:flex-col! ultra:gap-8! ultra:scroll-fade-head! ultra:overflow-y-auto! [&>section+section]:border-t [&>section+section]:border-line [&>section+section]:pt-8"
-          >
-            {!stats.isError && <PlaySection stats={stats.data} games={catalog.data?.games ?? []} />}
-            <OpenSaves account={user.email} className="max-lg:order-2" />
-            <SteamAccount steamId={user.steamId} />
+            <LogOut size={17} aria-hidden /> <span className="max-sm:hidden">Log out</span>
+          </button>
+        </header>
+        <div className="account-columns">
+          <div>
+            {stats.isError ? (
+              <button className="account-row" onClick={() => void stats.refetch()}>
+                Play stats unavailable. Try again
+              </button>
+            ) : (
+              <PlaySection stats={stats.data} games={catalog.data?.games ?? []} loading={catalog.isPending} />
+            )}
+            <Security email={user.email} logout={logout} />
           </div>
-          <div
-            data-pad-scroll
-            className="max-lg:contents lg:contents ultra:flex! ultra:min-h-0! ultra:flex-col! ultra:gap-8! ultra:scroll-fade-head! ultra:overflow-y-auto! [&>section+section]:border-t [&>section+section]:border-line [&>section+section]:pt-8"
-          >
-            <StationDownload />
-            <TvApp />
+          <div>
+            <section>
+              <h2>Connections &amp; setup</h2>
+              <div className="account-list">
+                <AccountRow
+                  icon={Gamepad2}
+                  label="Steam"
+                  value={user.steamId ? 'Linked' : 'Link account'}
+                  initial={params.has('steam')}
+                  onDismiss={() => {
+                    if (params.has('steam'))
+                      setParams(
+                        (p) => {
+                          p.delete('steam')
+                          return p
+                        },
+                        { replace: true },
+                      )
+                  }}
+                >
+                  <SteamAccount steamId={user.steamId} />
+                </AccountRow>
+                <AccountRow icon={Monitor} label="Share your PC" value="Get the station" keep>
+                  <StationDownload />
+                </AccountRow>
+                <AccountRow icon={Tv} label="Android TV" value="Pair TV">
+                  <TvApp />
+                </AccountRow>
+                {admin && (
+                  <AccountRow className="account-row admin-tools" icon={Shield} label="Admin tools" keep>
+                    <AdminTools />
+                  </AccountRow>
+                )}
+              </div>
+            </section>
+            <Preferences count={catalog.data?.games.length} />
           </div>
         </div>
       </div>
-    </div>
+    </>
   )
 }

@@ -1,0 +1,134 @@
+.account-shade:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: #060c1bd9;
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: max(12px, env(safe-area-inset-top)) 16px 16px;
+}
+.account-panel.auth-content {
+  --control: 50px;
+  --auth-focus: var(--color-focus);
+  --type: var(--font-sans);
+  --accent: var(--color-ember);
+  --padding: clamp(18px, 4vw, 28px);
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 512px);
+  max-height: 100%;
+  background: var(--color-ground);
+  border: 1px solid var(--color-line);
+  border-radius: calc(var(--frame) + 5px);
+  padding: 18px var(--padding) 0;
+  overflow-wrap: anywhere;
+}
+.account-panel h2 {
+  font-size: clamp(22px, 6vw, 27px);
+}
+.account-body {
+  padding: 8px var(--padding) var(--padding);
+  margin-inline: calc(-1 * var(--padding));
+}
+.account-body > p {
+  color: var(--color-muted);
+  font-size: 15px;
+}
+.account-body .press,
+.account-body input:not(.auth-input input) {
+  border-radius: calc(44px * var(--curve));
+  text-transform: none;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+.account-body .press {
+  cursor: pointer;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+.account-body .bg-ink {
+  background: var(--color-ember);
+  font-weight: 760;
+}
+.account-body input:not(.auth-input input):focus {
+  border-color: var(--color-focus);
+}
+@media (max-width: 639px) {
+  .account-shade:not([hidden]) {
+    padding: 12px 0 0;
+    align-items: end;
+  }
+  .account-panel.auth-content {
+    padding-bottom: env(safe-area-inset-bottom);
+    border-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .account-shade {
+    animation: account-fade 0.18s;
+  }
+  .account-panel {
+    animation: account-enter 0.32s var(--ease-out-expo);
+  }
+  .account-shade[data-leaving] {
+    pointer-events: none;
+    animation: account-fade 0.16s reverse both;
+  }
+  @keyframes account-enter {
+    from {
+      transform: translateY(24px);
+    }
+  }
+  @keyframes account-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+.account-body .bg-ink::after {
+  display: none;
+}
+.account-body .bg-ink:hover {
+  background: var(--color-spark);
+}
+.account-body .bg-ink:disabled {
+  background: var(--color-raised);
+  color: var(--color-muted);
+}
+.account-body .auth-field + * {
+  margin-top: 6px;
+}
+.account-body section h2 {
+  font-size: 17px;
+  color: var(--color-ember);
+  margin-bottom: 6px;
+}
+
+.account-body .auth-submit {
+  font-size: clamp(15px, 4cqi, 17px);
+}
+.account-body .auth-note {
+  min-height: 22px;
+}
+.account-body p {
+  line-height: 1.5;
+}
+.account-body .auth-field input {
+  scroll-margin: 32px;
+}
+
+@media (max-height: 500px) {
+  .account-panel.auth-content {
+    padding-top: 6px;
+    --padding: 18px;
+    --control: 44px;
+  }
+  .account-panel h2 {
+    font-size: 20px;
+  }
+}

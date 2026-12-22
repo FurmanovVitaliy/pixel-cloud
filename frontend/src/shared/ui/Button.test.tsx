@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, it } from 'vitest'
 import { Button, ButtonLink } from './Button'
-import { chipClass, fileLinkClass, outLinkClass, quietLinkClass, textLinkClass } from './classes'
+import { chipClass, fileLinkClass, outLinkClass, textLinkClass } from './classes'
 import css from '@/app/styles/utilities.css?raw'
 
 afterEach(cleanup)
@@ -36,10 +36,8 @@ it('never breaks the label of a button', () => {
 // A text link under a form was 18px tall on a phone and changed its colour at once: it keeps a
 // finger-sized target around its words and fades its colour like the buttons.
 it('gives text links a finger-sized target and a colour transition', () => {
-  for (const c of [textLinkClass, quietLinkClass]) {
-    expect(c.split(' ')).toContain('hit-area')
-    expect(c.split(' ')).toContain('transition-colors')
-  }
+  expect(textLinkClass.split(' ')).toContain('hit-area')
+  expect(textLinkClass.split(' ')).toContain('transition-colors')
 })
 
 // The 36px controls were 36px under a finger too. On a touch screen they reach 44px with 4px of

@@ -28,5 +28,3 @@ export const outLinkClass = `${buttonBase} rounded-[8px] text-ink hover:bg-white
 // finger-sized target around the words (hit-area) without the line growing.
 export const textLinkClass =
   'hit-area font-semibold text-ink underline decoration-ink/40 underline-offset-4 transition-colors duration-(--dur-2) ease-out-expo hover:decoration-ink active:decoration-ink'
-export const quietLinkClass =
-  'hit-area text-muted underline decoration-muted/40 underline-offset-4 transition-colors duration-(--dur-2) ease-out-expo hover:text-ink hover:decoration-ink active:text-ink active:decoration-ink'

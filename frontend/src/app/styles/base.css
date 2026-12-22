@@ -48,7 +48,7 @@
   }
   ::selection {
     background: var(--color-ember);
-    color: #1a1206;
+    color: var(--color-ground);
   }
   /* The focus ring is drawn by FocusRing over the page, the same for every control. */
   :focus,
@@ -56,16 +56,15 @@
     outline: none;
   }
   input {
-    caret-color: var(--color-ember);
-  }
-  /* Read text and typed values take the text face; everything else stays Montserrat. */
-  p,
-  dd,
-  input,
-  textarea {
-    font-family: var(--font-text);
+    caret-color: var(--color-focus);
   }
   a {
     text-underline-offset: 0.2em;
+  }
+}
+
+@supports (corner-shape: superellipse(1.5)) {
+  [data-focus-ring] > div {
+    corner-shape: superellipse(1.5);
   }
 }

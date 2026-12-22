@@ -26,10 +26,12 @@ export function AuthScene({ attempt, nav, title, status, alert, alertKey, reject
   }, [attempt])
   useEffect(() => {
     if (rejected) {
-      const field = body.current?.querySelector<HTMLInputElement>(`input[name="${rejected}"]`)
-      field?.focus({ preventScroll: true })
-      field?.select()
-      shake(field?.closest('.auth-input'), 6)
+      const field = body.current?.querySelector<HTMLElement>(`input[name="${rejected}"], [data-field="${rejected}"]`)
+      if (field instanceof HTMLInputElement) {
+        field.focus({ preventScroll: true })
+        field.select()
+      }
+      shake(field?.closest('.auth-input') ?? field, 6)
     } else if (alert) shake(body.current)
   }, [alert, alertKey, rejected])
 

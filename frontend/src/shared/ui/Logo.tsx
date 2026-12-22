@@ -4,15 +4,20 @@ import { Link } from 'react-router'
 // compact keeps only the mark below sm, where the navigation bar needs the room.
 export function Logo({ className = '', compact = false }: { className?: string; compact?: boolean }) {
   return (
-    <Link to="/" aria-label="PixelCloud home" className={`-m-3 flex items-center gap-2 p-3 ${className}`}>
-      <svg aria-hidden viewBox="0 0 20 20" className="size-5">
+    <Link to="/" aria-label="PixelCloud home" className={`group -m-3 flex items-center gap-2.5 p-3 ${className}`}>
+      <svg aria-hidden viewBox="0 0 20 20" className="size-6 shrink-0 overflow-visible">
         <rect x="0" y="8" width="8" height="8" fill="currentColor" />
-        <rect x="8" y="4" width="8" height="8" fill="#f5a524" />
+        <rect
+          x="8"
+          y="4"
+          width="8"
+          height="8"
+          fill="var(--color-ember)"
+          className="transition-transform duration-[280ms] ease-out-expo group-hover:-translate-y-[2.5px] motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+        />
         <rect x="12" y="12" width="4" height="4" fill="currentColor" />
       </svg>
-      <span
-        className={`text-[15px] font-bold uppercase tracking-[0.06em] sm:text-[17px] ${compact ? 'max-sm:sr-only' : ''}`}
-      >
+      <span className={`text-[18px] font-[780] tracking-[-0.045em] text-ink ${compact ? 'max-sm:sr-only' : ''}`}>
         PixelCloud
       </span>
     </Link>

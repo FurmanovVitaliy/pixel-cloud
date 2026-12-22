@@ -6,8 +6,8 @@ const BARE = new Set(['/login', '/register', '/forgot-password', '/verify-email'
 
 const isPlay = (path: string) => path.startsWith('/session/') || path.startsWith('/demo/session/')
 
-// The bar stays mounted over the pages that share it, so a transition slides only the stage
-// under it. Auth and play take the whole screen: the bar is not part of those screens.
+// Navigation stays mounted over the pages that share it, so a transition slides only the stage
+// under it. Auth and play take the whole screen without navigation chrome.
 export function AppShell() {
   const { pathname } = useLocation()
   const nav = !BARE.has(pathname) && !isPlay(pathname)
@@ -18,7 +18,7 @@ export function AppShell() {
             with a negative z-index paints behind this ground once the name is gone. */}
         {/* data-page names the page drawn here: a transition animates only when it changes
             (shared/lib/pageMotion.ts). */}
-        <div data-page={pathname} className="absolute inset-0 isolate overflow-hidden bg-ground">
+        <div data-page={pathname} className="app-canvas absolute inset-0 isolate overflow-hidden">
           {/* A page whose file is still on its way: on the first load the ground shows until
               it arrives; on a move React keeps the old page instead. */}
           <Suspense fallback={null}>
@@ -26,11 +26,7 @@ export function AppShell() {
           </Suspense>
         </div>
       </ViewTransition>
-      {nav && (
-        <div className="absolute inset-x-0 top-0 z-30">
-          <Nav />
-        </div>
-      )}
+      {nav && <Nav />}
     </div>
   )
 }

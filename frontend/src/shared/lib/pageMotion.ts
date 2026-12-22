@@ -30,10 +30,9 @@ export function motionFor(kind: NavKind, sinceLast: number, drawing = false): Na
 
 export type NavPath = { pathname: string; search: string; hash: string }
 
-const AUTH = new Set(['/login', '/tv', '/register', '/forgot-password', '/verify-email'])
 // The screens of one stage (widgets/auth-scene): between them the stage stays and only what differs
 // changes, in place (morph).
-const STAGE = new Set(['/login', '/register', '/forgot-password'])
+const AUTH = new Set(['/login', '/tv', '/register', '/forgot-password', '/verify-email'])
 
 // The bar, left to right. Home is the mark at the leading edge; the account sits at the end.
 function sectionIndex(path: string): number | null {
@@ -64,7 +63,7 @@ export function classifyNav(from: NavPath, to: NavPath): NavKind {
     if (dest === null || dest <= 1) return 'pop'
     return 'tab-forward'
   }
-  if (STAGE.has(a) && STAGE.has(b)) return 'morph'
+  if (AUTH.has(a) && AUTH.has(b)) return 'morph'
   // A sign-in screen on either side: the form changes in place.
   if (AUTH.has(a) || AUTH.has(b)) return 'swap'
   // Into the library through the home page's frame, and back out of it.

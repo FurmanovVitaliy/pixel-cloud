@@ -6,6 +6,25 @@ import { Button } from '@/shared/ui'
 // Chrome's own install prompt; not in the DOM typings.
 type InstallPrompt = Event & { prompt: () => Promise<void> }
 
+const DISMISSED_KEY = 'pixelcloud.install-hint-dismissed'
+let dismissedInMemory = false
+
+function wasDismissed(): boolean {
+  try {
+    return sessionStorage.getItem(DISMISSED_KEY) === '1'
+  } catch {
+    return dismissedInMemory
+  }
+}
+
+function markDismissed() {
+  try {
+    sessionStorage.setItem(DISMISSED_KEY, '1')
+  } catch {
+    dismissedInMemory = true
+  }
+}
+
 function installed() {
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
@@ -97,19 +116,29 @@ function Arrow() {
 }
 
 // On a touch screen in a browser tab: a window telling how to add the site to the home screen,
-// where it opens without the browser's bars. It comes back on every visit until the site is
-// opened from the home screen. It is drawn on the body: inside the page's isolated layer it would
-// stand under the bar, and the arrow pointing past the bar would be hidden by it.
+// where it opens without the browser's bars. Shown once per visit (tab session), so moving
+// between routes that mount and unmount Layout never pops it back up after dismissal. Drawn on
+// the body so it stands above the bar and the page's isolated layer.
 export function InstallHint() {
-  const [show, setShow] = useState(() => window.matchMedia('(pointer: coarse)').matches && !installed())
+  const [show, setShow] = useState(
+    () => !wasDismissed() && window.matchMedia('(pointer: coarse)').matches && !installed(),
+  )
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
+
+  const dismiss = () => {
+    markDismissed()
+    setShow(false)
+  }
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
       e.preventDefault()
       setPrompt(e as InstallPrompt)
     }
-    const onInstalled = () => setShow(false)
+    const onInstalled = () => {
+      markDismissed()
+      setShow(false)
+    }
     window.addEventListener('beforeinstallprompt', onPrompt)
     window.addEventListener('appinstalled', onInstalled)
     return () => {
@@ -120,7 +149,12 @@ export function InstallHint() {
 
   useEffect(() => {
     if (!show) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setShow(false)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        markDismissed()
+        setShow(false)
+      }
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [show])
@@ -143,7 +177,7 @@ export function InstallHint() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="install-title"
-        className="relative max-h-full w-full max-w-[400px] overflow-y-auto rounded-[16px] border border-line bg-surface p-6 sm:p-7 compact:max-w-[520px] compact:p-5"
+        className="site-dialog relative max-h-full w-full max-w-[400px] overflow-y-auto border border-line bg-surface p-6 sm:p-7 compact:max-w-[520px] compact:p-5"
       >
         <img
           src="/icon-180.png"
@@ -181,12 +215,7 @@ export function InstallHint() {
               Install
             </Button>
           )}
-          <Button
-            data-pad-close
-            variant="outline"
-            className={`${prompt ? '' : 'flex-1'}`}
-            onClick={() => setShow(false)}
-          >
+          <Button data-pad-close variant="outline" className={`${prompt ? '' : 'flex-1'}`} onClick={dismiss}>
             Not now
           </Button>
         </div>

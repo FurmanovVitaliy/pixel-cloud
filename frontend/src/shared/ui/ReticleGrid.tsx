@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { usePreference } from '@/shared/lib/interfacePrefs'
 
 // A field of faint crosses behind the account forms.
 // Under a mouse the crosses near the pointer give way: they part from it and light up, and settle
@@ -14,6 +15,7 @@ const BASE = [166, 195, 247, 0.15] as const
 const LIT = [145, 185, 255, 0.78] as const
 
 export function ReticleGrid({ className = '' }: { className?: string }) {
+  const [mode] = usePreference('grid')
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -21,6 +23,7 @@ export function ReticleGrid({ className = '' }: { className?: string }) {
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
     const live =
+      mode === 'Reactive' &&
       matchMedia('(hover: hover) and (pointer: fine)').matches &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches
     let w = 0
@@ -132,7 +135,8 @@ export function ReticleGrid({ className = '' }: { className?: string }) {
       window.removeEventListener('pointermove', move)
       document.documentElement.removeEventListener('pointerleave', leave)
     }
-  }, [])
+  }, [mode])
 
+  if (mode === 'Off') return null
   return <canvas ref={ref} aria-hidden className={`pointer-events-none ${className}`} />
 }

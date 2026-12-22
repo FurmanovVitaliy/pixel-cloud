@@ -1,5 +1,5 @@
+import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { PixelDots } from '@/shared/ui/PixelDots'
-import { PixelArrow } from './PixelArrow'
 
 type ActionProps = {
   form: string

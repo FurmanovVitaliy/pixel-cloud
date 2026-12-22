@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10); page chunks and prefetch — `b518c09` (2026-12-11); touch gamepad — `a5dfbff` (2026-12-16); code layout — `3e46d6e`; account forms and bundling — `frontend/` tree `ae7d70b19597` on top of `532ea42` (2026-12-22)
+> Verified against: `d394cdd` (2026-12-10); page chunks and prefetch — `b518c09` (2026-12-11); touch gamepad — `a5dfbff` (2026-12-16); code layout — `3e46d6e`; account forms, navigation shell and shared palette — `frontend/` tree `9228ecc8ee62` on top of `1c4ce21` (`/verify-email`, `/tv`, `widgets/app-shell`, `/account`) (2026-12-22)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -62,18 +62,63 @@ PixelCloud provides two player clients:
 ### Browser account forms
 
 The router keeps one [AuthStage](../../frontend/src/widgets/auth-scene/ui/AuthStage.tsx)
-mounted across `/login`, `/register` and `/forgot-password`. Each page owns its form and
-requests. The [auth-scene widget](../../frontend/src/widgets/auth-scene/) owns the shared
-backdrop, heading, fields, action and validation feedback. Its styles and Manrope typeface
-are scoped to these screens. Other auth routes, including `/tv` and `/verify-email`, use
-their own layouts.
+mounted across `/login`, `/register`, `/forgot-password`, `/verify-email` and `/tv`. Each
+page owns its form and requests. The [auth-scene widget](../../frontend/src/widgets/auth-scene/)
+owns the shared backdrop, heading, fields, action, loading state and validation feedback.
+The indigo/amber palette, Manrope Variable typeface, continuous focus ring
+([FocusRing](../../frontend/src/shared/ui/FocusRing.tsx)) and stepped pixel chevrons
+([PixelArrow](../../frontend/src/shared/ui/PixelArrow.tsx)) live in `app/styles/` and
+`shared/ui/`.
 
 The stage follows the visual viewport as the software keyboard opens. When space runs
 out, [FieldPager](../../frontend/src/widgets/auth-scene/ui/FieldPager.tsx) shows the
 focused row and keeps the inputs mounted in one form. Check keyboard navigation, validation
 and autofill together when changing the order of the fields. Login passes the entered
-email to recovery in router state. Registration and the standalone verification page
-share [email code handling](../../frontend/src/features/auth/model/useEmailCode.ts).
+email to recovery in router state. Registration and `/verify-email` share
+[ConfirmEmail](../../frontend/src/widgets/auth-scene/ui/ConfirmEmail.tsx) and
+[email code handling](../../frontend/src/features/auth/model/useEmailCode.ts). `/tv` reads
+a QR code from `?code=` or switches to manual 8-character entry and unlocks saves with the
+account password when needed.
+
+### Player account
+
+[AccountPage](../../frontend/src/pages/account/ui/AccountPage.tsx) combines the signed-in profile,
+play statistics, badges, connected services, device preferences and library shortcuts.
+The featured game opens its details. A new player can go straight to the library.
+[AccountPanel](../../frontend/src/pages/account/ui/AccountPanel.tsx) opens each task above
+the page and restores focus on dismissal. The Steam redirect opens its result here.
+The account keeps a newly generated recovery file available across panel dismissals until
+the player finishes the download flow or leaves the page.
+
+[Preferences](../../frontend/src/pages/account/ui/Preferences.tsx) shares the library's
+existing sort order. The browser stores gamepad navigation sounds, menu vibration and
+the account and sign-in grid mode under `pixelcloud.ui.sounds`, `pixelcloud.ui.haptics`
+and `pixelcloud.ui.grid` in local storage. In-game rumble and touch controls keep their
+own behavior. The grid supports Reactive, Calm and Off. Touch and reduced motion keep
+the visible grid still.
+
+### Navigation shell
+
+[AppShell](../../frontend/src/widgets/app-shell/ui/AppShell.tsx) keeps navigation mounted
+over all non-auth, non-play routes with `view-transition-name: site-nav`:
+
+- **Desktop, tablet and landscape phones (`h <= 500px`):** [Nav](../../frontend/src/widgets/app-shell/ui/Nav.tsx)
+  renders a top bar (`--nav-h`: `72px`, lowered to `56px` on landscape phones) aligned to
+  the shared column (`1600px`, `--col-ultra` on ultrawide). Logged-in players see uppercase
+  `HOME`, `LIBRARY`, `DETAILS` tabs (with a 5px amber active pixel; `::view-transition-old(site-nav)`
+  is hidden so it never ghosts through the translucent bar) and their account chip; guests see
+  `DEMO` (when active), `DETAILS` and `Log in`. Every top-bar item shares one control height
+  (`36px`) so [FocusRing](../../frontend/src/shared/ui/FocusRing.tsx) stays level across the bar.
+  When a play session is active or paused, [ResumePill](../../frontend/src/widgets/app-shell/ui/ResumePill.tsx)
+  links straight back to `/session/:gameId`. The gamepad chip ([PadIndicator](../../frontend/src/shared/pad/PadIndicator.tsx))
+  appears only while a gamepad is connected.
+- **Portrait phones (`w < 640px`, `h > 500px`):** [DockNav](../../frontend/src/widgets/app-shell/ui/DockNav.tsx)
+  docks equal-width tabs (`--dock-h`: `64px + safe-area-inset-bottom`, no gamepad focus ring
+  via `data-pad-skip` and `data-pad-keep-focus`) at the bottom edge while `--nav-h` collapses
+  to `0px`. [Layout](../../frontend/src/widgets/app-shell/ui/Layout.tsx) pads both
+  `pt-(--nav-h)` and `pb-(--dock-h)`, [BottomSheet](../../frontend/src/shared/ui/BottomSheet.tsx)
+  portals to `document.body` so sheets open above the dock, and [InstallHint](../../frontend/src/widgets/app-shell/ui/InstallHint.tsx)
+  remembers dismissal per tab visit in `sessionStorage`.
 
 ## Failure modes and limits
 

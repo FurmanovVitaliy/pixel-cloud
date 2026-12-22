@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router'
-import { PixelArrow } from './PixelArrow'
+import { PixelArrow } from '@/shared/ui/PixelArrow'
 
 export function AuthSwitch() {
   const { pathname } = useLocation()

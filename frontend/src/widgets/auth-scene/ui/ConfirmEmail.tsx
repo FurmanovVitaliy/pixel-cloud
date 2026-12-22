@@ -1,11 +1,25 @@
-import { useState, type FormEvent } from 'react'
-import { useEmailCode } from '@/features/auth'
-import { AuthAction, AuthField, AuthScene } from '@/widgets/auth-scene'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { AfterVerifyError, useEmailCode } from '@/features/auth'
+import { AuthAction } from './AuthAction'
+import { AuthField } from './AuthField'
+import { AuthScene } from './AuthScene'
 
-export function ConfirmEmail({ email, onVerified }: { email: string; onVerified: () => Promise<void> }) {
+export function ConfirmEmail({
+  email,
+  onVerified,
+  nav,
+  busy: extraBusy = false,
+}: {
+  email: string
+  onVerified: () => Promise<void>
+  nav?: ReactNode
+  busy?: boolean
+}) {
   const { code, setCode, verify, resend, error } = useEmailCode(onVerified)
   const [attempt, setAttempt] = useState(0)
-  const busy = verify.isPending || resend.isPending
+  const busy = verify.isPending || resend.isPending || extraBusy
+  const afterVerify = verify.error instanceof AfterVerifyError
+  const codeRejected = !!verify.error && !afterVerify
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -22,10 +36,11 @@ export function ConfirmEmail({ email, onVerified }: { email: string; onVerified:
           We sent a code to <strong>{email}.</strong> It expires in 15 minutes.
         </>
       }
+      nav={nav}
       attempt={attempt}
-      rejected={verify.error ? 'code' : undefined}
+      rejected={codeRejected ? 'code' : undefined}
       alertKey={verify.error ? verify.submittedAt : resend.submittedAt}
-      alert={resend.error ? error : null}
+      alert={afterVerify || resend.error ? error : null}
       actions={<AuthAction form="confirm-form" label="Confirm email" busy={verify.isPending} busyLabel="Checking" />}
     >
       <form id="confirm-form" onSubmit={submit} inert={busy} noValidate>
@@ -43,7 +58,7 @@ export function ConfirmEmail({ email, onVerified }: { email: string; onVerified:
             setCode(event.target.value.replace(/\D/g, ''))
           }}
           hint={resend.isSuccess ? 'A new code is on its way.' : 'Check your spam folder too.'}
-          error={attempt && code.length !== 6 ? 'Enter all 6 digits.' : verify.error ? (error ?? undefined) : undefined}
+          error={attempt && code.length !== 6 ? 'Enter all 6 digits.' : codeRejected ? (error ?? undefined) : undefined}
           aside={
             <button
               type="button"

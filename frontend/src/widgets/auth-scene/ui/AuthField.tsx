@@ -1,7 +1,7 @@
 import { useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
-import { Eye, EyeOff, KeyRound, LockKeyhole, Mail, Ticket, UserRound } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, LockKeyhole, Mail, Ticket, Tv, UserRound } from 'lucide-react'
 
-const icons: Record<string, typeof Mail> = { email: Mail, invite: Ticket, username: UserRound }
+const icons: Record<string, typeof Mail> = { email: Mail, invite: Ticket, username: UserRound, 'tv-code': Tv }
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   name: string

@@ -66,6 +66,21 @@ it('draws no ring for a focus without the keyboard or the gamepad, as a tap on a
   expect(document.querySelector('[data-focus-ring]')).toBeNull()
 })
 
+it('does not ring a control inside a data-pad-skip region under gamepad input', () => {
+  const flush = frame()
+  render(<FocusRing />)
+  const nav = document.createElement('nav')
+  nav.setAttribute('data-pad-skip', '')
+  const link = document.createElement('a')
+  link.href = '/library'
+  link.textContent = 'Library'
+  nav.append(link)
+  document.body.append(nav)
+  focus(link, { w: 90, h: 64 }, 'gamepad')
+  flush()
+  expect(document.querySelector('[data-focus-ring]')).toBeNull()
+})
+
 it('rings a control that has the focus', () => {
   const flush = frame()
   render(<FocusRing />)

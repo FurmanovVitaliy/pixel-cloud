@@ -34,7 +34,7 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', element: <HomePage /> },
       {
-        // The login, the registration and the recovery share one stage, kept while moving between
+        // The sign-in, verification and TV screens share one stage, kept while moving between
         // them: only the form changes.
         element: (
           <AuthStage>
@@ -47,12 +47,12 @@ export const router = createBrowserRouter([
           { path: '/login', element: <LoginPage /> },
           { path: '/register', element: <Register /> },
           { path: '/forgot-password', element: <ForgotPassword /> },
+          // The phone opens this from the TV app's QR code.
+          { path: '/tv', element: <TvLogin /> },
+          // The emailed code and link.
+          { path: '/verify-email', element: <VerifyEmail /> },
         ],
       },
-      // The phone opens this from the TV app's QR code.
-      { path: '/tv', element: <TvLogin /> },
-      // The emailed code and link.
-      { path: '/verify-email', element: <VerifyEmail /> },
       // The emailed link is gone: an old one leads to the code.
       { path: '/reset', element: <Navigate to="/forgot-password" replace /> },
       {

@@ -1,9 +1,7 @@
 /* Dark by use scene: played on a couch or at a desk with the room lights low. */
 @theme {
-  /* Montserrat for what is scanned (headings, nav, controls, labels); Atkinson for what is
-     read — it stays legible from the couch. */
-  --font-sans: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-text: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-text: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
 
   /* Type scale: each step shrinks with the screen down to its phone size. */
   --text-display: clamp(2.5rem, 1.6rem + 3.2vw, 4rem);
@@ -17,17 +15,20 @@
   --text-label: 0.8125rem;
   --text-label--line-height: 1.2;
 
-  --color-ground: #161616;
-  --color-surface: #202020;
-  --color-raised: #2a2a2a;
-  --color-line: #343434;
-  --color-ink: #f3f1ec;
-  --color-muted: #a9a59d;
-  --color-faint: #7b7871;
-  --color-ember: #f5a524;
-  /* The lighter pixels of the focus corners, beside the ember one at the vertex. */
+  --color-ground: #0a1020;
+  --color-glow: #142348;
+  --color-surface: #141f36;
+  --color-raised: #1c2a46;
+  --color-line: #2e3c59;
+  --color-line-hover: #516482;
+  --color-ink: #f3f6ff;
+  --color-muted: #a7b5cf;
+  --color-faint: #8c9dbb;
+  /* Amber marks what to do next; ice-blue marks where focus is now. */
+  --color-ember: #ffac33;
+  --color-focus: #91b9ff;
   --color-spark: #ffd166;
-  --color-danger: #ff6b5e;
+  --color-danger: #ff858d;
   --color-ok: #6fd39a;
 
   /* Motion. Everything that comes in or moves settles on ease-out-expo; what leaves the screen
@@ -50,20 +51,27 @@
   --dur-5: 360ms; /* the longest move inside a screen */
   --dur-sheet: 480ms; /* a sheet coming in on the iOS curve */
   --dur-sheet-out: 280ms; /* and going */
-  --dur-move: 340ms; /* a shared marker travelling: a switch's light, the bar's ember line */
+  --dur-move: 340ms; /* a shared marker travelling: a switch's light, the active indicator */
   --dur-slow: 500ms; /* a dot growing into the progress bar, a cover's light changing */
   /* Moves no input asked for: the shot that changes on its own, the home page's next clip. */
   --dur-crossfade: 900ms;
   --dur-scene: 1400ms;
 }
-/* The site bar's height. A phone on its side has under 400px of height: a 72px bar took a fifth of
-   it, and the library's covers and the game's screenshots ended under the screen's edge. */
+/* Navigation heights. Desktop and tablet use the top bar (72px); a landscape phone lowers it
+   to 56px; a portrait phone moves navigation into a bottom dock so tabs stay in thumb reach. */
 :root {
   --nav-h: 72px;
+  --dock-h: 0px;
 }
 @media (max-height: 500px) {
   :root {
     --nav-h: 56px;
+  }
+}
+@media (max-width: 639px) and (min-height: 501px) {
+  :root {
+    --nav-h: 0px;
+    --dock-h: calc(64px + env(safe-area-inset-bottom));
   }
 }
 /* The site's column on an ultrawide screen: as wide as the height allows (a 16:9 stage with the

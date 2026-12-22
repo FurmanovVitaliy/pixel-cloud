@@ -1,6 +1,6 @@
 // The smallest controls, shared by every page: buttons, fields, notices, chips and switches.
 export { Button, ButtonLink } from './Button'
-export { chipClass, fileLinkClass, outLinkClass, quietLinkClass, textLinkClass } from './classes'
+export { chipClass, fileLinkClass, outLinkClass, textLinkClass } from './classes'
 export { Field } from './Field'
 export { Alert } from './Alert'
 export { Spinner } from './Spinner'

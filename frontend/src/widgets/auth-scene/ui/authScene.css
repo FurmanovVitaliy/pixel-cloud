@@ -1,17 +1,7 @@
-body:has(.auth-scene) {
-  --auth-focus: #91b9ff;
-}
 .auth-scene {
-  --color-ground: #0a1020;
-  --color-surface: #141f36;
-  --color-line: #2e3c59;
-  --color-ink: #f3f6ff;
-  --color-muted: #a7b5cf;
-  --color-faint: #8c9dbb;
-  --color-danger: #ff858d;
-  --accent: #ffac33;
-  --color-ember: var(--accent);
-  --type: 'Manrope Variable', var(--font-sans);
+  --auth-focus: var(--color-focus);
+  --accent: var(--color-ember);
+  --type: var(--font-sans);
   --step: clamp(24px, 4dvh, 42px);
   --edge: clamp(20px, 4vw, 72px);
   --control: 56px;
@@ -20,7 +10,7 @@ body:has(.auth-scene) {
   height: 100dvh;
   overflow: clip;
   color: var(--color-ink);
-  background: radial-gradient(ellipse 75% 75% at 50% 0%, #142348 0%, transparent 85%), var(--color-ground);
+  background: radial-gradient(ellipse 75% 75% at 50% 0%, var(--color-glow) 0%, transparent 85%), var(--color-ground);
   font-family: var(--type);
 }
 .auth-brand {
@@ -127,6 +117,9 @@ body:has(.auth-scene) {
 .auth-submit:active {
   transform: scale(0.987);
 }
+.auth-loading {
+  color: var(--accent);
+}
 .auth-switch {
   display: flex;
   align-items: center;
@@ -137,7 +130,7 @@ body:has(.auth-scene) {
   font-size: 15px;
   font-weight: 500;
 }
-.auth-switch a {
+.auth-switch :is(a, button) {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -147,10 +140,15 @@ body:has(.auth-scene) {
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-color: #596986;
+  cursor: pointer;
   transition: color 0.18s;
 }
-.auth-switch a:hover {
+.auth-switch :is(a, button):hover {
   color: var(--auth-focus);
+}
+.auth-switch button:disabled {
+  opacity: 0.5;
+  cursor: wait;
 }
 .auth-scene ::selection {
   background: var(--accent);
@@ -166,7 +164,7 @@ body:has(.auth-scene) {
 .auth-submit:disabled {
   cursor: wait;
 }
-.auth-switch a::before {
+.auth-switch :is(a, button)::before {
   content: '';
   position: absolute;
   inset: -12px -5px;
@@ -188,12 +186,4 @@ body:has(.auth-scene) {
   height: 100%;
   z-index: -1;
   mask-image: radial-gradient(ellipse 75% 85% at 50% 50%, #0003 12%, #000a 58%, transparent 98%);
-}
-/* The shared focus ring lives outside the scene. The field already has its own inner line. */
-body:has(.auth-scene) [data-focus-ring] > div {
-  corner-shape: superellipse(1.5);
-  border-color: var(--auth-focus);
-}
-body:has(.auth-scene) [data-focus-ring] > div > div {
-  display: none;
 }

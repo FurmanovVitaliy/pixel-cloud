@@ -1,17 +1,9 @@
+import { Link } from 'react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Monitor } from 'lucide-react'
+import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { stationBinaryUrl, stationsApi, tvApkMetaUrl, tvApkUrl } from '@/shared/api/stations'
 import { when } from '@/shared/lib/when'
 import { Alert, Button, CopyButton, fileLinkClass } from '@/shared/ui'
-
-// A download for a computer: on a touch screen the button gives way to where to find it.
-function OnComputer() {
-  return (
-    <span className="ml-auto hidden h-9 shrink-0 items-center gap-2 text-[13px] font-medium text-faint touch:flex">
-      <Monitor className="size-4" aria-hidden /> On a computer
-    </span>
-  )
-}
 
 type TvApkMeta = { versionName?: string }
 
@@ -23,24 +15,12 @@ export function StationDownload() {
     create.data && `chmod +x pixel-cloud-station && sudo ./pixel-cloud-station install -code ${create.data.code}`
 
   return (
-    <section className="@container flex min-w-0 shrink-0 flex-col border-t border-line pt-8 max-lg:order-6 ultra:border-t-0 ultra:pt-0">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 @max-[21rem]:w-full @max-[21rem]:flex-none">
-          <h2 className="text-h2 font-bold tracking-[-0.01em]">Share your PC</h2>
-          <p className="mt-1 text-[14px] text-muted">
-            Run a station on a Linux PC with Docker and a GPU. It starts serving once the owner accepts it.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          className="ml-auto tap-44 h-9! shrink-0 touch:hidden"
-          disabled={create.isPending}
-          onClick={() => create.mutate()}
-        >
-          {create.isPending ? 'Preparing…' : 'Get the station'}
-        </Button>
-        <OnComputer />
-      </div>
+    <>
+      <p>Install a station on a Linux PC with Docker and a GPU. The owner approves it before players can connect.</p>
+      <Button className="mt-5 w-full touch:hidden" disabled={create.isPending} onClick={() => create.mutate()}>
+        {create.isPending ? 'Preparing…' : 'Get the station'}
+      </Button>
+      <p className="mt-4 hidden touch:block">Open your account on the PC to download the station.</p>
 
       <div className="mt-4 shrink-0 space-y-4 empty:hidden">
         {create.isError && <Alert kind="error">The install code was not made. Try again.</Alert>}
@@ -67,7 +47,7 @@ export function StationDownload() {
           </Alert>
         )}
       </div>
-    </section>
+    </>
   )
 }
 
@@ -93,20 +73,15 @@ export function TvApp() {
   const version = meta.data?.versionName
 
   return (
-    <section className="@container flex min-w-0 shrink-0 flex-col max-lg:order-7">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 @max-[21rem]:w-full @max-[21rem]:flex-none">
-          <h2 className="text-h2 font-bold tracking-[-0.01em]">Android TV</h2>
-          <p className="mt-1 text-[14px] text-muted">
-            The PixelCloud client app for a television. Better user experience on your TV.
-            {version ? ` Version ${version}.` : ''}
-          </p>
-        </div>
-        <a className={`${fileLinkClass} ml-auto touch:hidden`} href={tvApkUrl} download>
-          Download the app
-        </a>
-        <OnComputer />
-      </div>
-    </section>
+    <>
+      <p>Install PixelCloud on your TV, then scan its QR code or enter the code here.</p>
+      <Link className="auth-submit my-5" to="/tv">
+        Enter TV code <PixelArrow />
+      </Link>
+      <a className={`${fileLinkClass} w-full touch:hidden`} href={tvApkUrl} download>
+        Download the app{version && ' · ' + version}
+      </a>
+      <p className="hidden touch:block">Download the TV app from your account on a computer.</p>
+    </>
   )
 }

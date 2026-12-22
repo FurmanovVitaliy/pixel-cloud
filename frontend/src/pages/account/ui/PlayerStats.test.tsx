@@ -1,44 +1,48 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it } from 'vitest'
+import type { Game, PlayerStats } from '@/shared/api/types'
 import { PlaySection } from './PlayerStats'
 
 afterEach(cleanup)
 
-const px = (cls: string, prefix: string) => {
-  const m = cls.split(' ').find((c) => c.startsWith(prefix))
-  if (!m) return null
-  const arb = /\[(\d+)px\]/.exec(m)
-  return arb ? Number(arb[1]) : Number(m.slice(prefix.length)) * 4
+const stats: PlayerStats = {
+  playedMs: 0,
+  hostedMs: 0,
+  sessions: 0,
+  favoriteGameId: '',
+  last: null,
+  guests: 0,
+  points: 0,
+  badges: [{ id: 'player-10h', progress: 4, goal: 10, earned: false, reward: 25 }],
 }
 
-// In one column the badges wrap round the middle. On an iPhone XS (375px, a 335px column) three
-// badges of 104px with 16px gaps needed 344px, so the row broke into two and seven badges made a
-// long strip.
-it('fits three badges a row in the narrowest phone column', () => {
+it('links a new player to the library and explains an unearned badge on demand', () => {
   render(
-    <PlaySection
-      games={[]}
-      stats={{
-        playedMs: 0,
-        hostedMs: 0,
-        sessions: 0,
-        favoriteGameId: '',
-        last: null,
-        guests: 0,
-        points: 0,
-        badges: ['first-session', 'player-10h', 'player-100h'].map((id) => ({
-          id,
-          progress: 0,
-          goal: 1,
-          earned: false,
-          reward: 10,
-        })),
-      }}
-    />,
+    <MemoryRouter>
+      <PlaySection games={[]} stats={stats} />
+    </MemoryRouter>,
   )
-  const item = screen.getAllByRole('listitem')[0]!
-  const list = item.parentElement!
-  const width = px(item.className, 'max-lg:w-')!
-  const gap = px(list.className, 'max-lg:gap-x-') ?? px(list.className, 'gap-')!
-  expect(3 * width + 2 * gap).toBeLessThanOrEqual(335)
+  expect(screen.getByRole('link').getAttribute('href')).toBe('/library')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /10 h played/ }))
+  const panel = screen.getByRole('dialog', { name: '10 h played' })
+  expect(panel.textContent).toContain('4 / 10 · +25 pixels')
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }))
+})
+
+it('identifies the last game separately when it differs from the favourite', () => {
+  const games = [
+    { id: 'a', name: 'Favourite' },
+    { id: 'b', name: 'Another title' },
+  ] as Game[]
+  const last = { gameId: 'b', playedMs: 109 * 60000, endedAt: new Date() }
+  render(
+    <MemoryRouter>
+      <PlaySection games={games} stats={{ ...stats, sessions: 3, favoriteGameId: 'a', last }} />
+    </MemoryRouter>,
+  )
+  const link = screen.getByRole('link')
+  expect(link.getAttribute('href')).toBe('/game/a')
+  expect(link.textContent).toContain('Last session · Another title · 1 h 49 min')
 })

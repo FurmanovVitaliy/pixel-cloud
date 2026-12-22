@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 // How the sheet comes and goes: the iOS sheet curve, steep at the start, so a long move still feels
 // quick and lands softly. It leaves on the same curve, a little faster.
@@ -104,7 +105,7 @@ export function BottomSheet({
     } else move(0, IN)
   }
 
-  return (
+  return createPortal(
     <>
       <div ref={scrim} aria-hidden onClick={onClose} className="fixed inset-0 z-40 bg-black/60 opacity-0" />
       <section
@@ -133,7 +134,8 @@ export function BottomSheet({
         {children}
         {footer}
       </section>
-    </>
+    </>,
+    document.body,
   )
 }
 

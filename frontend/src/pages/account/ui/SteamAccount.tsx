@@ -31,7 +31,7 @@ const steamOutcomes: Record<string, { kind: 'error' | 'success'; text: string }>
 // The player signs in on Steam's own page; the site never sees the Steam password.
 export function SteamAccount({ steamId }: { steamId?: string }) {
   const queryClient = useQueryClient()
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const link = useSteamLink()
   const unlink = useMutation({
     mutationFn: authApi.steamUnlink,
@@ -41,21 +41,11 @@ export function SteamAccount({ steamId }: { steamId?: string }) {
     },
   })
   const outcome = steamOutcomes[params.get('steam') ?? '']
-  const dismiss = () =>
-    setParams(
-      (p) => {
-        p.delete('steam')
-        return p
-      },
-      { replace: true },
-    )
-
   return (
-    <section className="flex w-full min-w-0 shrink-0 flex-col max-lg:order-5">
-      <h2 className="text-h2 font-bold tracking-[-0.01em]">Steam</h2>
+    <section className="flex w-full min-w-0 shrink-0 flex-col">
       <p className="mt-1 text-[14px] text-muted">
-        Play the Steam games your account owns. You sign in on Steam&apos;s page; we never see your password. During a
-        session the station holds your Steam sign-in — only play on stations you trust.
+        Play the Steam games your account owns. Sign in on Steam’s site. Only play on stations you trust as they hold
+        your Steam sign-in during play.
       </p>
       <p className="mt-1">
         <PrivacyLink />
@@ -76,17 +66,12 @@ export function SteamAccount({ steamId }: { steamId?: string }) {
             </Button>
           </>
         ) : (
-          <Button
-            variant="outline"
-            className="ml-auto tap-44 h-9! shrink-0"
-            disabled={link.isPending}
-            onClick={() => link.mutate()}
-          >
+          <Button className="w-full" disabled={link.isPending} onClick={() => link.mutate()}>
             <Link2 className="size-4" aria-hidden /> Link Steam
           </Button>
         )}
       </div>
-      <div className="mt-4 space-y-3" onClick={dismiss}>
+      <div className="mt-4 space-y-3 empty:hidden">
         {outcome && <Alert kind={outcome.kind}>{outcome.text}</Alert>}
         {link.isError && <Alert kind="error">Linking is not available right now.</Alert>}
         {unlink.isError && <Alert kind="error">The Steam account was not unlinked. Try again.</Alert>}
