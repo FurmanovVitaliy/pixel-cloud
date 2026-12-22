@@ -18,7 +18,7 @@ import (
 )
 
 // TestPrintWebCryptoVectors prints what the browser's mirror of this file checks itself against
-// (frontend/src/keys/crypto.test.ts): a data key wrapped here and an identity key's signature of
+// (frontend/src/entities/keys/lib/crypto.test.ts): a data key wrapped here and an identity key's signature of
 // a device made here. It runs only with PRINT_WEBCRYPTO_VECTORS=1. The device key and the data key
 // are fixed, obviously fake bytes so the printed vectors are reproducible and do not look like
 // secrets; the identity key and the wrap's ephemeral key stay random.

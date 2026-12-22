@@ -1,14 +1,14 @@
 # Streaming pipeline and bitrate control
 
 > Purpose: explain how PixelCloud captures, encodes, transports, and adapts game video, audio, and input over WebRTC.
-> Scope: `station-node/docker/session/video-encoder.py`, `station-node/pkg/wrtc/`, `station-node/internal/domain/sessions/video_control.go`, and `frontend/src/play/bitrate.ts`. Raw benchmark journals stay private.
+> Scope: `station-node/docker/session/video-encoder.py`, `station-node/pkg/wrtc/`, `station-node/internal/domain/sessions/video_control.go`, and `frontend/src/features/play/rate/bitrate.ts`. Raw benchmark journals stay private.
 > Status: CURRENT
 > Verified against: `5b7ecd8` (station brake), `b35862c` (AV1), `22d6120` (key frame on a clear path) (2026-12-20)
 > Primary code paths:
 >   - `station-node/docker/session/video-encoder.py`
 >   - `station-node/internal/domain/sessions/video_control.go`
 >   - `station-node/pkg/wrtc/**`
->   - `frontend/src/play/bitrate.ts`
+>   - `frontend/src/features/play/rate/bitrate.ts`
 > Related docs:
 >   - `../decisions/ADR-0009-station-brake-two-loops.md`
 >   - `../services/station-node.md`
@@ -45,7 +45,7 @@ flowchart LR
   - `keyframe` — forces the next frame to be a keyframe.
   - `codec <name>` — switches the active `valve-<codec>` on a keyframe.
   - `fps <n>` — adjusts the `fps` capsfilter within the session's configured ceiling; `vah265enc` and `vaav1enc` take a new rate at or below the one they opened at from the next frame, without a key frame (the image's `gst-va-h265-live-bitrate.patch`, `gst-va-av1-live-framerate.patch`).
-- **Codec choice:** the station offers H.265, H.264 and last AV1, and takes AV1 only when the client's answer puts it first, else H.265 when the answer has it, else H.264. The browser (`frontend/src/play/codec.ts`) asks `MediaCapabilities` once whether the device decodes the station's largest stream (1440p, 120 fps, 25 Mbit/s) in AV1 smoothly and power-efficiently, and then puts AV1 first; otherwise it keeps the station's order. The TV app (`PLAY_CODEC`) asks for H.265. `?codec=av1|h265|h264` asks for one on any device. A connection in AV1 that decodes nothing falls back to the station's order for the rest of the page.
+- **Codec choice:** the station offers H.265, H.264 and last AV1, and takes AV1 only when the client's answer puts it first, else H.265 when the answer has it, else H.264. The browser (`frontend/src/features/play/session/codec.ts`) asks `MediaCapabilities` once whether the device decodes the station's largest stream (1440p, 120 fps, 25 Mbit/s) in AV1 smoothly and power-efficiently, and then puts AV1 first; otherwise it keeps the station's order. The TV app (`PLAY_CODEC`) asks for H.265. `?codec=av1|h265|h264` asks for one on any device. A connection in AV1 that decodes nothing falls back to the station's order for the rest of the page.
 - **AV1 encoder settings:** `vaav1enc` runs at `target-usage=1`, the fastest on AMD VCN. At 2560×1440 it took `3.9 ms` a frame against `8.9 ms` at the default `4` (and `15.7 ms` at `7`); `vah265enc` takes `3.4–3.5 ms`. At `4`, under a game at 1440p, it fell behind the capture, and gamescope's PipeWire stream ran out of buffers. Its GOP may be up to `32768` frames, as `vah265enc`'s (`gst-va-av1-gop.patch`; upstream caps it at `1024`, a key frame every 17 s at 60 fps).
 - **AV1 on the bench** (paired, 8 Mbit/s asked, Big Buck Bunny): VMAF `96 → 99.2–99.8`, 5th percentile `84–87 → 97.7–99.5`, at `8.9 → 5.8 Mbit/s` sent; encode time on par. AV1 frames arrive slightly less evenly (spread p95 `+2–3 ms`).
 - **The capture never waits:** the queue right after `pipewiresrc` is `leaky=downstream`. An encoder that falls behind loses frames instead of blocking `pipewiresrc`, which would stop taking gamescope's frames until gamescope's PipeWire stream ran out of buffers and the capture failed.
@@ -61,7 +61,7 @@ flowchart LR
 
 ## Bitrate and frame-rate control
 
-PixelCloud steers the bitrate with the page's **frame-delay-driven** controller (`frontend/src/play/bitrate.ts`) within server-side bounds (`station-node/internal/domain/sessions/video_control.go`), plus a station brake that acts only when the path falls ([ADR-0009](../decisions/ADR-0009-station-brake-two-loops.md)):
+PixelCloud steers the bitrate with the page's **frame-delay-driven** controller (`frontend/src/features/play/rate/bitrate.ts`) within server-side bounds (`station-node/internal/domain/sessions/video_control.go`), plus a station brake that acts only when the path falls ([ADR-0009](../decisions/ADR-0009-station-brake-two-loops.md)):
 
 1. **Detecting congestion before packet loss (`bitrate.ts`):**
    - Tracks frame arrival delay relative to the best recent baseline (`queueMs: 30 ms`, `midQueueMs: 60 ms`, `deepQueueMs: 100 ms`), falling back to RTT rise (`queueRtts: 3`, `rttRiseMs: 150`) when frame timing is unavailable.
@@ -96,4 +96,4 @@ Validated on the bench (paired runs, 2026-12-17): reaction to a `25 → 3 Mbit/s
 - `station-node/docker/session/video-encoder.py` — live-steered GStreamer VA-API pipeline
 - `station-node/internal/domain/sessions/video_control.go` — `videoControl`, `setBitrate`, `brake`, `brakeCeiling`, `pathQueue`, `encoderConnected`
 - `station-node/pkg/wrtc/` — `peer.go`, `fec.go`, `playout.go`, `resends.go`, `keyframes.go`, `keyarrival.go`, `brake.go`
-- `frontend/src/play/bitrate.ts` — `BITRATE` controller, `atBrake`, `parseBrake`
+- `frontend/src/features/play/rate/bitrate.ts` — `BITRATE` controller, `atBrake`, `parseBrake`

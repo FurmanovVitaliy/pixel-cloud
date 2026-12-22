@@ -18,6 +18,8 @@ const toGateway = { target: gateway, changeOrigin: false, secure: false }
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Layers import each other through one root: @/shared/ui, @/entities/game (.agents/services/frontend.md).
+  resolve: { alias: { '@': resolve(import.meta.dirname, 'src') } },
   server: {
     host: '127.0.0.1',
     port: 3000,
@@ -32,8 +34,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
-    setupFiles: ['src/test/setup.ts'],
-    // The token guard (navHeight.test.ts) reads the stylesheet's text; every other CSS stays empty.
-    css: { include: [/src\/index\.css/] },
+    setupFiles: ['src/shared/test/setup.ts'],
+    // The token guards (app/guards) read the stylesheets' text; every other CSS stays empty.
+    css: { include: [/src\/app\/styles\/.*\.css/] },
   },
 })

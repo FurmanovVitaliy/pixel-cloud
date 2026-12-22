@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// frontend/src/play/bitrate.test.ts, case for case, with its numbers. readSample's cases are not
+// frontend/src/features/play/rate/bitrate.test.ts, case for case, with its numbers. readSample's cases are not
 // here: the TV reads libwebrtc's stats in Regulator.kt, not the browser's report.
 class BitrateTest {
     // A second of a stream that comes as asked for, through a path of the given round trip.

@@ -8,8 +8,8 @@
 >   - `services/demo/**`
 >   - `deploy/vps/demo/**`
 >   - `deploy/vps/bin/pixel-cloud-demo-station`
->   - `frontend/src/api/demo.ts`
->   - `frontend/src/pages/DemoPage.tsx`
+>   - `frontend/src/shared/api/demo.ts`
+>   - `frontend/src/pages/demo/ui/DemoPage.tsx`
 > Related docs:
 >   - `../../docs/deploy/vps.md` (step 10)
 >   - `../architecture/security.md`

@@ -1,12 +1,12 @@
 # Touch gamepad
 
 > Purpose: explain how the browser's on-screen gamepad decides when it shows, how a touch becomes a gamepad input, how the player's layouts are built, edited and kept.
-> Scope: `frontend/src/play/touch/` and the hub's touch layout store; the gamepad loop and the input data channel belong in `../flows/webrtc-signaling.md` and `streaming.md`.
+> Scope: `frontend/src/features/touch-gamepad/` and the hub's touch layout store; the gamepad loop and the input data channel belong in `../flows/webrtc-signaling.md` and `streaming.md`.
 > Status: CURRENT
 > Verified against: `a5dfbff` (2026-12-16)
 > Primary code paths:
->   - `frontend/src/play/touch/**`
->   - `frontend/src/api/touch.ts`
+>   - `frontend/src/features/touch-gamepad/**`
+>   - `frontend/src/shared/api/touch.ts`
 >   - `services/hub/internal/domain/touchlayouts/**`
 >   - `services/hub/internal/transport/grpcapi/touch_layouts.go`
 > Related docs:
@@ -15,7 +15,7 @@
 >   - `../contracts/http-websocket.md`
 >   - `../contracts/persistence.md`
 > Update triggers:
->   - `frontend/src/play/touch/**`
+>   - `frontend/src/features/touch-gamepad/**`
 >   - `services/hub/internal/domain/touchlayouts/**`
 >   - `TouchLayouts` / `SetTouchLayouts` in `common/protos/proto/hub/hub.proto`
 
@@ -23,7 +23,7 @@
 
 A player on a phone, a tablet or a laptop with a touch screen plays without a gamepad through a
 gamepad drawn over the stream. The overlay presses a virtual pad of the Standard Gamepad layout
-(`pad.ts`), which the gamepad loop (`frontend/src/play/gamepad.ts`) reads in place of a real pad
+(`frontend/src/shared/pad/touchPad.ts`), which the gamepad loop (`frontend/src/shared/pad/gamepad.ts`) reads in place of a real pad
 and sends to the station like one. The player chooses between three layouts, edits each (place,
 size, visibility, look) and keeps them on the server, so they follow the account to every device.
 
@@ -187,14 +187,14 @@ sequenceDiagram
 
 ## Code map
 
-- `frontend/src/play/touch/useTouchGamepad.ts` — `useTouchGamepad`, `inputOf` — when the overlay shows.
-- `frontend/src/play/touch/engine.ts` — `TouchEngine`, `deadZone`, `dpadAt`, `faceAt` — touch to pad input.
-- `frontend/src/play/touch/pad.ts` — `touchPad`, `pressTouch`, `moveTouchStick` — the virtual Standard Gamepad.
-- `frontend/src/play/touch/TouchGamepad.tsx` — `TouchGamepad`, `ControlView` — the overlay and the drawing of a control.
-- `frontend/src/play/touch/layout.ts` — `geometry`, `placeAt`, `parseProfile`, presets — the layout model.
-- `frontend/src/play/touch/edit.ts`, `LayoutEditor.tsx` — the editor's changes and its UI.
-- `frontend/src/play/touch/feel.ts` — `tick`, `rumble` — vibration.
-- `frontend/src/play/touch/icons.tsx`, `pixel/sprites.ts` — Clean glyphs and the Pixel sheets.
-- `frontend/src/play/touch/profile.ts`, `frontend/src/api/touch.ts` — `useTouchProfile`, `syncProfile`, `keepProfile` — browser copy and sync.
+- `frontend/src/features/touch-gamepad/model/useTouchGamepad.ts` — `useTouchGamepad`, `inputOf` — when the overlay shows.
+- `frontend/src/features/touch-gamepad/model/engine.ts` — `TouchEngine`, `deadZone`, `dpadAt`, `faceAt` — touch to pad input.
+- `frontend/src/shared/pad/touchPad.ts` — `touchPad`, `pressTouch`, `moveTouchStick` — the virtual Standard Gamepad.
+- `frontend/src/features/touch-gamepad/ui/TouchGamepad.tsx` — `TouchGamepad`, `ControlView` — the overlay and the drawing of a control.
+- `frontend/src/features/touch-gamepad/lib/layout.ts` — `geometry`, `placeAt`, `parseProfile`, presets — the layout model.
+- `frontend/src/features/touch-gamepad/model/edit.ts`, `ui/LayoutEditor.tsx` — the editor's changes and its UI.
+- `frontend/src/shared/pad/feel.ts` — `tick`, `rumble` — vibration.
+- `frontend/src/features/touch-gamepad/ui/icons.tsx`, `pixel/sprites.ts` — Clean glyphs and the Pixel sheets.
+- `frontend/src/features/touch-gamepad/model/profile.ts`, `frontend/src/shared/api/touch.ts` — `useTouchProfile`, `syncProfile`, `keepProfile` — browser copy and sync.
 - `services/hub/internal/domain/touchlayouts/store.go` — `Store` — the hub's disk store.
 - `services/hub/internal/transport/grpcapi/touch_layouts.go` — `TouchLayouts`, `SetTouchLayouts`.

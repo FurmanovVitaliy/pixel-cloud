@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// The cases of the site's badges (frontend/src/components/PlayerStats.tsx — BADGES, EMBLEMS).
+// The cases of the site's badges (frontend/src/pages/account/ui/PlayerStats.tsx — BADGES, EMBLEMS).
 class BadgesTest {
     @Test fun namesTheKnownBadges() {
         assertEquals(BadgeMeta("First session", ""), badgeMeta("first-session"))

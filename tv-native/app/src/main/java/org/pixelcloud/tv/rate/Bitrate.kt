@@ -7,7 +7,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
-// frontend/src/play/bitrate.ts on the TV, one to one; the reasons behind each number are
+// frontend/src/features/play/rate/bitrate.ts on the TV, one to one; the reasons behind each number are
 // in that file's comments, kept there, not copied.
 
 enum class ConnectionPath { LAN, DIRECT, RELAY }

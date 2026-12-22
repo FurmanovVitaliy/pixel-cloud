@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.security.SecureRandom
 
-// frontend/src/play/stationTrust.test.ts, case for case.
+// frontend/src/features/play/session/stationTrust.test.ts, case for case.
 class StationTrustTest {
     private val stationPrint = "sha-256 " + "AB:".repeat(31) + "CD"
     private val playerPrint = "sha-256 " + "01:".repeat(31) + "02"

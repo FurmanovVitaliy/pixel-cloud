@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// loginIterations is the page's (frontend/src/keys/password.ts — LOGIN_ITERATIONS).
+// loginIterations is the page's (frontend/src/entities/keys/lib/password.ts — LOGIN_ITERATIONS).
 const loginIterations = 600_000
 
 // loginValue is what the page logs in with instead of the password: PBKDF2-SHA256 of the

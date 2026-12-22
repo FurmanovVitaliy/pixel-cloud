@@ -3,7 +3,7 @@ package org.pixelcloud.tv
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-// The cases of frontend/src/play/gamepad.test.ts and rumble.test.ts that do not need a device.
+// The cases of frontend/src/shared/pad/gamepad.test.ts and rumble.test.ts that do not need a device.
 class PadTest {
     @Test fun buttonsAsZeroOneTriggersAsValuesSticksAsAxes() {
         val s =

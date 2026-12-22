@@ -381,7 +381,7 @@ message SetSteamSignInResponse {}
 message TouchLayoutsRequest {}
 
 message TouchLayoutsResponse {
-    // layouts is a JSON object of the player's browser (frontend/src/play/touch/layout.ts); the hub
+    // layouts is a JSON object of the player's browser (frontend/src/features/touch-gamepad/lib/layout.ts); the hub
     // keeps it as given and reads nothing in it.
     string layouts = 1;
 }

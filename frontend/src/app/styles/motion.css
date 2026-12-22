@@ -1,0 +1,312 @@
+/* A details tab: the text moves like a strip of pages. The new text comes from the side its tab
+   sits on while the old one leaves on the other, a gap apart and in step, so both are seen
+   together on the way. */
+@keyframes pane-from-right {
+  from {
+    transform: translate3d(calc(100% + 48px), 0, 0);
+  }
+}
+@keyframes pane-from-left {
+  from {
+    transform: translate3d(calc(-100% - 48px), 0, 0);
+  }
+}
+@keyframes pane-to-left {
+  to {
+    transform: translate3d(calc(-100% - 48px), 0, 0);
+  }
+}
+@keyframes pane-to-right {
+  to {
+    transform: translate3d(calc(100% + 48px), 0, 0);
+  }
+}
+.pane-in-right {
+  animation: pane-from-right 520ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.pane-in-left {
+  animation: pane-from-left 520ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.pane-out-left {
+  animation: pane-to-left 520ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.pane-out-right {
+  animation: pane-to-right 520ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+/* The root snapshot is only what is not a named page. It stays put: the bar is its own layer. */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(page),
+::view-transition-group(site-nav),
+::view-transition-old(site-nav),
+::view-transition-new(site-nav) {
+  animation: none;
+}
+::view-transition-group(site-nav) {
+  z-index: 30;
+}
+/* Play covers the screen, so the bar is not left floating over the sheet. */
+html[data-nav='present']::view-transition-group(site-nav),
+html[data-nav='dismiss']::view-transition-group(site-nav) {
+  display: none;
+}
+/* Same page (search, filters, a hash): the browser's own crossfade stays off. A cut (the pad
+   paging fast) does not animate either. */
+html[data-nav='none']::view-transition-group(*),
+html[data-nav='none']::view-transition-old(*),
+html[data-nav='none']::view-transition-new(*),
+html[data-nav='cut']::view-transition-group(*),
+html[data-nav='cut']::view-transition-old(*),
+html[data-nav='cut']::view-transition-new(*) {
+  animation-duration: 0s;
+  animation-delay: 0s;
+}
+
+html[data-nav='push']::view-transition-old(page) {
+  z-index: 1;
+  animation: page-push-out 480ms var(--ease-nav) both;
+}
+html[data-nav='push']::view-transition-new(page) {
+  z-index: 2;
+  animation: page-push-in 480ms var(--ease-nav) both;
+}
+html[data-nav='pop']::view-transition-old(page) {
+  z-index: 2;
+  animation: page-pop-out 480ms var(--ease-nav) both;
+}
+html[data-nav='pop']::view-transition-new(page) {
+  z-index: 1;
+  animation: page-pop-in 480ms var(--ease-nav) both;
+}
+html[data-nav='tab-forward']::view-transition-old(page) {
+  animation: page-tab-out-left 420ms var(--ease-nav) both;
+}
+html[data-nav='tab-forward']::view-transition-new(page) {
+  animation: page-tab-in-right 420ms var(--ease-nav) both;
+}
+html[data-nav='tab-back']::view-transition-old(page) {
+  animation: page-tab-out-right 420ms var(--ease-nav) both;
+}
+html[data-nav='tab-back']::view-transition-new(page) {
+  animation: page-tab-in-left 420ms var(--ease-nav) both;
+}
+html[data-nav='present']::view-transition-old(page) {
+  z-index: 1;
+  animation: page-sheet-back 460ms var(--ease-nav) both;
+}
+html[data-nav='present']::view-transition-new(page) {
+  z-index: 2;
+  animation: page-sheet-in 460ms var(--ease-nav) both;
+}
+html[data-nav='dismiss']::view-transition-old(page) {
+  z-index: 2;
+  animation: page-sheet-out 460ms var(--ease-nav) both;
+}
+html[data-nav='dismiss']::view-transition-new(page) {
+  z-index: 1;
+  animation: page-sheet-fore 460ms var(--ease-nav) both;
+}
+
+/* swap: a sign-in form gives way to the next in place. The two pages cross-fade on one curve, so
+   what they share (the light behind, the mark) stays as it is, and the form changes. */
+html[data-nav='swap']::view-transition-old(page) {
+  animation: page-swap-out var(--dur-3) var(--ease-move) both;
+}
+html[data-nav='swap']::view-transition-new(page) {
+  animation: page-swap-in var(--dur-3) var(--ease-move) both;
+}
+/* The mark of the sign-in screens travels to where the next form puts it, never fading. */
+::view-transition-group(auth-logo) {
+  animation-duration: var(--dur-3);
+  animation-timing-function: var(--ease-move);
+}
+::view-transition-old(auth-logo) {
+  display: none;
+}
+::view-transition-new(auth-logo) {
+  animation: none;
+}
+/* Coming from a page without it, or leaving for one, it fades with the page. */
+::view-transition-new(auth-logo):only-child {
+  animation: fade-in var(--dur-3) var(--ease-move) both;
+}
+::view-transition-old(auth-logo):only-child {
+  display: block;
+  animation: fade-out var(--dur-3) var(--ease-move) both;
+}
+@keyframes page-swap-out {
+  to {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+}
+@keyframes page-swap-in {
+  from {
+    opacity: 0;
+    transform: scale(1.01);
+  }
+}
+
+/* dive: from the home page into the library, through the frame. The home page grows past the
+   player and dissolves; the library comes up out of the depth behind it. surface is the way back. */
+html[data-nav='dive']::view-transition-old(page),
+html[data-nav='surface']::view-transition-old(page) {
+  z-index: 2;
+  mix-blend-mode: normal;
+}
+html[data-nav='dive']::view-transition-new(page),
+html[data-nav='surface']::view-transition-new(page) {
+  z-index: 1;
+  mix-blend-mode: normal;
+}
+html[data-nav='dive']::view-transition-old(page) {
+  animation: page-grow-out var(--dur-4) var(--ease-in-quick) both;
+}
+html[data-nav='dive']::view-transition-new(page) {
+  animation: page-rise-in 460ms var(--ease-out-expo) 80ms both;
+}
+html[data-nav='surface']::view-transition-old(page) {
+  animation: page-sink-out var(--dur-4) var(--ease-in-quick) both;
+}
+html[data-nav='surface']::view-transition-new(page) {
+  animation: page-fall-in 460ms var(--ease-out-expo) 80ms both;
+}
+@keyframes page-grow-out {
+  to {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+@keyframes page-rise-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes page-sink-out {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes page-fall-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes page-push-in {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+/* The page under the pushed one dims by fading over the dark ground, not by a filter: an
+   opacity is composited in every browser, a filter on a full-screen snapshot need not be, and the
+   slide stuttered on a tablet. The pushed page casts no shadow on it for the same reason. */
+@keyframes page-push-out {
+  to {
+    transform: translate3d(-30%, 0, 0);
+    opacity: 0.55;
+  }
+}
+@keyframes page-pop-out {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+@keyframes page-pop-in {
+  from {
+    transform: translate3d(-30%, 0, 0);
+    opacity: 0.55;
+  }
+}
+@keyframes page-tab-in-right {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+@keyframes page-tab-out-left {
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+@keyframes page-tab-in-left {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+@keyframes page-tab-out-right {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+@keyframes page-sheet-in {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+@keyframes page-sheet-back {
+  to {
+    transform: translate3d(0, -4%, 0) scale(0.94);
+    filter: brightness(0.45);
+  }
+}
+@keyframes page-sheet-out {
+  to {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+@keyframes page-sheet-fore {
+  from {
+    transform: translate3d(0, -4%, 0) scale(0.94);
+    filter: brightness(0.45);
+  }
+}
+
+/* The cover and the screenshot frame share `.hero`: the rectangle moves.
+   The old picture stays opaque underneath, so the frame never opens a hole.
+   The browser's plus-lighter crossfade is turned off. */
+::view-transition-group(.hero) {
+  animation-duration: 520ms;
+  animation-timing-function: var(--ease-nav);
+  overflow: hidden;
+  border-radius: 16px;
+  z-index: 25;
+  background-color: var(--color-ground);
+}
+::view-transition-old(.hero),
+::view-transition-new(.hero) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+  animation: none;
+}
+::view-transition-new(.hero) {
+  animation: hero-reveal 120ms linear both;
+}
+@keyframes hero-reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pane-in-right,
+  .pane-in-left {
+    animation: none;
+  }
+  /* No slide: the old text goes at once. */
+  .pane-out-left,
+  .pane-out-right {
+    animation: fade-in 1ms reverse both;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

@@ -5,8 +5,8 @@
 > Status: CURRENT
 > Verified against: `04aa682` (2026-12-18)
 > Primary code paths:
->   - frontend/src/play/bitrate.ts
->   - frontend/src/play/sample.ts
+>   - frontend/src/features/play/rate/bitrate.ts
+>   - frontend/src/features/play/rate/sample.ts
 >   - station-node/docker/session/session.sh
 >   - station-node/docker/session/video-encoder.py
 >   - station-node/internal/domain/sessions/video_control.go
@@ -16,14 +16,14 @@
 >   - ../decisions/ADR-0006-single-frame-delay-bitrate-controller.md
 >   - ../decisions/ADR-0009-station-brake-two-loops.md
 > Update triggers:
->   - frontend/src/play/bitrate.ts
+>   - frontend/src/features/play/rate/bitrate.ts
 >   - station-node/docker/session/video-encoder.py
 >   - station-node/docker/session/session.sh
 >   - changes to default max_height, bitrate ceilings, or encoder pipeline
 
 ## 1. Optimization priorities and acceptance thresholds
 
-PixelCloud optimizes the stream in strict priority order: **latency > picture quality > frame rate**. When available bandwidth drops below the station minimum (`3,000 kbit/s` in `frontend/src/play/bitrate.ts — BITRATE.stationLeast`), the station halves the frame rate rather than building queue latency or dropping into macroblocking.
+PixelCloud optimizes the stream in strict priority order: **latency > picture quality > frame rate**. When available bandwidth drops below the station minimum (`3,000 kbit/s` in `frontend/src/features/play/rate/bitrate.ts — BITRATE.stationLeast`), the station halves the frame rate rather than building queue latency or dropping into macroblocking.
 
 A streaming change is evaluated against these acceptance limits:
 
@@ -56,7 +56,7 @@ Streaming changes are tested across emulated network profiles (`tc netem` and ra
 
 - **Paired runs over single runs:** Identical runs of a bandwidth-cliff scenario can vary by `0.17` in bandwidth utilization and `5 s` in freeze time due to timing alignment. Changes are evaluated via paired A/B runs (at least 2 runs per scenario on each side) under the same host load, accepting a change only when the target scenario improves and no other scenario regresses beyond run-to-run noise.
 - **Transport frame delay vs capture-to-display latency:**
-  - *Transport frame delay* = `RTT/2 + browser jitterBufferDelay + decode` (`frontend/src/play/sample.ts — streamDelay`).
+  - *Transport frame delay* = `RTT/2 + browser jitterBufferDelay + decode` (`frontend/src/features/play/rate/sample.ts — streamDelay`).
   - *Capture-to-display ("glass") latency* adds station capture, VA-API post-processing, encoding, and RTP packetization (`4–6 ms` at 1080p; `12–15 ms` at 1440p before buffer-copy tuning), excluding game rendering before compositor presentation and display scanout.
 - **Capture copy boundary:** `station-node/docker/session/session.sh` uses `pipewiresrc ... always-copy=true` so `vapostproc` does not read directly from gamescope's `MemFd` buffer. That copy (`~1 ms` at 1080p, `~1.7 ms` at 1440p) occurs inside `pipewiresrc` before the `capture` timestamp.
 
@@ -114,5 +114,5 @@ Contributors modifying the bitrate controller or transport should avoid repeatin
 
 1. **Ignoring RTT step increases on noisy paths:** Treating a `3–5 s` RTT step as a baseline shift instead of a queue improved noisy-Wi-Fi utilization (`0.42 -> 0.97`), but regressed 4G `p50`/`p95` latency (`90/106 -> 109/126 ms`) and doubled freezes on lossy paths (`5.1 -> 9.6` per 5 min). On 4G, normal `20–40 ms` inter-frame jitter triggered the step detector and prevented queue cuts for up to `10 s`.
 2. **Cutting only above a 20-second rolling noise floor:** Computing queue depth relative to a 20-second median delay floor raised 4G utilization (`0.55 -> 0.73`), but the rolling median learned the stream's own standing queue, leaving `30–40 ms` queues uncut for `10–33 s` and worsening bufferbloat freezes (`0.9 -> 10.4 s`).
-3. **Moving bitrate requests to a dedicated `pad` data channel:** Routing client bitrate requests over a separate data channel did not improve bandwidth-cliff reaction time (`1.8–2.1 s`). The `~1 s` reaction delay comes from the controller's confirmation window distinguishing a real bandwidth drop from a brief stall (`frontend/src/play/bitrate.ts`), not data-channel transport latency.
+3. **Moving bitrate requests to a dedicated `pad` data channel:** Routing client bitrate requests over a separate data channel did not improve bandwidth-cliff reaction time (`1.8–2.1 s`). The `~1 s` reaction delay comes from the controller's confirmation window distinguishing a real bandwidth drop from a brief stall (`frontend/src/features/play/rate/bitrate.ts`), not data-channel transport latency.
 4. **Shortening step-up pause near the ceiling:** Reducing the wait timer near the previous congestion point failed to speed up recovery after a cliff because step size was still `250 kbit/s` (`BITRATE.step`) and still collided with the path ceiling.

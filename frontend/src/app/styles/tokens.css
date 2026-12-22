@@ -1,0 +1,100 @@
+/* Dark by use scene: played on a couch or at a desk with the room lights low. */
+@theme {
+  /* Montserrat for what is scanned (headings, nav, controls, labels); Atkinson for what is
+     read — it stays legible from the couch. */
+  --font-sans: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-text: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale: each step shrinks with the screen down to its phone size. */
+  --text-display: clamp(2.5rem, 1.6rem + 3.2vw, 4rem);
+  --text-display--line-height: 1.02;
+  --text-h1: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  --text-h1--line-height: 1.1;
+  --text-h2: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  --text-h2--line-height: 1.25;
+  --text-body: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --text-body--line-height: 1.55;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1.2;
+
+  --color-ground: #161616;
+  --color-surface: #202020;
+  --color-raised: #2a2a2a;
+  --color-line: #343434;
+  --color-ink: #f3f1ec;
+  --color-muted: #a9a59d;
+  --color-faint: #7b7871;
+  --color-ember: #f5a524;
+  /* The lighter pixels of the focus corners, beside the ember one at the vertex. */
+  --color-spark: #ffd166;
+  --color-danger: #ff6b5e;
+  --color-ok: #6fd39a;
+
+  /* Motion. Everything that comes in or moves settles on ease-out-expo; what leaves the screen
+     speeds up on ease-in-quick; a shared element that travels (a cover, a switch's marker) moves
+     on ease-move. */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-quick: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  /* The iOS navigation curve: fast out of the hand, then it settles. Sheets and pages. */
+  --ease-nav: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* The durations, one scale for the whole site (used as duration-(--dur-2)). A response to a press
+   is the shortest; a leaving element is about a third shorter than its entrance. */
+:root {
+  --dur-1: 100ms; /* a press, a small element leaving */
+  --dur-2: 160ms; /* hover, colour, a menu or a tooltip coming in, a value changing */
+  --dur-3: 220ms; /* a menu leaving a list, a panel's content coming in */
+  --dur-4: 280ms; /* a popover, a sheet leaving */
+  --dur-5: 360ms; /* the longest move inside a screen */
+  --dur-sheet: 480ms; /* a sheet coming in on the iOS curve */
+  --dur-sheet-out: 280ms; /* and going */
+  --dur-move: 340ms; /* a shared marker travelling: a switch's light, the bar's ember line */
+  --dur-slow: 500ms; /* a dot growing into the progress bar, a cover's light changing */
+  /* Moves no input asked for: the shot that changes on its own, the home page's next clip. */
+  --dur-crossfade: 900ms;
+  --dur-scene: 1400ms;
+}
+/* The site bar's height. A phone on its side has under 400px of height: a 72px bar took a fifth of
+   it, and the library's covers and the game's screenshots ended under the screen's edge. */
+:root {
+  --nav-h: 72px;
+}
+@media (max-height: 500px) {
+  :root {
+    --nav-h: 56px;
+  }
+}
+/* The site's column on an ultrawide screen: as wide as the height allows (a 16:9 stage with the
+   page's side padding), so the bar, the library, Details, the account and the game share one pair
+   of edges. Read by Nav, Layout and the filter window. */
+:root {
+  --col-ultra: calc(100dvh * 1.75 + 10rem);
+  /* Where the bar's content starts from the screen's left edge: Nav's padding (px-5 sm:px-10
+     lg:px-20) beside its centred column (1600px, --col-ultra on an ultrawide screen). The home
+     page's words line up with it. Keep in step with Nav. */
+  --nav-edge: 1.25rem;
+}
+@media (min-width: 640px) {
+  :root {
+    --nav-edge: 2.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --nav-edge: calc(max(0px, (100vw - 1600px) / 2) + 5rem);
+  }
+}
+@media (min-width: 1920px) and (min-aspect-ratio: 2/1) {
+  :root {
+    --nav-edge: calc(max(0px, (100vw - var(--col-ultra)) / 2) + 5rem);
+  }
+}
+/* Reduced motion: a sheet is simply there, and gone. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-sheet: 1ms;
+    --dur-sheet-out: 1ms;
+  }
+}

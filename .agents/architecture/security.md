@@ -130,7 +130,7 @@ players' system:
 - **The sandbox:** the station runs the same locked container as circle mode (`network_mode: none`,
   read-only root, all capabilities dropped, its own unprivileged user `pixelcloud-demo-game`, PID and
   memory limits) under its own container prefix.
-- **No `StationCert`:** the demo page does not verify the station (`frontend/src/play/usePlaySession.ts`).
+- **No `StationCert`:** the demo page does not verify the station (`frontend/src/features/play/model/usePlaySession.ts`).
   The showcase's station runs on the VPS, which serves the page itself, so a check would add no
   protection against the VPS; a visitor has no saves or account for a substituted station to read.
 

@@ -1,6 +1,6 @@
 package org.pixelcloud.tv.lib
 
-// The player's badges, as frontend/src/components/PlayerStats.tsx has them: the name and the
+// The player's badges, as frontend/src/pages/account/ui/PlayerStats.tsx has them: the name and the
 // progress unit of each, and the pixel emblem of each (a 12×12 grid, '#' ember, 'c' cut in the
 // ground's colour, '.' empty). Pure Kotlin: the drawing is the TV's own (ui/BadgeEmblem).
 

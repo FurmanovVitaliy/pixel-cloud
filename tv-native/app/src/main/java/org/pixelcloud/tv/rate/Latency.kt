@@ -4,7 +4,7 @@ package org.pixelcloud.tv.rate
 // to what the frames' spread asks within the delay's budget, and the player chooses only the frame
 // rate. Until then the player chose Responsive (30 ms) or Quality (the browser's own, later 1.5
 // round trips): two knobs — the buffer and a bitrate cap — that are the service's to set.
-// Source: frontend/src/play/latency.ts
+// Source: frontend/src/features/play/rate/latency.ts
 //
 // latencyMessage tells the station the buffer to pin: it bounds the browser's buffer with the
 // playout-delay extension of the video packets, which WebKit reads though the page cannot ask it.
@@ -18,7 +18,7 @@ fun latencyMessage(ms: Int): String {
 
 // STATION_MS is the station's share of a frame's way, estimated: capture to RTP 2-3 ms (measured
 // with vah265enc) and on average half of gamescope's 8 ms composite at 120 Hz.
-// Source: frontend/src/play/sample.ts (STATION_MS) — the rate package is ported alone.
+// Source: frontend/src/features/play/rate/sample.ts (STATION_MS) — the rate package is ported alone.
 const val STATION_MS = 7
 
 // The whole delay the buffer may take its share of, from the game to the screen: a bound

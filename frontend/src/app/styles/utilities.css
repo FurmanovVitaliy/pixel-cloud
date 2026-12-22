@@ -1,0 +1,211 @@
+/* A touch screen: no mouse or trackpad that hovers. Downloads for a computer hide there, with a
+   word on where to find them instead. */
+@custom-variant touch {
+  /* A block, not the shorthand: Tailwind splits the shorthand at the comma, and its second half
+     became a selector the browser dropped. */
+  @media (hover: none), (pointer: coarse) {
+    @slot;
+  }
+}
+
+/* An ultrawide screen (21:9 and wider at a desktop width): the account takes three columns. */
+@custom-variant ultra (@media (min-width: 1920px) and (min-aspect-ratio: 2/1));
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The press of every control: it gives under the finger, the mouse or the gamepad's A at once and
+   comes back at the control's own pace. A transform, so it never moves the layout; the control's
+   transition must list transform. The pad's A marks its control data-pressed for a moment. */
+@utility press {
+  &:active:not(:disabled),
+  &[data-pressed] {
+    transform: scale(0.97);
+    transition-duration: var(--dur-1);
+    transition-timing-function: var(--ease-out-expo);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled),
+    &[data-pressed] {
+      transform: none;
+    }
+  }
+}
+
+/* A small text link or control keeps its look, but a finger gets a target near 44px tall: an
+   unseen area around it takes the tap. Not for an element that draws its own ::before. */
+@utility hit-area {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -12px -6px;
+  }
+}
+
+/* A 36px control (the quiet buttons, the search, Filters, the order, the segments, the chips)
+   reaches 44px under a finger: 4px of unseen target above and below. Controls in a column stand
+   8px apart, so the targets of neighbours meet and never overlap. A mouse keeps the drawn box. */
+@utility tap-44 {
+  @media (pointer: coarse) {
+    position: relative;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -4px 0;
+    }
+  }
+}
+
+/* Gamepad button names (PadHint) show only while the gamepad is in use; they stand beside
+   what they work on, positioned so nothing moves when they appear. */
+.pad-hint {
+  display: none;
+}
+[data-input='gamepad'] .pad-hint {
+  display: inline-flex;
+}
+
+/* A notice arrives where it is shown. */
+@keyframes alert-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* The white pill on a touch screen: no hover says it is live, so a soft light breathes around it.
+   Only opacity moves, on a layer of its own. */
+@keyframes glow-pulse {
+  50% {
+    opacity: 1;
+  }
+}
+@utility glow-pulse {
+  @media (hover: none) and (prefers-reduced-motion: no-preference) {
+    &:not(:disabled)::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: 0 0 24px 2px rgb(243 241 236 / 0.32);
+      opacity: 0;
+      pointer-events: none;
+      animation: glow-pulse 2.8s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+/* A menu leaves the way it came, quicker. */
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+/* The one authored entrance: the home page and the sign-in screens rise into place once, on
+   load. Opacity and a short lift only: a blur in the keyframes made every frame of it costly.
+   Already visible under reduced motion, since the animation is the only thing that hides it. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@utility rise {
+  animation: rise 0.4s var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@utility skeleton {
+  background: linear-gradient(90deg, var(--color-surface) 30%, var(--color-raised) 50%, var(--color-surface) 70%) 0 0 /
+    200% 100%;
+  animation: shimmer 1.6s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* A hand-drawn line draws itself once; the path carries pathLength="1". The arrowhead waits
+   for the line, then appears. */
+@keyframes draw-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@utility draw-in {
+  stroke-dasharray: 1;
+  animation: draw-in 0.7s var(--ease-out-expo) 0.3s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility draw-in-tip {
+  animation: fade-in 0.2s ease-out 0.85s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* A question asked in place (log out everywhere): it comes in beside where it was asked. */
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes drawer-out {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes carousel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}

@@ -5,7 +5,7 @@ import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.roundToLong
 
-// frontend/src/play/frames.ts's FrameDelay on the TV: the queue on the path from how late
+// frontend/src/features/play/rate/frames.ts's FrameDelay on the TV: the queue on the path from how late
 // the frames come — a frame's one-way delay, up to a constant, is when it came less its RTP time.
 object QUEUE {
     const val baseMs = 10_000.0

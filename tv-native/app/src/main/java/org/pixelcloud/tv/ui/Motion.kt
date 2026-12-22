@@ -9,7 +9,7 @@ import android.view.View
 import android.view.animation.LinearInterpolator
 import android.view.animation.PathInterpolator
 
-// The site's motion and texture (frontend/src/index.css, components/PixelField.tsx).
+// The site's motion and texture (frontend/src/app/styles/tokens.css, frontend/src/shared/ui/PixelField.tsx).
 object Motion {
     // --ease-out-expo.
     val outExpo = PathInterpolator(0.16f, 1f, 0.3f, 1f)

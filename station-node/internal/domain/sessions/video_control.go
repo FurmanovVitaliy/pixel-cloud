@@ -56,7 +56,7 @@ const (
 )
 
 // startBitrate, in kbit/s, is where a new connection of the player starts, and the browser
-// takes it up from there (frontend/src/play/bitrate.ts, BITRATE.directStart): the station's
+// takes it up from there (frontend/src/features/play/rate/bitrate.ts, BITRATE.directStart): the station's
 // most was too much for a phone that came over from another network, and 10 Mbit/s
 // for its first 2-3 s over 4G that took 8.
 const startBitrate = 6_000
@@ -68,7 +68,7 @@ const floorBitrate = 1_000
 // starts from it: no higher, at the frame rate it chose. A page that connected again after its
 // 4G path fell got startBitrate at 60 fps of a path that had just held under 3 Mbit/s, and asked
 // for nothing until its data channel opened 27 s later. The page
-// starts the same way (frontend/src/play/bitrate.ts, BITRATE.reconnectMemoryMs).
+// starts the same way (frontend/src/features/play/rate/bitrate.ts, BITRATE.reconnectMemoryMs).
 const reconnectMemory = 2 * time.Minute
 
 // A player who left the frame rate to the station gets the full one over the least, the low one

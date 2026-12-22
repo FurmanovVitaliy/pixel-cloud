@@ -4,7 +4,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-// The cases of frontend/src/play/latency.test.ts the TV has: applyLatency is the browser's receivers, not libwebrtc's.
+// The cases of frontend/src/features/play/rate/latency.test.ts the TV has: applyLatency is the browser's receivers, not libwebrtc's.
 class LatencyTest {
     @Test fun tellsTheStationTheBufferToPin() {
         val parsed = JSONObject(latencyMessage(30))

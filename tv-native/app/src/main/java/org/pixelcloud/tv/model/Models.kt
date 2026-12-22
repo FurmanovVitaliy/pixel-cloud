@@ -3,7 +3,7 @@ package org.pixelcloud.tv.model
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Shapes of the gateway's JSON, as frontend/src/api/types.ts has them. grpc-gateway leaves out a field at
+// Shapes of the gateway's JSON, as frontend/src/shared/api/types.ts has them. grpc-gateway leaves out a field at
 // its zero value (false, 0, "", an enum's first value, an empty list) and sends int64 as a string.
 
 data class User(
