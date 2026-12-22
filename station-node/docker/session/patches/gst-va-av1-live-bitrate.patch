@@ -3,8 +3,9 @@ vaav1enc: a bitrate set while encoding in CBR goes to the next frame, without a 
 As vah265enc (gst-va-h265-live-bitrate.patch): GStreamer 1.28's vaav1enc reopens the VA
 encoder on any change of "bitrate" and starts again with a key frame; the rate-control and HRD
 parameters went only with a key frame. A live bitrate now goes with the next frame. The CPB is a
-quarter of a second of the bitrate instead of 2 s, as for H.265: it bounds the largest
-frame, and a live bitrate takes its own quarter, not the opening one's. This is for the TV app's AV1 stream.
+fifteenth of a second of the bitrate (4 frames at 60 fps) instead of 2 s: on VCN it bounds the key
+frame (bbb-1080p60, CBR 15 Mbit/s: 222-411 KB at a quarter of a second, ~120 KB at 4 frames), and a
+key frame after a loss came 100+ ms later at a quarter's size; a live bitrate takes its own.
 Applies to gst-plugins-bad 1.28.7.
 
 --- a/sys/va/gstvaav1enc.c
@@ -26,9 +27,9 @@ Applies to gst-plugins-bad 1.28.7.
    if (self->rc.cpb_size == 0) {
 -    /* We cache 2 second coded data by default. */
 -    self->rc.cpb_size = self->rc.max_bitrate * 2;
-+    /* PixelCloud: a quarter of a second of coded data, not 2 s: the CPB bounds the largest
-+     * frame, as for vah265enc. */
-+    self->rc.cpb_size = MAX (self->rc.max_bitrate / 4, 1);
++    /* PixelCloud: a fifteenth of a second of coded data (4 frames at 60 fps), not 2 s: the CPB
++     * bounds the key frame, which leaves after a loss. */
++    self->rc.cpb_size = MAX (self->rc.max_bitrate / 15, 1);
      GST_INFO_OBJECT (self, "Adjust cpb_size to: %d", self->rc.cpb_size);
    }
  
