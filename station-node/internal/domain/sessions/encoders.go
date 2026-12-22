@@ -98,9 +98,14 @@ func (s *Service) keepFindingEncoders(ctx context.Context) {
 func (s *Service) findEncoders(ctx context.Context) ([]string, error) {
 	uid, gid := s.gameUser()
 	devices := []string{s.cfg.RenderNode}
+	name := s.cfg.ContainerPrefix + encodersName
+
+	// A check that ran out of time leaves its container running when docker run is killed, and
+	// its name would fail every check after it.
+	_ = s.runner.Remove(ctx, name)
 
 	out, err := s.runner.Output(ctx, ContainerSpec{
-		Name:        s.cfg.ContainerPrefix + encodersName,
+		Name:        name,
 		Image:       s.cfg.Image,
 		NetworkMode: NetworkNone,
 		User:        strconv.Itoa(uid) + ":" + strconv.Itoa(gid),

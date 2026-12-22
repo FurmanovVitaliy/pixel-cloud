@@ -85,10 +85,11 @@ func TestEncoders_TheSessionImageIsAsked(t *testing.T) {
 
 	runner.mu.Lock()
 	require.Len(t, runner.outputs, 1)
-	spec := runner.outputs[0]
+	spec, removed := runner.outputs[0], append([]string(nil), runner.removed...)
 	runner.mu.Unlock()
 
 	assert.Equal(t, "pixel-cloud-encoders", spec.Name)
+	assert.Contains(t, removed, "pixel-cloud-encoders", "the container of a check that ran out of time goes first")
 	assert.Equal(t, "pixel-cloud/session:test", spec.Image)
 	assert.Equal(t, "/opt/pixel-cloud/va-encoders.sh", spec.Entrypoint)
 	assert.Equal(t, sessions.NetworkNone, spec.NetworkMode)
