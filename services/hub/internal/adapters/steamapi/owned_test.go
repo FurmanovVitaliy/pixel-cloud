@@ -28,13 +28,17 @@ func api(t *testing.T, body string) *Client {
 
 func TestOwnedGames(t *testing.T) {
 	t.Parallel()
-	lib, err := api(t, `{"response":{"game_count":2,"games":[{"appid":620,"playtime_forever":5},{"appid":367520}]}}`).
+	lib, err := api(t, `{"response":{"game_count":2,"games":[{"appid":620,"playtime_forever":125,"rtime_last_played":1734500000},{"appid":367520}]}}`).
 		OwnedGames(context.Background(), 76561197960287930)
 	require.NoError(t, err)
 	assert.True(t, lib.Visible)
 	assert.Equal(t, []uint32{620, 367520}, lib.AppIDs)
 	assert.True(t, lib.Owns(620))
 	assert.False(t, lib.Owns(70))
+	assert.Equal(t, uint32(125), lib.Activity[620].PlayedMinutes)
+	assert.Equal(t, int64(1734500000), lib.Activity[620].LastPlayedAt)
+	_, hasZero := lib.Activity[367520]
+	assert.False(t, hasZero)
 }
 
 // A profile that hides its games answers an empty response: nothing is known, which is not

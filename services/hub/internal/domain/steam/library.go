@@ -16,13 +16,20 @@ import (
 	"github.com/go-redis/redis/v8"
 )
 
+// GameActivity is the playtime and last-played time Steam reported for one app.
+type GameActivity struct {
+	PlayedMinutes uint32 `json:"played_min,omitempty"`
+	LastPlayedAt  int64  `json:"last_played,omitempty"`
+}
+
 // Library is what a player's Steam profile tells of their games.
 type Library struct {
 	// Visible: the profile shows its games. When it does not, AppIDs is empty and nothing
 	// is known of the player's games.
-	Visible   bool      `json:"visible"`
-	AppIDs    []uint32  `json:"app_ids"`
-	FetchedAt time.Time `json:"fetched_at"`
+	Visible   bool                    `json:"visible"`
+	AppIDs    []uint32                `json:"app_ids"`
+	Activity  map[uint32]GameActivity `json:"activity,omitempty"`
+	FetchedAt time.Time               `json:"fetched_at"`
 }
 
 // Owns tells whether the library has the app.

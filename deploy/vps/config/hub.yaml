@@ -81,6 +81,10 @@ igdb: # empty id/token keeps the stations' names for the games
   max_artworks: 5
   max_videos: 5
 
+steamgriddb: # optional: transparent game title logos (empty skips it)
+  api_key: ''
+  timeout: 10s
+
 limits: # per player account, counted in Redis by every copy of the hub; Caddy and the gateway limit each address
   plays_per_minute: 20 # POST /play
   key_changes_per_hour: 60 # devices added and removed, the next upload's wraps, the Steam sign-in

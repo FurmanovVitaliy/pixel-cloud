@@ -63,6 +63,7 @@ func merge(steam, igdb library.Game) library.Game {
 	fill(&game.Name, igdb.Name)
 	fill(&game.URL, igdb.URL)
 	fill(&game.Poster, igdb.Poster)
+	fill(&game.Logo, igdb.Logo)
 	fill(&game.Summary, igdb.Summary)
 	fill(&game.Developer, igdb.Developer)
 	fill(&game.Publisher, igdb.Publisher)

@@ -29,6 +29,8 @@ type Game struct {
 	Developer   string
 	// SteamAppID is the game's Steam app id in the steam mode; 0 in the circle mode.
 	SteamAppID uint32
+	// Logo is a transparent title logo URL, populated from SteamGridDB when configured.
+	Logo string
 }
 
 // gameIDSpace is the namespace of the library's game ids.

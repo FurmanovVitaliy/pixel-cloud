@@ -357,6 +357,7 @@ func TestMyStatsAndCurrentPlayAndEndPlay(t *testing.T) {
 	assert.Equal(t, int64(1), ms.GetSessions())
 	require.NotNil(t, ms.GetLast())
 	assert.Equal(t, "g1", ms.GetLast().GetGameId())
+	assert.Equal(t, (2 * time.Minute).Milliseconds(), ms.GetGamePlayedMs()["g1"])
 	assert.NotEmpty(t, ms.GetBadges())
 
 	// CurrentPlay: unauth, internal error, inactive, active.
@@ -446,7 +447,12 @@ func TestLibraryAPI_GameGamesLibraryAndSteamRefresh(t *testing.T) {
 	require.Len(t, glResp.GetGames(), 1)
 
 	// Steam mode: PlayerSteamLibrary success and error.
-	steamStub := &stubSteamLib{lib: steam.Library{Visible: true, AppIDs: []uint32{42}, FetchedAt: time.Now()}}
+	steamStub := &stubSteamLib{lib: steam.Library{
+		Visible:   true,
+		AppIDs:    []uint32{42},
+		Activity:  map[uint32]steam.GameActivity{42: {PlayedMinutes: 90, LastPlayedAt: 1734500000}},
+		FetchedAt: time.Now(),
+	}}
 	steamVerifier := steamPlayers{}
 	pSteam := play.NewService(slog.New(slog.DiscardHandler), libSvc, nil, nil, nil, nil, nil, steamVerifier, nil).
 		WithMode(play.ModeSteam).
@@ -456,6 +462,9 @@ func TestLibraryAPI_GameGamesLibraryAndSteamRefresh(t *testing.T) {
 	stLib, err := apiSteam.RefreshSteamLibrary(authCtx, &pb.RefreshSteamLibraryRequest{})
 	require.NoError(t, err)
 	assert.Equal(t, []string{gameID}, stLib.GetOwnedGameIds())
+	require.Contains(t, stLib.GetPlaytime(), gameID)
+	assert.Equal(t, (90 * time.Minute).Milliseconds(), stLib.GetPlaytime()[gameID].GetPlayedMs())
+	assert.Equal(t, int64(1734500000_000), stLib.GetPlaytime()[gameID].GetLastPlayedAtMs())
 
 	gResp, err = apiSteam.Game(authCtx, &pb.GameRequest{Id: gameID})
 	require.NoError(t, err)

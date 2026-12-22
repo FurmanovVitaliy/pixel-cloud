@@ -212,14 +212,16 @@ func TestLogValue_HoldsNoSecrets(t *testing.T) {
 	c := valid(t)
 	c.Redis.Password, c.ICE.TurnSecret, c.Steam.WebAPIKey = "redis-secret", "turn-secret", "steam-secret"
 	c.IGDB.ClientID, c.IGDB.APIToken = "igdb-id", "igdb-token"
+	c.SteamGridDB.APIKey = "sgdb-secret"
 
 	var out strings.Builder
 
 	slog.New(slog.NewTextHandler(&out, nil)).Info("start", slog.Any("config", &c))
 
-	for _, secret := range []string{"redis-secret", "turn-secret", "steam-secret", "igdb-id", "igdb-token"} {
+	for _, secret := range []string{"redis-secret", "turn-secret", "steam-secret", "igdb-id", "igdb-token", "sgdb-secret"} {
 		assert.NotContains(t, out.String(), secret)
 	}
 
 	assert.Contains(t, out.String(), "config.igdb=true")
+	assert.Contains(t, out.String(), "config.steamgriddb=true")
 }

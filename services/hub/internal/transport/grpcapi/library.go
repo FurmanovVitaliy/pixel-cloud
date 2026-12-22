@@ -58,6 +58,18 @@ func (a *hubGameAPI) steamLibrary(ctx context.Context, player *play.Player, refr
 		out.RefreshedAt = lib.RefreshedAt.Unix()
 	}
 
+	if len(lib.Playtime) > 0 {
+		out.Playtime = make(map[string]*pb.SteamGamePlaytime, len(lib.Playtime))
+		for id, entry := range lib.Playtime {
+			item := &pb.SteamGamePlaytime{PlayedMs: entry.Played.Milliseconds()}
+			if !entry.LastPlayedAt.IsZero() {
+				item.LastPlayedAtMs = entry.LastPlayedAt.UnixMilli()
+			}
+
+			out.Playtime[id] = item
+		}
+	}
+
 	return out, nil
 }
 

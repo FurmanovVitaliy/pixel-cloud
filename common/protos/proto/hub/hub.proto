@@ -494,6 +494,14 @@ message GamesLibraryResponse {
     SteamLibrary steam = 3;
 }
 
+// SteamGamePlaytime is what Steam reports for one game the player owns.
+message SteamGamePlaytime {
+    // played_ms: total playtime on Steam in milliseconds (Steam reports whole minutes).
+    int64 played_ms = 1;
+    // last_played_at_ms: when the player last played on Steam, in Unix milliseconds; 0 when unknown.
+    int64 last_played_at_ms = 2;
+}
+
 // SteamLibrary is what the hub knows of the logged-in player's Steam games.
 message SteamLibrary {
     // linked: the player has linked a Steam account.
@@ -506,6 +514,8 @@ message SteamLibrary {
     int64 refreshed_at = 4;
     // unavailable: Steam did not answer; the owned games are not known.
     bool unavailable = 5;
+    // playtime: Steam playtime and last-played timestamp per library game_id.
+    map<string, SteamGamePlaytime> playtime = 6;
 }
 
 message RefreshSteamLibraryRequest {}
@@ -650,6 +660,8 @@ message MyStatsResponse {
     int64 guests = 6;
     int64 points = 7;
     repeated Badge badges = 8;
+    // game_played_ms: total time connected to each game on PixelCloud, keyed by game_id.
+    map<string, int64> game_played_ms = 9;
 }
 
 // The player is identified by the login cookies.

@@ -48,7 +48,7 @@
 
 - **`auth` (`127.0.0.1:44044`):** mTLS gRPC (`spiffe://pixelcloud/hub`, `5s` timeout) to verify player access/sessions, check passwords/recovery, and send account notifications.
 - **`redis-hub` (`127.0.0.1:6380`):** stores station registry, game catalog, command bus, signaling bus, play session router, save grants, locks, and rate limits.
-- **External (optional):** IGDB (`igdb.id`/`token`) and Steam Store/API for game metadata; MaxMind GeoLite2 (`geoip.path`) for station/player distance estimation.
+- **External (optional):** IGDB (`igdb.id`/`token`), Steam Store/API (game metadata, ownership, and per-game Steam playtime), SteamGridDB (`steamgriddb.api_key`) for transparent game title logos, and MaxMind GeoLite2 (`geoip.path`) for station/player distance estimation.
 
 ## State and data
 
@@ -76,4 +76,4 @@
 - `services/hub/internal/app` — `app.go` — wires Redis, auth client, domain services, and the three gRPC servers
 - `services/hub/internal/transport/grpcapi` — `access.go` and handlers for `GatewayHub`, `GameLibrary`, `StationEnrollment`, `StationNodeHub`, `HubAdmin`
 - `services/hub/internal/domain/` — `enroll`, `ice`, `library`, `play`, `playerkeys`, `reports`, `saves`, `stations`, `stats`, `steam`, `touchlayouts`
-- `services/hub/internal/adapters/` — `redis`, `auth`, `geoip`, `igdb`, `imagecheck`, `steamapi`, `steamigdb`, `steamstore`
+- `services/hub/internal/adapters/` — `redis`, `auth`, `geoip`, `igdb`, `imagecheck`, `steamapi`, `steamgriddb`, `steamigdb`, `steamstore`

@@ -56,6 +56,8 @@ type Summary struct {
 	Guests       int64
 	Points       int64
 	Badges       []Badge
+	// GamePlayed holds per-game playtime on PixelCloud; nil when no game time is recorded.
+	GamePlayed map[string]time.Duration
 }
 
 // Service keeps the stats in Redis.
@@ -128,7 +130,16 @@ func (s *Service) Get(ctx context.Context, userID int64) (Summary, error) {
 
 	var most int64
 	for game, ms := range games {
-		if n := number(ms); n > most || (n == most && game < sum.FavoriteGame) {
+		n := number(ms)
+		if n > 0 {
+			if sum.GamePlayed == nil {
+				sum.GamePlayed = make(map[string]time.Duration, len(games))
+			}
+
+			sum.GamePlayed[game] = time.Duration(n) * time.Millisecond
+		}
+
+		if n > most || (n == most && game < sum.FavoriteGame) {
 			most, sum.FavoriteGame = n, game
 		}
 	}

@@ -37,7 +37,9 @@ type ownedGames struct {
 	Response struct {
 		GameCount *int `json:"game_count"`
 		Games     []struct {
-			AppID uint32 `json:"appid"`
+			AppID           uint32 `json:"appid"`
+			PlaytimeForever uint32 `json:"playtime_forever"`
+			RtimeLastPlayed int64  `json:"rtime_last_played"`
 		} `json:"games"`
 	} `json:"response"`
 }
@@ -85,6 +87,16 @@ func (c *Client) OwnedGames(ctx context.Context, steamID uint64) (steam.Library,
 	lib := steam.Library{Visible: true, AppIDs: make([]uint32, 0, len(answer.Response.Games))}
 	for _, g := range answer.Response.Games {
 		lib.AppIDs = append(lib.AppIDs, g.AppID)
+		if g.PlaytimeForever > 0 || g.RtimeLastPlayed > 0 {
+			if lib.Activity == nil {
+				lib.Activity = make(map[uint32]steam.GameActivity)
+			}
+
+			lib.Activity[g.AppID] = steam.GameActivity{
+				PlayedMinutes: g.PlaytimeForever,
+				LastPlayedAt:  g.RtimeLastPlayed,
+			}
+		}
 	}
 
 	return lib, nil

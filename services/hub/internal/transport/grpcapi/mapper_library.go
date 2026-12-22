@@ -23,6 +23,7 @@ func FromGameToProto(game library.Game) *pbGame.GameInfo {
 		Publisher:   game.Publisher,
 		Developer:   game.Developer,
 		SteamAppId:  game.SteamAppID,
+		LogoUrl:     game.Logo,
 	}
 }
 

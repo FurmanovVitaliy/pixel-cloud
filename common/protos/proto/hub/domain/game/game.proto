@@ -28,6 +28,8 @@ message GameInfo {
     // The game's Steam app id; set only in the steam mode, where it is what makes two
     // stations' games one game.
     uint32 steam_app_id = 16;
+    // Transparent game title logo URL, populated from SteamGridDB when configured.
+    string logo_url = 17;
 }
 
 // Represents a collection of games with a hash for versioning

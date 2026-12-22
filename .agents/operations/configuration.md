@@ -41,6 +41,7 @@ Configuring `auth`, `gateway`, `hub`, `station-node`, or `coturn` for production
 ## Key configuration settings
 
 - **`hub.yaml` `mode`:** `circle` (local folders) or `steam` (Steam libraries). Applies system-wide; changing it requires republishing the session image (`publish.sh session`).
+- **`hub.yaml` `steamgriddb.api_key` & `timeout`:** optional SteamGridDB v2 Bearer token used when importing catalog games to fetch transparent title logos (`GameInfo.logo_url`); empty skips SteamGridDB lookups.
 - **`auth.yaml` `email.hmac_key` & `email.enc_key`:** 32-byte base64 keys. Losing `hmac_key` locks out all existing accounts.
 - **`auth.yaml` `mail.resend_api_key` & `mail.from`:** required for sending email verification/reset codes in production.
 - **`hub.yaml` `ice.turn_secret`:** must match `static-auth-secret` in `turnserver.conf`.

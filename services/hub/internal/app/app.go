@@ -34,6 +34,7 @@ import (
 	authAdapter "github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/adapters/auth"
 	igdbAdapter "github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/adapters/igdb"
 	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/adapters/steamapi"
+	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/adapters/steamgriddb"
 	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/adapters/steamigdb"
 	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/adapters/steamstore"
 
@@ -60,7 +61,7 @@ type App struct {
 // withGameCatalog gives the library IGDB: it only names and describes games, and without it
 // the hub keeps the stations' names. The catalog is returned for the Steam cards;
 // nil when IGDB is not configured or unavailable.
-func withGameCatalog(ctx context.Context, log *slog.Logger, lib *library.Service, cfg *config.Config) *igdbAdapter.Catalog {
+func withGameCatalog(ctx context.Context, log *slog.Logger, lib *library.Service, cfg *config.Config, sgd *steamgriddb.Client) *igdbAdapter.Catalog {
 	if cfg.IGDB.ClientID == "" || cfg.IGDB.APIToken == "" {
 		log.WarnContext(ctx, "IGDB is not configured, new games keep the stations' names")
 		return nil
@@ -77,7 +78,13 @@ func withGameCatalog(ctx context.Context, log *slog.Logger, lib *library.Service
 		Artworks:    cfg.IGDB.MaxArtworks,
 		Videos:      cfg.IGDB.MaxVideos,
 	})
-	lib.WithCatalog(imagecheck.GameCatalog{Next: catalog, Checker: imagecheck.New(log)})
+
+	var gameCatalog library.GameCatalog = catalog
+	if sgd != nil {
+		gameCatalog = steamgriddb.GameCatalog{Next: gameCatalog, Client: sgd, Log: log}
+	}
+
+	lib.WithCatalog(imagecheck.GameCatalog{Next: gameCatalog, Checker: imagecheck.New(log)})
 
 	return catalog
 }
@@ -158,13 +165,22 @@ func (a *App) assemble(ctx context.Context, log *slog.Logger, cfg *config.Config
 		_ = sessionRouter.CloseStationSessions(c, stationID)
 	})
 
-	igdbCatalog := withGameCatalog(ctx, log, a.library, cfg)
+	var sgd *steamgriddb.Client
+	if cfg.SteamGridDB.APIKey != "" {
+		sgd = steamgriddb.New(steamgriddb.DefaultBaseURL, cfg.SteamGridDB.APIKey, cfg.SteamGridDB.Timeout)
+	}
+
+	igdbCatalog := withGameCatalog(ctx, log, a.library, cfg, sgd)
 
 	if cfg.Mode == config.ModeSteam {
 		// The store describes Steam games; IGDB, when it is there, fills their cards in.
 		var steamCatalog library.SteamCatalog = steamstore.NewCatalog(steamstore.DefaultBaseURL, cfg.Steam.StoreLanguage, cfg.Steam.Timeout)
 		if igdbCatalog != nil {
 			steamCatalog = steamigdb.NewCatalog(log, steamCatalog, igdbCatalog)
+		}
+
+		if sgd != nil {
+			steamCatalog = steamgriddb.SteamCatalog{Next: steamCatalog, Client: sgd, Log: log}
 		}
 
 		// A shot of low resolution or of one color never reaches a card.

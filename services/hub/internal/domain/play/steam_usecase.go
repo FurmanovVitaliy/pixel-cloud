@@ -19,11 +19,18 @@ func (s *Service) WithSteamLibraries(libraries SteamLibraries) *Service {
 	return s
 }
 
+// SteamGamePlaytime is what Steam reports for one owned catalog game.
+type SteamGamePlaytime struct {
+	Played       time.Duration
+	LastPlayedAt time.Time
+}
+
 // SteamLibraryDTO is the player's Steam games as the catalog shows them.
 type SteamLibraryDTO struct {
 	Linked       bool
 	Visible      bool
 	OwnedGameIDs []string
+	Playtime     map[string]SteamGamePlaytime
 	RefreshedAt  time.Time
 	Unavailable  bool
 }
@@ -55,6 +62,18 @@ func (s *Service) PlayerSteamLibrary(ctx context.Context, player Player, refresh
 		game := &games[i]
 		if game.SteamAppID != 0 && lib.Owns(game.SteamAppID) {
 			out.OwnedGameIDs = append(out.OwnedGameIDs, game.ID)
+			if act, ok := lib.Activity[game.SteamAppID]; ok && (act.PlayedMinutes > 0 || act.LastPlayedAt > 0) {
+				if out.Playtime == nil {
+					out.Playtime = make(map[string]SteamGamePlaytime)
+				}
+
+				entry := SteamGamePlaytime{Played: time.Duration(act.PlayedMinutes) * time.Minute}
+				if act.LastPlayedAt > 0 {
+					entry.LastPlayedAt = time.Unix(act.LastPlayedAt, 0).UTC()
+				}
+
+				out.Playtime[game.ID] = entry
+			}
 		}
 	}
 

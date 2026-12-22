@@ -50,6 +50,8 @@ type Config struct {
 	Mode string `yaml:"mode"`
 	// Steam: what the steam mode asks the Steam store and Web API.
 	Steam Steam `yaml:"steam"`
+	// SteamGridDB: optional transparent game title logos; empty api_key skips it.
+	SteamGridDB SteamGridDB `yaml:"steamgriddb"`
 	// Limits bound what one account may ask of the hub; the gateway bounds each address.
 	Limits Limits `yaml:"limits"`
 }
@@ -206,6 +208,12 @@ type Steam struct {
 	OwnedTTL time.Duration `yaml:"owned_ttl"`
 }
 
+// SteamGridDB fetches transparent game title logos when APIKey is configured.
+type SteamGridDB struct {
+	APIKey  string        `yaml:"api_key"`
+	Timeout time.Duration `yaml:"timeout"`
+}
+
 // The modes of the system.
 const (
 	ModeCircle = "circle"
@@ -233,6 +241,7 @@ func Default() Config {
 		ICE:         ICE{StunURLs: []string{"stun:stun.l.google.com:19302"}, TurnTTL: 24 * time.Hour},
 		Mode:        ModeCircle,
 		Steam:       Steam{StoreLanguage: "english", Timeout: 10 * time.Second, OwnedTTL: time.Hour},
+		SteamGridDB: SteamGridDB{Timeout: 10 * time.Second},
 		Limits:      Limits{PlaysPerMinute: 20, KeyChangesPerHour: 60},
 	}
 }
@@ -393,6 +402,7 @@ func (c *Config) LogValue() slog.Value {
 		slog.Group("saves", slog.String("dir", c.Saves.Dir), slog.Int64("max_bytes", c.Saves.MaxBytes), slog.Int("keep_versions", c.Saves.KeepVersions)),
 		slog.Group("reports", slog.String("dir", c.Reports.Dir), slog.Int("keep", c.Reports.Keep)),
 		slog.Bool("igdb", c.IGDB.ClientID != "" && c.IGDB.APIToken != ""),
+		slog.Bool("steamgriddb", c.SteamGridDB.APIKey != ""),
 		slog.Group("ice", slog.Any("stun_urls", c.ICE.StunURLs), slog.Any("turn_urls", c.ICE.TurnURLs), slog.Duration("turn_ttl", c.ICE.TurnTTL)),
 		slog.String("mode", c.Mode),
 		slog.Group("limits", slog.Int("plays_per_minute", c.Limits.PlaysPerMinute), slog.Int("key_changes_per_hour", c.Limits.KeyChangesPerHour)),

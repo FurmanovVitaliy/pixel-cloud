@@ -181,6 +181,7 @@ func (s *LibraryStorage) AddGame(ctx context.Context, game library.Game) error {
 		"publisher":    game.Publisher,
 		"developer":    game.Developer,
 		"steam_app_id": game.SteamAppID,
+		"logo":         game.Logo,
 	})
 
 	if len(game.Genres) > 0 {
@@ -343,6 +344,7 @@ func gameFromDetails(id, name string, gameData map[string]string, genresCmd, tra
 		AgeRating: gameData["age_rating"],
 		Publisher: gameData["publisher"],
 		Developer: gameData["developer"],
+		Logo:      gameData["logo"],
 	}
 
 	if own := gameData["name"]; own != "" {

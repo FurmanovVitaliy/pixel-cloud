@@ -31,5 +31,12 @@ func (h *hubSignalingAPI) MyStats(ctx context.Context, _ *pb.MyStatsRequest) (*p
 		resp.Badges = append(resp.Badges, &pb.Badge{Id: b.ID, Progress: b.Progress, Goal: b.Goal, Earned: b.Earned, Reward: b.Reward})
 	}
 
+	if len(sum.GamePlayed) > 0 {
+		resp.GamePlayedMs = make(map[string]int64, len(sum.GamePlayed))
+		for id, d := range sum.GamePlayed {
+			resp.GamePlayedMs[id] = d.Milliseconds()
+		}
+	}
+
 	return resp, nil
 }
