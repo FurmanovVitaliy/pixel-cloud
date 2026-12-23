@@ -38,11 +38,12 @@ export interface GameActivity {
   lastPlayedAt: Date | null
 }
 
-// Combines Steam playtime (when linked and reported) with PixelCloud's own per-game session stats.
+// Steam's playtime is the player's total: it counts the hours played through PixelCloud too.
+// PixelCloud's own count stands in only when Steam reports none.
 export function activityFor(game: Game, stats?: PlayerStats, steam?: SteamLibrary): GameActivity {
   const steamEntry = steam?.playtime?.[game.id]
   const cloudMs = stats?.gamePlayedMs?.[game.id] ?? (stats?.last?.gameId === game.id ? stats.last.playedMs : 0)
-  const playedMs = Math.max(steamEntry?.playedMs ?? 0, cloudMs)
+  const playedMs = steamEntry?.playedMs || cloudMs
 
   const cloudLast = stats?.last?.gameId === game.id ? stats.last.endedAt : null
   const steamLast = steamEntry?.lastPlayedAt ?? null

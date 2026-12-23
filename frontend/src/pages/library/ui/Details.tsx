@@ -22,13 +22,10 @@ export function Details({ shelf, steam }: { shelf: Collection; steam?: SteamLibr
   }, [game.id])
   const stats = useStats().data
   const last = stats?.last?.gameId === game.id ? stats.last : undefined
-  const cloudTime = stats?.gamePlayedMs?.[game.id]
   const activity = steam?.playtime?.[game.id]
   const { playedMs } = activityFor(game, stats, steam)
   const hours = completionHours(game)
   const personal = game.steamAppId && shelf.states.get(game.id) === 'owned'
-  // The time scale already names the total. The sources stand apart only when there are two.
-  const totals = !hours || (!!cloudTime && !!activity?.playedMs)
   const sameStudio = game.developer === game.publisher
   const steamLast = activity?.lastPlayedAt
   // Each fact has a place of its own, kept when the game has none, so nothing changes columns from
@@ -46,8 +43,8 @@ export function Details({ shelf, steam }: { shelf: Collection; steam?: SteamLibr
   ]
   // These few are rare enough to take a row of their own only when they are there.
   const extra: typeof places = [
-    ['cloud', 'PixelCloud playtime', totals && cloudTime && playDuration(cloudTime, true)],
-    ['steam', 'Steam playtime', totals && activity?.playedMs && playDuration(activity.playedMs, true)],
+    // The time scale already names it.
+    ['played', 'Playtime', !hours && playedMs > 0 && playDuration(playedMs, true)],
     ['steam-last', 'Last played on Steam', last && steamLast && ago(steamLast)],
   ]
   const facts = [...places, ...extra.filter(([, , value]) => value)]

@@ -184,7 +184,7 @@ it('wraps the reel and keeps the selected game when switching view', async () =>
   expect(screen.getByRole('heading', { name: 'C' })).toBeTruthy()
 })
 
-it('keeps Steam and PixelCloud totals separate and hides missing play history in Split', async () => {
+it('takes the playtime from Steam alone and hides missing play history in Split', async () => {
   localStorage.setItem('pixelcloud.ui.view', 'Split')
   await openWith({
     games: [game('B'), game('C')],
@@ -197,8 +197,8 @@ it('keeps Steam and PixelCloud totals separate and hides missing play history in
       playtime: { B: { playedMs: 9900000, lastPlayedAt: new Date() } },
     },
   })
-  expect(await screen.findByText('2 h')).toBeTruthy()
-  expect(screen.getByText('2 h 45 min')).toBeTruthy()
+  expect(await screen.findByText('2 h 45 min')).toBeTruthy()
+  expect(screen.queryByText('2 h')).toBeNull()
   expect(screen.getByText('Last played on Steam')).toBeTruthy()
   click('C')
   expect(screen.queryByText(/playtime|Last played|Last session/)).toBeNull()
@@ -385,8 +385,8 @@ it('shows details, one time scale and the achievements of the chosen owned game'
   await openWith(ownedB())
   expect(await screen.findByText('Campo Santo')).toBeTruthy()
   expect(screen.getByText('Panic')).toBeTruthy()
-  expect(await screen.findByText(/50% of Main Story/)).toBeTruthy()
-  expect(screen.getByRole('progressbar', { name: /playtime/ }).getAttribute('aria-valuenow')).toBe('17')
+  expect(await screen.findByText(/25% of Main Story/)).toBeTruthy()
+  expect(screen.getByRole('progressbar', { name: /playtime/ }).getAttribute('aria-valuenow')).toBe('8')
   expect(await screen.findByText('21 / 77')).toBeTruthy()
   expect(screen.getByText('Explorer')).toBeTruthy()
   expect(gamesApi.achievements).toHaveBeenCalledWith('B', expect.any(AbortSignal))

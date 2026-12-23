@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `cc575bc907fe` based on `164957b` (2026-12-23)
+> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -108,7 +108,7 @@ selection, search, filters, order and Steam ownership scope. The search shortcut
 Reel and Split offer a direct launch through the existing session confirmation flow.
 The current game offers Resume. [Steam access](../../frontend/src/entities/game/model/steam.ts)
 determines which other games can be launched. Split shows the last session only for the
-matching game and lists Steam and PixelCloud playtime separately when reported.
+matching game. Playtime is Steam's own total when Steam reports it, otherwise PixelCloud's count.
 
 In Reel the accent colour follows the selected poster: [posterAccent](../../frontend/src/pages/library/model/posterAccent.ts)
 picks its hue, keeps the lightness readable and sets `--accent` on the document root until
