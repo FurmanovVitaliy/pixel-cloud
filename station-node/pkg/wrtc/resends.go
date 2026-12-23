@@ -238,7 +238,25 @@ type videoStream struct {
 	keyed   bool
 	// keyHeld: a resend of the last key frame was held back — it did not go whole.
 	keyHeld bool
+	// heldRun counts the resends held back one after another, each within dropWindow of the last
+	// (heldRunAt): the browser asks a drop's packets together.
+	heldRun   int
+	heldRunAt time.Time
+	// brokenAt is when the last loss after a key frame was seen: the browser decodes nothing sent
+	// before it until the next key frame, so none of that goes again.
+	brokenAt time.Time
 }
+
+// A drop of the path loses its packets one after another, and the browser asks them together as
+// it comes back: dropHeld resends held back within dropWindow of each other are a loss at the first
+// ask. A packet that only came out of order is asked alone; waiting for the second ask of a drop's
+// packets kept the picture standing a round of the browser's asks longer, 125-140 ms after each
+// drop of the path (bench, chaos: 14 drops in 4 minutes, the key frame left 185 ms after the path
+// came back).
+const (
+	dropHeld   = 8
+	dropWindow = 20 * time.Millisecond
+)
 
 // afterKey tells whether a packet first sent at the given time came with or after the last key frame's start; with
 // no key frame seen, every packet does.
@@ -397,18 +415,7 @@ func (v *videoStream) write(header *rtp.Header, payload []byte, mime string, siz
 	ahead := v.ahead(seq)
 
 	if v.sent[seq] && !ahead {
-		// The last key frame's packets go at any age, within the share: until it comes whole the
-		// browser shows nothing, and at a round trip over resendMaxAge none came whole — the
-		// picture stayed black with the sound on (56 key frames asked in 20 s).
-		ofKey := v.keyed && header.Timestamp == v.keyTS
-		late := now.Sub(v.sentAt[seq]) > resendMaxAge && !ofKey
-
-		hold = late || !v.budget.allows(now, size)
-		if hold {
-			lost = v.held[seq] && v.afterKey(v.sentAt[seq])
-			v.held[seq] = true
-			v.keyHeld = v.keyHeld || ofKey
-		}
+		hold, lost := v.resend(header.Timestamp, seq, size, now)
 
 		return true, hold, false, lost, v.keyHeld
 	}
@@ -428,6 +435,45 @@ func (v *videoStream) write(header *rtp.Header, payload []byte, mime string, siz
 	}
 
 	return false, false, false, false, v.keyHeld
+}
+
+// resend takes a packet sent before: whether it is held back and, held back, whether it is lost.
+func (v *videoStream) resend(ts uint32, seq uint16, size int64, now time.Time) (hold, lost bool) {
+	// The last key frame's packets go at any age, within the share: until it comes whole the
+	// browser shows nothing, and at a round trip over resendMaxAge none came whole — the
+	// picture stayed black with the sound on (56 key frames asked in 20 s).
+	ofKey := v.keyed && ts == v.keyTS
+	late := now.Sub(v.sentAt[seq]) > resendMaxAge && !ofKey
+	// Sent before a loss the browser waits for a key frame after: it decodes none of it, and
+	// its resends only take the path from the key frame.
+	stale := !ofKey && !v.brokenAt.IsZero() && !v.sentAt[seq].After(v.brokenAt)
+
+	if !stale && !late && v.budget.allows(now, size) {
+		return false, false
+	}
+
+	return true, v.holdBack(seq, ofKey, now)
+}
+
+// holdBack marks a resend held back and tells whether its packet is lost: sent with or after the
+// last key frame, and held back once before or one of a drop's packets asked together.
+func (v *videoStream) holdBack(seq uint16, ofKey bool, now time.Time) bool {
+	if now.Sub(v.heldRunAt) > dropWindow {
+		v.heldRun = 0
+	}
+
+	v.heldRun++
+	v.heldRunAt = now
+
+	lost := (v.held[seq] || v.heldRun >= dropHeld) && v.afterKey(v.sentAt[seq])
+	v.held[seq] = true
+	v.keyHeld = v.keyHeld || ofKey
+
+	if lost {
+		v.brokenAt = now
+	}
+
+	return lost
 }
 
 // ahead tells whether a number is ahead of the newest sent: a first send, whatever the last round

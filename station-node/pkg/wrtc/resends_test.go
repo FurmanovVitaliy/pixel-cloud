@@ -609,3 +609,86 @@ func TestResendsAskAKeyFrameForAPacketTheyNeverHad(t *testing.T) {
 	nack(15)
 	assert.Equal(t, 1, asked, "a number skipped after it: a key frame at once")
 }
+
+// A drop's packets, asked together as the path comes back, are a loss at the first ask: dropHeld
+// resends held back one after another. Held back alone, a packet may have come out of order.
+func TestResendsTakeADropAsALossAtTheFirstAsk(t *testing.T) {
+	t.Parallel()
+
+	now := time.Unix(0, 0)
+	asked := 0
+	counts := &resends{mend: func() { asked++ }}
+	r := &resendsInterceptor{counts: counts, now: func() time.Time { return now }}
+	sink := interceptor.RTPWriterFunc(func(*rtp.Header, []byte, interceptor.Attributes) (int, error) { return 0, nil })
+	video := r.BindLocalStream(&interceptor.StreamInfo{SSRC: 1, MimeType: "video/H265"}, sink)
+
+	idr := []byte{19 << 1, 1, 0}  // IDR_W_RADL
+	trail := []byte{1 << 1, 1, 0} // TRAIL_R
+	write := func(seq uint16, ts uint32, payload []byte) {
+		_, err := video.Write(&rtp.Header{SSRC: 1, SequenceNumber: seq, Timestamp: ts}, payload, nil)
+		require.NoError(t, err)
+	}
+
+	write(0, 0, idr)
+
+	for seq := uint16(1); seq <= 2*dropHeld; seq++ {
+		write(seq, 3000*uint32(seq), trail)
+	}
+
+	now = now.Add(600 * time.Millisecond)
+
+	write(1, 3000, trail) // late, held back alone: it may have come out of order
+	assert.Equal(t, 0, asked)
+
+	now = now.Add(2 * dropWindow)
+
+	for seq := uint16(2); seq < 1+dropHeld; seq++ {
+		write(seq, 3000*uint32(seq), trail)
+	}
+
+	assert.Equal(t, 0, asked, "one short of a drop")
+
+	write(1+dropHeld, 3000*uint32(1+dropHeld), trail)
+	assert.Equal(t, 1, asked, "a drop: lost at the first ask")
+}
+
+// After a loss the browser waits for a key frame: what was sent before it goes no more, however
+// young and within the share; what came after it does.
+func TestResendsSendNothingSentBeforeALoss(t *testing.T) {
+	t.Parallel()
+
+	now := time.Unix(0, 0)
+	counts := &resends{mend: func() {}}
+	r := &resendsInterceptor{counts: counts, now: func() time.Time { return now }}
+	sink := interceptor.RTPWriterFunc(func(*rtp.Header, []byte, interceptor.Attributes) (int, error) { return 0, nil })
+	video := r.BindLocalStream(&interceptor.StreamInfo{SSRC: 1, MimeType: "video/H265"}, sink)
+
+	idr := []byte{19 << 1, 1, 0}  // IDR_W_RADL
+	trail := []byte{1 << 1, 1, 0} // TRAIL_R
+	write := func(seq uint16, ts uint32, payload []byte) {
+		_, err := video.Write(&rtp.Header{SSRC: 1, SequenceNumber: seq, Timestamp: ts}, payload, nil)
+		require.NoError(t, err)
+	}
+
+	write(0, 0, idr)
+	write(1, 3000, trail)
+
+	now = now.Add(600 * time.Millisecond)
+
+	write(2, 6000, trail)
+	write(1, 3000, trail)
+	write(1, 3000, trail) // late and asked again: lost
+	require.Equal(t, int64(2), counts.held.Load())
+
+	now = now.Add(10 * time.Millisecond)
+
+	write(3, 9000, trail)
+
+	now = now.Add(10 * time.Millisecond)
+
+	write(2, 6000, trail) // young, sent before the loss: held
+	assert.Equal(t, int64(3), counts.held.Load())
+
+	write(3, 9000, trail) // after it: goes
+	assert.Equal(t, int64(3), counts.held.Load())
+}
