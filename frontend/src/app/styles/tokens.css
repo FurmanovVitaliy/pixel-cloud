@@ -49,8 +49,6 @@
   --dur-3: 220ms; /* a menu leaving a list, a panel's content coming in */
   --dur-4: 280ms; /* a popover, a sheet leaving */
   --dur-5: 360ms; /* the longest move inside a screen */
-  --dur-sheet: 480ms; /* a sheet coming in on the iOS curve */
-  --dur-sheet-out: 280ms; /* and going */
   --dur-move: 340ms; /* a shared marker travelling: a switch's light, the active indicator */
   --dur-slow: 500ms; /* a dot growing into the progress bar, a cover's light changing */
   /* Moves no input asked for: the shot that changes on its own, the home page's next clip. */
@@ -76,7 +74,7 @@
 }
 /* The site's column on an ultrawide screen: as wide as the height allows (a 16:9 stage with the
    page's side padding), so the bar, the library, Details, the account and the game share one pair
-   of edges. Read by Nav, Layout and the filter window. */
+   of edges. Read by Nav and Layout. */
 :root {
   --col-ultra: calc(100dvh * 1.75 + 10rem);
   /* Where the bar's content starts from the screen's left edge: Nav's padding (px-5 sm:px-10
@@ -97,12 +95,5 @@
 @media (min-width: 1920px) and (min-aspect-ratio: 2/1) {
   :root {
     --nav-edge: calc(max(0px, (100vw - var(--col-ultra)) / 2) + 5rem);
-  }
-}
-/* Reduced motion: a sheet is simply there, and gone. */
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --dur-sheet: 1ms;
-    --dur-sheet-out: 1ms;
   }
 }

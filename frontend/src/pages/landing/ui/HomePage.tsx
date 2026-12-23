@@ -7,8 +7,20 @@ import { ButtonLink } from '@/shared/ui'
 import { HeroVideos, useSlides, SLIDE_MS, SLIDES } from '@/widgets/hero'
 import { usePageIntent } from '@/shared/lib/pageIntent'
 import { PLAY_ASK, resumable } from '@/features/play'
+import { PlayerHome } from './PlayerHome'
 
 export function HomePage() {
+  const { user } = useMe()
+  if (user === undefined) {
+    return <div className="h-dvh overflow-hidden bg-ground" />
+  }
+  if (user) {
+    return <PlayerHome />
+  }
+  return <GuestLanding />
+}
+
+function GuestLanding() {
   const { user } = useMe()
   const { inviteRequired } = useRegistration()
   const [active, setActive, still] = useSlides()

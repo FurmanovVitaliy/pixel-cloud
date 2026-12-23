@@ -1,0 +1,351 @@
+@import './homeShelf.css';
+
+.home-stage {
+  --home-curve: 0.27;
+  --home-frame: 17px;
+  --home-ctl: clamp(44px, 5.2dvh, 52px);
+  --home-ctl-r: calc(var(--home-ctl) * var(--home-curve));
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  overflow: hidden;
+  padding-top: var(--nav-h);
+  padding-bottom: var(--dock-h);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+@supports (corner-shape: superellipse(1.5)) {
+  .home-stage {
+    --home-curve: 0.36;
+    --home-frame: 22px;
+  }
+  .home-stage :is(.home-play, .home-secondary, .home-pin-btn, .home-page-btn, .home-cover, .home-cover-art) {
+    corner-shape: superellipse(1.5);
+  }
+}
+
+.home-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse 72% 68% at 50% 0%, var(--color-glow) 0%, transparent 82%), var(--color-ground);
+}
+.home-grid-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: radial-gradient(ellipse 84% 88% at 50% 50%, #0005 18%, #000c 62%, transparent 100%);
+}
+
+/* Shared site column aligned directly with Nav and Layout. */
+.home-shell {
+  width: 100%;
+  max-width: 1600px;
+  height: 100%;
+  margin-inline: auto;
+  padding: clamp(16px, 3dvh, 40px) 1.25rem;
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .home-shell {
+    padding-inline: 2.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .home-shell {
+    padding-inline: 5rem;
+  }
+}
+@media (min-width: 1920px) and (min-aspect-ratio: 2/1) {
+  .home-shell {
+    max-width: var(--col-ultra);
+  }
+}
+
+/* Three-column desktop stage: left column (logo, progress, play, pinned/recent), decorative
+   curved wire bridge, and reserved right stage. Zero scrolling on both axes. */
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(410px, min(46%, 600px, calc(63dvh + 42px))) clamp(64px, 7vw, 116px) minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+.home-left {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.2dvh, 26px);
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+/* Vertically centers logo, compact progress meter and Play controls above the bottom shelf. */
+.home-hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(16px, 2.4dvh, 24px);
+  min-width: 0;
+  min-height: 0;
+}
+.home-right {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 1. Eyebrow, game logo and play metadata */
+.home-spotlight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.home-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-focus);
+}
+.home-eyebrow-rule {
+  width: 20px;
+  height: 1.5px;
+  background: color-mix(in srgb, var(--color-focus) 72%, transparent);
+}
+.home-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--color-ember);
+}
+
+.home-logo-box {
+  display: flex;
+  align-items: center;
+  height: clamp(82px, 12.2dvh, 118px);
+  margin-top: clamp(8px, 1.4dvh, 16px);
+  max-width: 100%;
+}
+.home-logo-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 420px);
+  max-height: 100%;
+  object-fit: contain;
+  object-position: left center;
+  filter: drop-shadow(0 12px 26px rgb(4 8 20 / 0.55));
+  animation: fade-in var(--dur-2) var(--ease-out-expo);
+}
+.home-logo-img[data-dark-logo] {
+  filter: invert(0.92) hue-rotate(180deg) brightness(1.06) drop-shadow(0 12px 26px rgb(4 8 20 / 0.55));
+}
+.home-title-fallback {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: clamp(30px, min(3.4vw, 5.2dvh), 56px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.05em;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+.home-title-fallback i {
+  display: inline-block;
+  width: 0.155em;
+  height: 0.155em;
+  margin-left: 0.1em;
+  background: var(--color-ember);
+}
+
+.home-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: clamp(8px, 1.4dvh, 16px);
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--color-muted);
+}
+
+.home-hero .game-scale {
+  width: 100%;
+  max-width: 430px;
+}
+
+.home-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.home-play,
+.home-secondary,
+.home-pin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--home-ctl);
+  border-radius: var(--home-ctl-r);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-2) var(--ease-out-expo),
+    border-color var(--dur-2) var(--ease-out-expo),
+    color var(--dur-2) var(--ease-out-expo),
+    transform var(--dur-1) var(--ease-out-expo);
+}
+.home-play {
+  justify-content: space-between;
+  gap: 16px;
+  min-width: clamp(168px, 14vw, 206px);
+  padding-inline: 20px;
+  background: var(--color-ember);
+  color: var(--color-ground);
+  font-size: 16px;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+}
+.home-play:hover {
+  background: color-mix(in srgb, var(--color-ember), white 21%);
+}
+.home-secondary {
+  gap: 8px;
+  padding-inline: 18px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.home-secondary:hover:not(:disabled) {
+  background: var(--color-raised);
+  border-color: var(--color-line-hover);
+}
+.home-secondary:disabled {
+  color: var(--color-muted);
+  cursor: default;
+}
+.home-pin-btn {
+  width: var(--home-ctl);
+  flex-shrink: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  color: var(--color-muted);
+}
+.home-pin-btn:hover {
+  background: var(--color-raised);
+  border-color: var(--color-line-hover);
+  color: var(--color-ink);
+}
+.home-pin-btn[aria-pressed='true'] {
+  color: var(--color-ember);
+  border-color: color-mix(in srgb, var(--color-ember) 48%, var(--color-line));
+}
+.home-play:active,
+.home-secondary:active:not(:disabled),
+.home-pin-btn:active {
+  transform: scale(0.985);
+}
+
+/* 4. Decorative dual connector links from pinned/recent shelf toward the right stage */
+.home-wires {
+  position: relative;
+  height: 100%;
+  pointer-events: none;
+}
+.home-wires-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+.home-wire-path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-focus) 42%, transparent);
+  stroke-width: 1.25;
+  stroke-dasharray: 1;
+  animation: draw-in 0.7s var(--ease-out-expo) 0.12s both;
+}
+.home-wire-node {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-focus) 78%, var(--color-ink));
+  box-shadow:
+    0 0 0 4px var(--color-ground),
+    0 0 0 5.5px color-mix(in srgb, var(--color-focus) 28%, transparent);
+  transform: translate(-50%, -50%);
+}
+.home-wire-target {
+  left: 100%;
+}
+
+/* Compact & narrow viewports keep everything inside the screen without scrollbars. */
+@media (max-width: 1023px) {
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-wires,
+  .home-right {
+    display: none;
+  }
+  .home-left {
+    max-width: 560px;
+    margin-inline: auto;
+    width: 100%;
+  }
+}
+
+@media (max-width: 639px) {
+  .home-stage {
+    padding-top: env(safe-area-inset-top);
+  }
+  .home-actions {
+    flex-wrap: nowrap;
+  }
+  .home-play {
+    flex: 1;
+    min-width: 0;
+  }
+  .home-covers {
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-play,
+  .home-secondary,
+  .home-pin-btn,
+  .home-page-btn,
+  .home-cover,
+  .home-cover-art::after {
+    transition: none;
+  }
+  .home-wire-path,
+  .home-logo-img {
+    animation: none;
+    stroke-dasharray: none;
+  }
+  .home-cover:hover,
+  .home-cover:active,
+  .home-play:active,
+  .home-secondary:active,
+  .home-pin-btn:active,
+  .home-page-btn:active {
+    transform: none;
+  }
+}

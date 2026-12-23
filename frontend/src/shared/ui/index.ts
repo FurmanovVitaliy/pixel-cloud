@@ -4,7 +4,6 @@ export { chipClass, fileLinkClass, outLinkClass, textLinkClass } from './classes
 export { Field } from './Field'
 export { Alert } from './Alert'
 export { Spinner } from './Spinner'
-export { BottomSheet, SHEET_OUT_MS } from './BottomSheet'
 export { CheckRow, Toggle } from './Toggle'
 export { Chip } from './Chip'
 export { Segmented } from './Segmented'

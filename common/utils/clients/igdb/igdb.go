@@ -46,6 +46,7 @@ type IGDBClient interface {
 	GetGenres(ctx context.Context, game *igdb.Game) ([]string, error)
 	GetDevAndPub(ctx context.Context, game *igdb.Game) (string, string, error)
 	GetRatingPEGI(ctx context.Context, game *igdb.Game) (string, error)
+	GetTimeToBeat(ctx context.Context, gameID int) (main, extras, complete uint32)
 }
 
 // New creates an IGDB client and verifies the connection with a test search.

@@ -1,0 +1,119 @@
+import { ImageOff, Lock, Pin, Star } from 'lucide-react'
+import { ViewTransition, useState } from 'react'
+import { Link } from 'react-router'
+import { canPlay, useGameIntent } from '@/entities/game'
+import { PLAY_ASK } from '@/features/play'
+import { sized, steamStoreUrl } from '@/shared/api/games'
+import type { Game } from '@/shared/api/types'
+import { coverName } from '@/shared/lib/pageMotion'
+import { PixelArrow } from '@/shared/ui/PixelArrow'
+import type { Collection } from '../model/useCollection'
+
+type Item = { game: Game; shelf: Collection }
+
+export function Artwork({ game, shelf, shared = false }: Item & { shared?: boolean }) {
+  const [broken, setBroken] = useState('')
+  const live = shelf.play?.gameId === game.id
+  const locked = !canPlay(shelf.states.get(game.id) ?? 'open') && !live
+  const art = (
+    <span className="lib-art" data-locked={locked || undefined}>
+      {game.posterUrl && broken !== game.posterUrl ? (
+        <img
+          src={sized(game.posterUrl, shared ? 'cover_big_2x' : 'cover_big')}
+          loading="lazy"
+          alt=""
+          draggable={false}
+          onError={() => setBroken(game.posterUrl)}
+        />
+      ) : (
+        <span className="grid h-full place-content-center justify-items-center gap-2 p-2 text-center text-sm font-bold text-muted">
+          <ImageOff aria-hidden />
+          <span className="line-clamp-2">{game.name}</span>
+        </span>
+      )}
+      {locked && (
+        <span className="absolute top-2 left-2 rounded-lg bg-ground/90 p-2">
+          <Lock size={15} aria-label="Locked" />
+        </span>
+      )}
+      {live && (
+        <span className="absolute top-2 left-2 max-w-[90%] truncate rounded-lg bg-ground/90 px-2 py-1 text-xs font-bold">
+          {shelf.play?.label}
+        </span>
+      )}
+    </span>
+  )
+  return shared ? (
+    <ViewTransition name={coverName(game.id)} share="hero" default="none" enter="none" exit="none" update="none">
+      {art}
+    </ViewTransition>
+  ) : (
+    art
+  )
+}
+
+export function Facts({ game, short = false, age }: { game: Game; short?: boolean; age?: string | null }) {
+  const facts = short
+    ? game.genres?.[0]
+    : [game.genres?.[0], game.releaseDate, age, game.steamAppId ? 'Steam' : game.platform].filter(Boolean).join(' · ')
+  return (
+    <div className="lib-facts">
+      {game.rating > 0 && (
+        <span className="tabular flex shrink-0 items-center gap-1 font-bold text-ink">
+          <Star size={14} className="fill-ember text-ember" aria-hidden />
+          {(game.rating / 10).toFixed(1)}
+          <span className="sr-only"> out of 10</span>
+        </span>
+      )}
+      {facts && <span className="truncate">{facts}</span>}
+    </div>
+  )
+}
+
+export function PinGame({ game, shelf }: Item) {
+  const on = shelf.pins.has(game.id)
+  const title = (on ? 'Unpin ' : 'Pin ') + game.name
+  return (
+    <button
+      type="button"
+      className="lib-tool lib-pin"
+      title={title}
+      aria-label={title}
+      aria-pressed={on}
+      onClick={() => {
+        shelf.select(game.id)
+        shelf.toggle(game.id)
+      }}
+    >
+      <Pin aria-hidden size={18} fill={on ? 'currentColor' : 'none'} />
+    </button>
+  )
+}
+
+export function Actions({ game, shelf }: Item) {
+  const intent = useGameIntent(game)
+  const resume = shelf.play?.gameId === game.id
+  const state = shelf.states.get(game.id) ?? 'open'
+  return (
+    <div className="lib-actions" data-pad-landing={shelf.view === 'Reel' || undefined}>
+      {resume || canPlay(state) ? (
+        <Link to={'/session/' + game.id} state={PLAY_ASK} className="auth-submit" data-resume={resume || undefined}>
+          {resume ? 'Resume' : 'Play now'} <PixelArrow compact />
+        </Link>
+      ) : state === 'not-owned' && game.steamAppId ? (
+        <a href={steamStoreUrl(game.steamAppId)} className="lib-tool" target="_blank" rel="noreferrer">
+          Steam store
+        </a>
+      ) : (
+        <button className="lib-tool" disabled>
+          <Lock size={15} />
+          {state === 'hidden' ? 'Hidden' : state === 'unlinked' ? 'Locked' : 'Not owned'}
+        </button>
+      )}
+      <Link className="lib-tool" to={'/game/' + game.id} {...intent}>
+        {shelf.view === 'Reel' ? 'Game details' : 'Full page'}
+      </Link>
+      <PinGame game={game} shelf={shelf} />
+    </div>
+  )
+}

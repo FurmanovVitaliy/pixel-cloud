@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10); page chunks and prefetch — `b518c09` (2026-12-11); touch gamepad — `a5dfbff` (2026-12-16); code layout — `3e46d6e`; account forms, navigation shell and shared palette — `frontend/` tree `9228ecc8ee62` on top of `1c4ce21` (`/verify-email`, `/tv`, `widgets/app-shell`, `/account`) (2026-12-22)
+> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5bfbbbaee21` based on `5f19d3a` (2026-12-22)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -90,12 +90,32 @@ the page and restores focus on dismissal. The Steam redirect opens its result he
 The account keeps a newly generated recovery file available across panel dismissals until
 the player finishes the download flow or leaves the page.
 
-[Preferences](../../frontend/src/pages/account/ui/Preferences.tsx) shares the library's
-existing sort order. The browser stores gamepad navigation sounds, menu vibration and
-the account and sign-in grid mode under `pixelcloud.ui.sounds`, `pixelcloud.ui.haptics`
+[Preferences](../../frontend/src/pages/account/ui/Preferences.tsx) opens the same library
+settings as the catalog toolbar. The browser stores gamepad navigation sounds, menu vibration
+and the shared background grid mode under `pixelcloud.ui.sounds`, `pixelcloud.ui.haptics`
 and `pixelcloud.ui.grid` in local storage. In-game rumble and touch controls keep their
 own behavior. The grid supports Reactive, Calm and Off. Touch and reduced motion keep
 the visible grid still.
+
+### Player library
+
+[LibraryPage](../../frontend/src/pages/library/ui/LibraryPage.tsx) uses one catalog for all
+three views. Reel cycles covers with previous and next buttons, arrow keys or a horizontal
+swipe. Grid groups pinned games first. Split keeps the covers beside the selected game's
+details, moving them above the details on a narrow portrait screen. The views share a
+selection, search, filters, order and Steam ownership scope. The search shortcut is `/`.
+
+Reel and Split offer a direct launch through the existing session confirmation flow.
+The current game offers Resume. [Steam access](../../frontend/src/entities/game/model/steam.ts)
+determines which other games can be launched. Split shows the last session only for the
+matching game and lists Steam and PixelCloud playtime separately when reported.
+
+[LibrarySettings](../../frontend/src/features/library-settings/ui/LibrarySettings.tsx)
+stores view, grid density and cover lighting under `pixelcloud.ui.view`, `pixelcloud.ui.density`
+and `pixelcloud.ui.light` in local storage. The defaults are Reel, Balanced and Soft.
+The sort preference uses `pixelcloud.library.sort`. [Pins](../../frontend/src/pages/library/model/useCollection.ts)
+are local to the browser and keyed by username under `pixelcloud.library.pins.<username>`.
+The search, active filters, sort and My/All selection can also be supplied in the URL.
 
 ### Navigation shell
 
@@ -116,14 +136,14 @@ over all non-auth, non-play routes with `view-transition-name: site-nav`:
   docks equal-width tabs (`--dock-h`: `64px + safe-area-inset-bottom`, no gamepad focus ring
   via `data-pad-skip` and `data-pad-keep-focus`) at the bottom edge while `--nav-h` collapses
   to `0px`. [Layout](../../frontend/src/widgets/app-shell/ui/Layout.tsx) pads both
-  `pt-(--nav-h)` and `pb-(--dock-h)`, [BottomSheet](../../frontend/src/shared/ui/BottomSheet.tsx)
+  `pt-(--nav-h)` and `pb-(--dock-h)`, [Panel](../../frontend/src/shared/ui/Panel.tsx)
   portals to `document.body` so sheets open above the dock, and [InstallHint](../../frontend/src/widgets/app-shell/ui/InstallHint.tsx)
   remembers dismissal per tab visit in `sessionStorage`.
 
 ## Failure modes and limits
 
 - **Unverified station:** if `StationCert` fails signature or DTLS fingerprint verification against the owner's public key, the client refuses the WebRTC session.
-- **Stale SPA bundle:** Caddy sets `Cache-Control: no-cache` on HTML pages so browsers pick up new hashed `/assets/*` bundles after a publish. Every page except the home page and the login form is a separate chunk (`frontend/src/app/lazyPages.tsx`), fetched on navigation, when the browser is idle, or when a link or game card gets focus or hover. A tab opened before a publish that asks for a chunk the publish removed reloads once onto the new release.
+- **Stale SPA bundle:** Caddy sets `Cache-Control: no-cache` on HTML pages so browsers pick up new hashed `/assets/*` bundles after a publish. Routes beyond the home page and login form use lazy chunks (`frontend/src/app/lazyPages.tsx`), fetched on navigation, when the browser is idle, or when a link or game card gets focus or hover. A tab opened before a publish that asks for a chunk the publish removed reloads once onto the new release.
 
 ## Code map
 
@@ -147,7 +167,7 @@ Key paths:
 
 - `frontend/src/app/router.tsx` — SPA route definitions and auth guards (`RequireLogin` from `entities/viewer`)
 - `frontend/src/app/lazyPages.tsx` — page chunks, preloading and the one-time reload after a publish
-- `frontend/vite.config.ts` — separate route chunks share dependencies outside the initial bundle. WOFF2 subsets load separately when the page uses their character ranges.
+- `frontend/vite.config.ts` — lazy route chunks share dependencies outside the initial bundle. Account and library share the `collection` chunk. All routes use a single stylesheet. WOFF2 subsets load separately when the page uses their character ranges.
 - `frontend/src/app/styles/` — the stylesheet in cascade order: `tokens.css` (colours, type, durations, layout sizes), `base.css`, `utilities.css`, `layout.css`, `motion.css`, `inputs.css`
 - `frontend/src/shared/api/` — HTTP client wrappers for `gateway` and the JSON types
 - `frontend/src/shared/pad/` — Standard Gamepad reading, the on-screen pad state, gamepad navigation of the page and the on-screen keyboard

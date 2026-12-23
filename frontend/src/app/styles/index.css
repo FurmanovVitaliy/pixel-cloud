@@ -1,5 +1,6 @@
 @import '@fontsource-variable/manrope';
-@import 'tailwindcss';
+@import 'tailwindcss' source('../../');
+@source not '../../**/*.test.{ts,tsx}';
 
 /* The site's styles in the order of the cascade. tokens: colours, type, durations and the
    layout's sizes. base: the elements themselves. utilities: the custom variants, utilities and

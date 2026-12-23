@@ -54,11 +54,20 @@ export interface Game {
   developer: string
   // The Steam app id, in the steam mode only.
   steamAppId?: number
+  // IGDB estimates. Missing or zero values mean there is no estimate for that play style.
+  timeToBeat?: { mainSeconds?: number; extrasSeconds?: number; completeSeconds?: number }
+  // Transparent title logo URL (e.g. from SteamGridDB), when populated by the hub.
+  logoUrl?: string
 }
 
 // The system's one mode, chosen by the owner: circle — every game is open to every
 // player; steam — a player plays the games their own Steam account owns.
 export type Mode = 'MODE_CIRCLE' | 'MODE_STEAM'
+
+export interface SteamGamePlaytime {
+  playedMs: number
+  lastPlayedAt: Date | null
+}
 
 // What the hub knows of the logged-in player's Steam games, in the steam mode.
 export interface SteamLibrary {
@@ -70,6 +79,15 @@ export interface SteamLibrary {
   refreshedAt?: string
   // Steam did not answer.
   unavailable: boolean
+  achievementsSupported?: boolean
+  // Steam playtime and last-played time per library game id, when reported.
+  playtime?: Record<string, SteamGamePlaytime>
+}
+
+export interface SteamAchievements {
+  total: number
+  unlocked?: number
+  recent?: { name: string; unlockedAt?: number }[]
 }
 
 export interface Catalog {
@@ -109,6 +127,8 @@ export interface PlayerStats {
   guests: number
   points: number
   badges: Badge[]
+  // Total time connected to each game on PixelCloud, keyed by game id.
+  gamePlayedMs?: Record<string, number>
 }
 
 export interface Badge {

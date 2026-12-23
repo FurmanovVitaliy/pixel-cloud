@@ -2,7 +2,6 @@ import { Check, ChevronDown } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { usePresence } from '@/shared/lib/usePresence'
 
-const OPEN_EVENT = 'pixelcloud:select-open'
 // The list's way out (menu-out).
 const LIST_OUT_MS = 120
 
@@ -19,26 +18,12 @@ export function Select<T extends string>({
   onChange,
   label,
   icon,
-  prefix,
-  up = false,
-  compact = false,
-  className = '',
-  onOpen,
 }: {
   value: T
   options: Option<T>[]
   onChange: (value: T) => void
   label: string
   icon?: ReactNode
-  // A word before the value inside the button ("From 2015"), when the label is not shown.
-  prefix?: string
-  // Opens the list above the button, where there is no room below it.
-  up?: boolean
-  // The height of the library's tabs (36 px) instead of a form field's.
-  compact?: boolean
-  className?: string
-  // Called as the list opens, so the page can close what would lie under it.
-  onOpen?: () => void
 }) {
   const [open, setOpen] = useState(false)
   const { mounted, leaving } = usePresence(open, LIST_OUT_MS)
@@ -48,13 +33,6 @@ export function Select<T extends string>({
   const button = useRef<HTMLButtonElement>(null)
   const id = useId()
   const current = options.find((o) => o.value === value) ?? options[0]
-
-  // One list open at a time: opening any Select closes the others, keyboard included.
-  useEffect(() => {
-    const other = (e: Event) => (e as CustomEvent<string>).detail !== id && setOpen(false)
-    window.addEventListener(OPEN_EVENT, other)
-    return () => window.removeEventListener(OPEN_EVENT, other)
-  }, [id])
 
   useEffect(() => {
     if (!open) return
@@ -69,8 +47,6 @@ export function Select<T extends string>({
   const show = () => {
     setActive(current ? Math.max(0, options.indexOf(current)) : 0)
     setOpen(true)
-    onOpen?.()
-    window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: id }))
   }
   // The focus goes back to the button: the list it stood on is gone.
   const close = () => {
@@ -97,7 +73,7 @@ export function Select<T extends string>({
   }
 
   return (
-    <div ref={root} className={`relative ${className}`}>
+    <div ref={root} className="relative">
       <button
         ref={button}
         type="button"
@@ -112,36 +88,18 @@ export function Select<T extends string>({
             show()
           }
         }}
-        className={`flex ${compact ? 'tap-44 h-9 text-[13px]' : 'h-12 text-[14px]'} w-full items-center gap-2 rounded-[8px] border border-line bg-surface px-4 font-semibold transition-[border-color,background-color,box-shadow,transform] duration-(--dur-2) ease-out-expo hover:border-[#4a4a4a] hover:bg-raised active:bg-raised press aria-expanded:border-ember aria-expanded:shadow-[0_0_0_4px_rgba(245,165,36,0.12)]`}
+        className="lib-tool"
       >
         {icon}
-        {prefix && <span className="font-medium text-faint">{prefix}</span>}
-        {/* As wide as the longest label, so the button keeps its size whichever is picked; the
-            labels lie on one another and the picked one slides in from the side of the list it
-            comes from (an option further down rises from below). */}
+        {/* Keep the width of the longest label when the selection changes. */}
         <span aria-hidden className="grid overflow-hidden text-left">
-          {options.map((o, i) => {
-            const at = options.indexOf(current!)
-            return (
-              <span
-                key={o.value}
-                className={`col-start-1 row-start-1 whitespace-nowrap transition-[opacity,translate] duration-(--dur-3) ease-out-expo motion-reduce:transition-none ${
-                  i === at
-                    ? 'translate-y-0 opacity-100'
-                    : i < at
-                      ? '-translate-y-3 opacity-0'
-                      : 'translate-y-3 opacity-0'
-                }`}
-              >
-                {o.label}
-              </span>
-            )
-          })}
+          {options.map((o) => (
+            <span key={o.value} className={'col-start-1 row-start-1 ' + (o === current ? '' : 'invisible')}>
+              {o.label}
+            </span>
+          ))}
         </span>
-        <ChevronDown
-          aria-hidden
-          className={`ml-auto size-4 text-muted transition-transform duration-(--dur-2) ease-out-expo ${open ? 'rotate-180' : ''}`}
-        />
+        <ChevronDown aria-hidden size={16} />
       </button>
       {mounted && (
         // On its way out the list is only a picture: no role, no focus, no clicks.
@@ -155,7 +113,8 @@ export function Select<T extends string>({
           aria-label={label}
           aria-activedescendant={`${id}-${active}`}
           onKeyDown={onListKey}
-          className={`absolute z-30 max-h-[min(320px,50dvh)] inset-x-0 overflow-y-auto ${up ? 'bottom-full mb-2 origin-bottom' : 'mt-2 origin-top'} ${leaving ? 'animate-[menu-out_120ms_var(--ease-in-quick)_forwards]' : 'animate-[menu-in_var(--dur-2)_var(--ease-out-expo)]'} rounded-[10px] border border-line bg-raised p-1.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)] focus:outline-none motion-reduce:animate-none`}
+          style={{ animation: leaving ? 'menu-out 120ms both' : 'menu-in 160ms' }}
+          className="absolute right-0 z-30 mt-2 min-w-36 origin-top-right rounded-2xl border border-line bg-surface p-1.5 shadow-xl"
         >
           {options.map((o, i) => (
             <li
@@ -165,8 +124,8 @@ export function Select<T extends string>({
               aria-selected={o.value === value}
               onPointerEnter={() => setActive(i)}
               onClick={() => pick(o)}
-              className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[6px] px-3 text-[14px] font-semibold transition-colors duration-(--dur-1) active:bg-white/12 ${
-                i === active ? 'bg-white/8 text-ink' : 'text-ink/80'
+              className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-[14px] font-semibold transition-colors duration-(--dur-1) active:bg-white/12 ${
+                i === active ? 'bg-raised text-ink' : 'text-muted'
               }`}
             >
               {o.label}

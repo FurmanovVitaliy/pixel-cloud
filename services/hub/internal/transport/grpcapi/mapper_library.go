@@ -7,7 +7,7 @@ import (
 
 // FromGameToProto converts a domain game to its protobuf representation.
 func FromGameToProto(game library.Game) *pbGame.GameInfo {
-	return &pbGame.GameInfo{
+	out := &pbGame.GameInfo{
 		Id:          game.ID,
 		Name:        game.Name,
 		Url:         game.URL,
@@ -24,6 +24,11 @@ func FromGameToProto(game library.Game) *pbGame.GameInfo {
 		Developer:   game.Developer,
 		SteamAppId:  game.SteamAppID,
 	}
+	if t := game.TimeToBeat; t != (library.TimeToBeat{}) {
+		out.TimeToBeat = &pbGame.TimeToBeat{MainSeconds: t.Main, ExtrasSeconds: t.Extras, CompleteSeconds: t.Complete}
+	}
+
+	return out
 }
 
 // FromGamesToProto converts a slice of domain games to protobuf messages.

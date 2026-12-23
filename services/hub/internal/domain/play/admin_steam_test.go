@@ -251,6 +251,14 @@ func (s *steamAccounts) Owned(_ context.Context, _ int64, steamID uint64, refres
 	return lib, nil
 }
 
+func (s *steamAccounts) Achievements(_ context.Context, steamID uint64, appID uint32) (*steam.Achievements, error) {
+	if !s.libs[steamID].Owns(appID) {
+		return nil, errors.New("unavailable")
+	}
+
+	return &steam.Achievements{Total: 7, Unlocked: 2}, nil
+}
+
 func TestSteamModeBindChecksOwnership(t *testing.T) {
 	t.Parallel()
 
@@ -296,12 +304,31 @@ func TestSteamModeBindChecksOwnership(t *testing.T) {
 	delete(accounts.libs, 111)
 	require.ErrorIs(t, bind("alice-token", 70), play.ErrNoStationsAvailable, "Steam down: the Steam client decides")
 
-	accounts.libs[111] = steam.Library{Visible: true, AppIDs: []uint32{620, 999}}
+	p.WithSteamAchievements(accounts)
+	accounts.libs[111] = steam.Library{
+		Visible: true, AppIDs: []uint32{620, 999},
+		Playtime: map[uint32]steam.Playtime{620: {PlayedMS: 90000}, 999: {PlayedMS: 120000}},
+	}
 	lib, err := p.PlayerSteamLibrary(ctx, play.Player{UserID: 1, SteamID: 111}, false)
 	require.NoError(t, err)
 	assert.True(t, lib.Linked)
 	assert.True(t, lib.Visible)
 	assert.Equal(t, []string{gameIDs[620]}, lib.OwnedGameIDs)
+	assert.True(t, lib.AchievementsSupported)
+	assert.Equal(t, map[string]steam.Playtime{gameIDs[620]: {PlayedMS: 90000}}, lib.Playtime)
+
+	player := play.Player{UserID: 1, SteamID: 111}
+	game := library.Game{ID: gameIDs[620], SteamAppID: 620}
+	assert.Nil(t, p.PlayerAchievements(ctx, player, game, nil))
+	assert.Equal(t, &steam.Achievements{Total: 7, Unlocked: 2}, p.PlayerAchievements(ctx, player, game, lib.OwnedGameIDs))
+	delete(accounts.libs, 111)
+	assert.Nil(t, p.PlayerAchievements(ctx, player, game, lib.OwnedGameIDs))
+
+	lib, err = p.PlayerSteamLibrary(ctx, play.Player{UserID: 3, SteamID: 333}, false)
+	require.NoError(t, err)
+	assert.False(t, lib.Visible)
+	assert.False(t, lib.AchievementsSupported)
+	assert.Empty(t, lib.Playtime)
 
 	lib, err = p.PlayerSteamLibrary(ctx, play.Player{UserID: 2}, false)
 	require.NoError(t, err)

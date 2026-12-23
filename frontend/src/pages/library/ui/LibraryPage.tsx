@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowDownUp, Search, SlidersHorizontal } from 'lucide-react'
-import { useEffect, useMemo } from 'react'
+import { ArrowDownUp, Funnel, Search } from 'lucide-react'
+import { useEffect, useMemo, useRef } from 'react'
 import {
   SORTS,
   STAR_COUNTS,
@@ -19,24 +19,27 @@ import {
 } from '@/entities/game'
 import { SteamBar } from '@/features/steam-link'
 import { AHEAD_MS } from '@/shared/api/cache'
-import { gamesApi } from '@/shared/api/games'
+import { gamesApi, sized } from '@/shared/api/games'
 import { onTvApp } from '@/shared/lib/tvApp'
-import { PadHint } from '@/shared/pad/PadHint'
-import { Segmented } from '@/shared/ui'
-import { PixelField } from '@/shared/ui/PixelField'
+import { LibrarySettings, ViewPicker } from '@/features/library-settings'
+import { ReticleGrid } from '@/shared/ui/ReticleGrid'
+import { Glow } from '@/shared/ui/Glow'
+import { useCollection } from '../model/useCollection'
+import { Details } from './Details'
+import { Reel } from './Reel'
+import { LibraryStates } from './LibraryStates'
 import { Select } from '@/shared/ui/Select'
 import { useLibraryFilters } from '../model/useLibraryFilters'
-import { useTvPanel } from '../model/useTvPanel'
+import { Panel } from '@/shared/ui/Panel'
 import { ActiveFilters } from './ActiveFilters'
 import { FilterPanel } from './FilterPanel'
 import { LibraryGrid } from './LibraryGrid'
+import './library.css'
 
 export function LibraryPage() {
   const filters = useLibraryFilters()
   const { params, query, picked, pickedStars, from, to, sort, filterCount, set, pickSort } = filters
-  const { toggleGenre, toggleStars, setYears, clearFilters } = filters
   const tv = onTvApp()
-  const { panel, setPanel, closePanel, openPanel } = useTvPanel(tv)
   const pickShow = (v: Show) => {
     storeShow(v)
     set('show', v)
@@ -75,202 +78,152 @@ export function LibraryPage() {
     [pool, query, picked, pickedStars, from, to, sort],
   )
 
+  const shelf = useCollection(shown, states, play)
+  const { current, view, light } = shelf
+  const search = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const focus = (event: KeyboardEvent) => {
+      if (
+        event.key !== '/' ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.target instanceof HTMLInputElement ||
+        document.querySelector('[aria-modal=true],[role=listbox]')
+      )
+        return
+      event.preventDefault()
+      search.current?.focus()
+    }
+    const edge = (event: Event) => {
+      if ((event as CustomEvent).detail === 'left' && !document.querySelector('[aria-modal=true]')) {
+        event.preventDefault()
+        document.querySelector<HTMLElement>('.lib-filter')?.click()
+      }
+    }
+    if (tv) window.addEventListener('pad:edge', edge)
+    window.addEventListener('keydown', focus)
+    return () => {
+      window.removeEventListener('keydown', focus)
+      window.removeEventListener('pad:edge', edge)
+    }
+  }, [tv])
+  const tabs = canFilter || (games.isPending && storedSwitch())
   return (
-    <div className="flex h-full flex-col pt-6 sm:pt-8 short:pt-3">
-      <PixelField at="50% 30%" fixed={false} />
-      {/* On an ultrawide screen the switch, the search with its buttons and the Steam line
-          share one row; the filter chips go under it. */}
-      <div className="flex shrink-0 flex-col ultra:grid ultra:grid-cols-[auto_minmax(0,1fr)_auto] ultra:items-center ultra:gap-x-20">
-        <div className="shrink-0 ultra:col-start-2 ultra:row-start-1">
-          {/* The nav already says where the player is; the title is for screen readers only, and
-            the count moves into the search field. */}
-          <h1 className="sr-only">Library</h1>
-          {/* A screen reader hears what a search or a filter left, as the eye sees the grid change. */}
-          {!games.isPending && (
-            <p className="sr-only" aria-live="polite">
-              {shown.length} {shown.length === 1 ? 'game' : 'games'}
-            </p>
-          )}
-          {/* One row as wide as the filter panel under it; on a phone the search takes a row of
-            its own and the two buttons share the next. */}
-          <div className="relative z-20 grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3">
-            <label className="group tap-44 relative col-span-2 min-w-0 sm:flex-1">
-              <span className="sr-only">Search games</span>
-              <Search
-                className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-faint transition-colors duration-(--dur-2) group-focus-within:text-ember"
-                aria-hidden
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => set('q', e.target.value || null)}
-                placeholder={
-                  all.length > 0 ? `Search ${all.length} ${all.length === 1 ? 'game' : 'games'}` : 'Search games'
-                }
-                className="h-9 w-full rounded-[8px] border border-line bg-surface pr-4 pl-11 text-[14px] transition-[border-color,background-color,box-shadow] duration-(--dur-2) ease-out-expo placeholder:text-faint hover:border-[#4a4a4a] hover:bg-raised focus:bg-surface focus:outline-none"
-              />
-            </label>
-            {!tv && (
-              <button
-                type="button"
-                aria-expanded={panel}
-                aria-controls="library-filters"
-                onClick={() => setPanel((v) => !v)}
-                className="tap-44 flex h-9 shrink-0 items-center justify-center gap-2 rounded-[8px] border border-line bg-surface px-4 text-[13px] font-semibold transition-[border-color,background-color,box-shadow,transform] duration-(--dur-2) ease-out-expo hover:border-[#4a4a4a] hover:bg-raised active:bg-raised press aria-expanded:border-ember aria-expanded:shadow-[0_0_0_4px_rgba(245,165,36,0.12)]"
-              >
-                <SlidersHorizontal className="size-[16px] text-muted" aria-hidden />
-                <span>Filters</span>
-                {filterCount > 0 && (
-                  <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-ember px-1.5 text-[12px] font-bold text-ground">
-                    {filterCount}
-                  </span>
-                )}
-              </button>
-            )}
-            {!tv && (
-              // The filters' window lines up with this button's right edge (FilterPanel).
-              <div data-filter-anchor className="min-w-0">
-                <Select
-                  compact
-                  label="Sort by"
-                  value={sort}
-                  options={SORTS.map((o) => ({ value: o.key, label: o.label }))}
-                  onChange={pickSort}
-                  icon={<ArrowDownUp className="size-[16px] text-muted" aria-hidden />}
-                  onOpen={closePanel}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="shrink-0">
-          <FilterPanel
-            open={panel}
-            onClose={closePanel}
-            genres={genres}
-            years={years}
-            picked={picked}
-            starCounts={starCounts}
-            pickedStars={pickedStars}
-            onToggleStars={toggleStars}
-            from={from}
-            to={to}
-            onToggleGenre={toggleGenre}
-            onYears={setYears}
-            onClear={clearFilters}
-            shown={shown.length}
-            sort={
-              tv
-                ? { value: sort, options: SORTS.map((o) => ({ value: o.key, label: o.label })), onChange: pickSort }
-                : undefined
-            }
-          />
-          {/* The TV's hint that the panel waits past the left edge: a quiet handle there, the way
-            a TV app's collapsed side menu shows its icons (Android TV navigation drawer). The
-            focus on it opens the panel. */}
-          {tv && !panel && (
-            <button
-              type="button"
-              aria-label="Sort and filter"
-              onFocus={(e) => openPanel(e.relatedTarget)}
-              onClick={() => openPanel(document.activeElement)}
-              className="fixed top-1/2 left-0 z-30 flex -translate-y-1/2 flex-col items-center gap-4 rounded-r-[12px] border border-l-0 border-line bg-surface/70 px-2.5 py-4 text-muted"
-            >
-              <span className="relative">
-                <SlidersHorizontal className="size-[18px]" aria-hidden />
-                {filterCount > 0 && (
-                  <span className="tabular absolute -top-2 -right-2.5 grid size-4 place-items-center rounded-full bg-ember text-[10px] font-bold text-ground">
-                    {filterCount}
-                  </span>
-                )}
-              </span>
-              <ArrowDownUp className="size-[18px]" aria-hidden />
-            </button>
-          )}
-        </div>
-
-        {filterCount > 0 && (
-          <ActiveFilters
-            picked={picked}
-            pickedStars={pickedStars}
-            from={from}
-            to={to}
-            onToggleGenre={toggleGenre}
-            onToggleStars={toggleStars}
-            onYears={setYears}
-            onClear={clearFilters}
+    <div className="library" data-view={view}>
+      <div className="account-light isolate absolute inset-0 -z-10 overflow-hidden" aria-hidden>
+        {current?.posterUrl && light !== 'Off' && (
+          <Glow
+            src={sized(current.posterUrl, 'cover_big_2x')}
+            width={6}
+            saturate={1.85}
+            className={light === 'Vivid' ? 'lib-light opacity-60' : 'lib-light opacity-30'}
           />
         )}
-
-        {/* The tabs and the Steam line share one row; a notice too long for it wraps below. */}
-        <div className="mt-6 flex shrink-0 flex-wrap items-center gap-x-16 gap-y-4 empty:hidden max-sm:mt-3 short:mt-3 short:gap-y-2 ultra:contents">
-          {/* While the catalog loads, the switch and the Steam line keep their places when the
-              last visit had them. */}
-          {games.isPending && storedSwitch() && (
+        <ReticleGrid className="auth-grid" />
+      </div>
+      {(!current || view === 'Grid') && <h1 className="sr-only">Library</h1>}
+      {loaded && (
+        <p className="sr-only" aria-live="polite">
+          {shown.length} {shown.length === 1 ? 'game' : 'games'}
+        </p>
+      )}
+      <div className="lib-bar">
+        <label className="lib-search">
+          <Search size={18} aria-hidden />
+          <input
+            ref={search}
+            type="search"
+            aria-label="Search games"
+            value={query}
+            onChange={(e) => set('q', e.target.value || null)}
+            placeholder="Search"
+          />
+          {!query && (
             <>
-              <div
-                aria-hidden
-                data-switch-placeholder
-                className="skeleton h-11 w-64 shrink-0 rounded-[10px] max-sm:w-full ultra:col-start-1 ultra:row-start-1"
-              />
-              <div
-                aria-hidden
-                className="ml-auto flex h-9 items-center max-sm:ml-0 max-sm:w-full ultra:col-start-3 ultra:row-start-1"
-              >
-                <span className="skeleton h-3.5 w-48 rounded-full" />
-              </div>
+              <span className="shrink-0 text-xs max-xl:hidden">
+                {pool.length} {pool.length === 1 ? 'game' : 'games'}
+              </span>
+              <kbd aria-hidden>/</kbd>
             </>
           )}
-          {canFilter && (
-            <div className="relative shrink-0 max-sm:w-full ultra:col-start-1 ultra:row-start-1">
-              <Segmented
-                label="Show"
-                className="max-sm:w-full"
-                items={[
-                  { value: 'mine', label: `My games (${owned})` },
-                  { value: 'all', label: `All games (${all.length})` },
-                ]}
-                value={mine ? 'mine' : 'all'}
-                onPick={pickShow}
-              />
-              <span className="absolute top-1/2 left-full ml-2 flex -translate-y-1/2 gap-1 compact:hidden">
-                <PadHint label="LT" />
-                <PadHint label="RT" />
-              </span>
+        </label>
+        {tabs &&
+          (games.isPending ? (
+            <div data-switch-placeholder aria-hidden className="lib-tabs skeleton" />
+          ) : (
+            <div className="lib-tabs library-choice" role="group" aria-label="Show" data-pad-tabs>
+              <button type="button" data-pad-item aria-pressed={!!mine} onClick={() => pickShow('mine')}>
+                My games <span>{owned}</span>
+              </button>
+              <button type="button" data-pad-item aria-pressed={!mine} onClick={() => pickShow('all')}>
+                All games <span>{all.length}</span>
+              </button>
             </div>
+          ))}
+        <Panel
+          title={tv ? 'Sort & filter' : 'Filters'}
+          className="lib-tool lib-filter"
+          label="Filters"
+          trigger={
+            <>
+              <Funnel size={17} aria-hidden />
+              <span>Filters</span>
+              {filterCount > 0 && <b className={tv ? 'text-[10px]' : 'text-ember'}>{filterCount}</b>}
+            </>
+          }
+        >
+          {(close) => (
+            <FilterPanel
+              filters={filters}
+              genres={genres}
+              years={years}
+              starCounts={starCounts}
+              shown={shown.length}
+              close={close}
+              tv={tv}
+            />
           )}
-
-          {mode === 'MODE_STEAM' && !games.isPending && (
-            // Not linked: the link notice takes the whole row, so the call to link stands out.
-            // Linked and read: a quiet line pushed to the row's right end, clear of the LT/RT hints. A
-            // notice (not linked, a hidden profile, Steam silent) takes the whole row.
-            <div
-              className={
-                steam?.linked && steam.visible && !steam.unavailable
-                  ? 'ml-auto min-w-0 max-w-full max-sm:ml-0 max-sm:w-full ultra:col-start-3 ultra:row-start-1'
-                  : 'w-full ultra:col-span-3 ultra:row-start-3 ultra:mt-6'
-              }
-            >
-              <SteamBar steam={steam} />
-            </div>
-          )}
-        </div>
+        </Panel>
+        {!tv && (
+          <Select
+            label="Sort by"
+            value={sort}
+            options={SORTS.map(({ key, label }) => ({ value: key, label }))}
+            onChange={pickSort}
+            icon={<ArrowDownUp size={17} aria-hidden />}
+          />
+        )}
+        <ViewPicker compact />
+        <LibrarySettings sort={sort} onSort={pickSort} />
       </div>
-
-      <LibraryGrid
-        pending={games.isPending}
-        error={games.isError}
-        onRetry={() => void games.refetch()}
-        all={all}
-        pool={pool}
-        mine={!!mine}
-        shown={shown}
-        states={states}
-        play={play}
-        onShowAll={() => pickShow('all')}
-        onClearAll={filters.clearAll}
-      />
+      <div className="lib-notices">
+        {mode === 'MODE_STEAM' && loaded && (
+          <div className={canFilter ? 'ml-auto' : 'w-full'}>
+            <SteamBar steam={steam} />
+          </div>
+        )}
+        {filterCount > 0 && <ActiveFilters filters={filters} />}
+      </div>
+      {!current || !loaded ? (
+        <LibraryStates
+          reel={view === 'Reel'}
+          pending={games.isPending}
+          error={games.isError}
+          empty={!all.length}
+          none={!!mine && !pool.length}
+          retry={() => void games.refetch()}
+          showAll={() => pickShow('all')}
+          clear={filters.clearAll}
+        />
+      ) : view === 'Reel' ? (
+        <Reel shelf={shelf} />
+      ) : (
+        <div className="lib-collection">
+          <LibraryGrid shelf={shelf} title={mine ? 'My games' : canFilter ? 'All games' : 'Games'} />
+          {view === 'Split' && <Details key={current.id} shelf={shelf} steam={steam} />}
+        </div>
+      )}
     </div>
   )
 }

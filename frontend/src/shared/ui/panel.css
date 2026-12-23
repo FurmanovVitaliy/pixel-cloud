@@ -1,3 +1,24 @@
+.account-light {
+  background: radial-gradient(ellipse 75% 75% at 50% 0%, var(--color-glow), transparent 85%);
+}
+.library,
+.account,
+.account-panel {
+  --curve: 0.27;
+  --frame: 17px;
+}
+@supports (corner-shape: superellipse(1.5)) {
+  .library,
+  .account,
+  .account-panel {
+    --curve: 0.36;
+    --frame: 23px;
+  }
+  :is(.library, .account, .account-panel) :is(button, input, a, .account-list, .account-avatar, .game-poster),
+  .account-panel {
+    corner-shape: superellipse(1.5);
+  }
+}
 .account-shade:not([hidden]) {
   position: fixed;
   inset: 0;
@@ -25,6 +46,8 @@
   overflow-wrap: anywhere;
 }
 .account-panel h2 {
+  font-weight: 700;
+  letter-spacing: -0.04em;
   font-size: clamp(22px, 6vw, 27px);
 }
 .account-body {

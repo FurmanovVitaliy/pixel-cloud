@@ -49,11 +49,19 @@ func (a *hubGameAPI) steamLibrary(ctx context.Context, player *play.Player, refr
 	}
 
 	out := &pb.SteamLibrary{
-		Linked:       lib.Linked,
-		Visible:      lib.Visible,
-		OwnedGameIds: lib.OwnedGameIDs,
-		Unavailable:  lib.Unavailable,
+		Linked:                lib.Linked,
+		Visible:               lib.Visible,
+		OwnedGameIds:          lib.OwnedGameIDs,
+		Unavailable:           lib.Unavailable,
+		AchievementsSupported: lib.AchievementsSupported,
 	}
+	if len(lib.Playtime) > 0 {
+		out.Playtime = make(map[string]*pb.SteamGamePlaytime, len(lib.Playtime))
+		for id, activity := range lib.Playtime {
+			out.Playtime[id] = &pb.SteamGamePlaytime{PlayedMs: activity.PlayedMS, LastPlayedAtMs: activity.LastPlayedAtMS}
+		}
+	}
+
 	if !lib.RefreshedAt.IsZero() {
 		out.RefreshedAt = lib.RefreshedAt.Unix()
 	}
@@ -107,7 +115,17 @@ func (a *hubGameAPI) Game(ctx context.Context, req *pb.GameRequest) (*pb.GameRes
 		return nil, err
 	}
 
-	return &pb.GameResponse{Game: FromGameToProto(game), Mode: toProtoMode(a.play.Mode()), Steam: steam}, nil
+	out := &pb.GameResponse{Game: FromGameToProto(game), Mode: toProtoMode(a.play.Mode()), Steam: steam}
+	if req.GetIncludeAchievements() {
+		if stats := a.play.PlayerAchievements(ctx, *player, game, steam.GetOwnedGameIds()); stats != nil {
+			out.Achievements = &pb.SteamAchievements{Total: stats.Total, Unlocked: stats.Unlocked}
+			for _, item := range stats.Recent {
+				out.Achievements.Recent = append(out.Achievements.Recent, &pb.RecentAchievement{Name: item.Name, UnlockedAt: item.UnlockedAt})
+			}
+		}
+	}
+
+	return out, nil
 }
 
 func (a *hubGameAPI) GamesLibrary(ctx context.Context, req *pb.GamesLibraryRequest) (*pb.GamesLibraryResponse, error) {

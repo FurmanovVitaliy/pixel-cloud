@@ -134,6 +134,7 @@ func (c *Catalog) describe(ctx context.Context, found *igdbLib.Game, withScreens
 	game.Genres, _ = c.client.GetGenres(ctx, found)
 	game.Developer, game.Publisher, _ = c.client.GetDevAndPub(ctx, found)
 	game.AgeRating, _ = c.client.GetRatingPEGI(ctx, found)
+	game.TimeToBeat.Main, game.TimeToBeat.Extras, game.TimeToBeat.Complete = c.client.GetTimeToBeat(ctx, found.ID)
 
 	return game, true, nil
 }

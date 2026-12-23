@@ -1,21 +1,57 @@
 import { useLayoutEffect, useRef } from 'react'
 
-// Sample just the heading, never the form. A narrow front of loose pixels settles into
-// the real, selectable text. Multi-line headings and reduced motion use plain text.
-export function AuthTitle({ title }: { title: string }) {
+// A game name has a fixed space between controls. Try a single line first, then two
+// balanced lines. Resize the type within the slot, never the slot around the type.
+function fitTitle(node: HTMLElement) {
+  const box = node.parentElement!
+  const words = node.querySelector('span')!
+  const fit = () => {
+    if (!box.clientWidth) return
+    node.style.removeProperty('font-size')
+    words.style.width = 'max-content'
+    const natural = words.getBoundingClientRect().width
+    words.style.removeProperty('width')
+    const max = parseFloat(getComputedStyle(box).fontSize)
+    if (natural <= box.clientWidth) return
+    const scale = (box.clientWidth - 1) / natural
+    const lines = scale >= 0.74 || box.clientHeight < max * 1.4 ? 1 : 2
+    let size = Math.max(16, Math.floor(max * (lines === 1 ? scale : 0.7)))
+    node.style.fontSize = size + 'px'
+    while (size > 16 && words.scrollHeight > box.clientHeight + 1) {
+      size = Math.max(16, Math.floor(size * 0.9))
+      node.style.fontSize = size + 'px'
+    }
+  }
+  fit()
+  const observer = new ResizeObserver(fit)
+  observer.observe(box)
+  document.fonts?.addEventListener('loadingdone', fit)
+  return () => {
+    observer.disconnect()
+    document.fonts?.removeEventListener('loadingdone', fit)
+  }
+}
+
+// A narrow front of loose pixels settles into the actual, selectable heading.
+export function AuthTitle({ title, fit = false }: { title: string; fit?: boolean }) {
+  const duration = fit ? Math.min(820, 260 + title.length * 11) : 440
   const timeline = useRef(0)
   const heading = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    if (fit) return fitTitle(heading.current!)
+  }, [fit, title])
   useLayoutEffect(() => {
     const node = heading.current!
     if (!window.CanvasRenderingContext2D || !window.matchMedia) return
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (media.matches || document.documentElement.dataset.nav === 'cut') return
+    if (media.matches || (!fit && document.documentElement.dataset.nav === 'cut')) return
     const style = getComputedStyle(node)
     const accent = style.getPropertyValue('--accent').trim()
     const ink = style.color
     const w = node.clientWidth
     const h = node.clientHeight
-    if (w < 10 || h < 10 || h > parseFloat(style.lineHeight) * 1.5) return
+    const words = node.querySelector('span')!
+    if (w < 10 || h < 10 || (!fit && h > parseFloat(style.lineHeight) * 1.5)) return
 
     const canvas = document.createElement('canvas')
     canvas.setAttribute('aria-hidden', 'true')
@@ -27,9 +63,19 @@ export function AuthTitle({ title }: { title: string }) {
     ctx.letterSpacing = style.letterSpacing
     ctx.wordSpacing = style.wordSpacing
     ctx.textBaseline = 'middle'
-    ctx.fillText(title, 0, h * 0.53)
+    if (fit && words.firstChild) {
+      // Follow the browser's real line breaks and centering, including after a font resize.
+      const box = node.getBoundingClientRect()
+      const range = document.createRange()
+      for (const match of title.matchAll(/\S+/gu)) {
+        range.setStart(words.firstChild, match.index)
+        range.setEnd(words.firstChild, match.index + match[0].length)
+        const r = range.getBoundingClientRect()
+        if (r.top < box.bottom) ctx.fillText(match[0], r.left - box.left, r.top - box.top + r.height * 0.53)
+      }
+    } else ctx.fillText(title, 0, h * 0.53)
     const samples = ctx.getImageData(0, 0, w, h).data
-    const size = Math.max(3, Math.round(h / 14))
+    const size = Math.max(3, Math.round(parseFloat(style.lineHeight) / 14))
     const pixels: { x: number; y: number; drift: number }[] = []
     for (let x = 0; x < w; x += size) {
       for (let y = 0; y < h; y += size) {
@@ -40,7 +86,6 @@ export function AuthTitle({ title }: { title: string }) {
 
     canvas.height = h + 80
     node.appendChild(canvas)
-    const words = node.querySelector('span')!
     timeline.current ||= performance.now() + (document.documentElement.dataset.nav === 'morph' ? 110 : 0)
     const start = timeline.current
     let id = 0
@@ -50,8 +95,8 @@ export function AuthTitle({ title }: { title: string }) {
       canvas.remove()
     }
     const draw = (now: number) => {
-      const t = Math.max(0, (now - start) / 440)
-      if (t >= 1 || media.matches || node.clientWidth !== w) return finish()
+      const t = Math.max(0, (now - start) / duration)
+      if (t >= 1 || media.matches || node.clientWidth !== w || node.clientHeight !== h) return finish()
       const edge = (1 - (1 - t) ** 2.4) * (w + 130) - 130
       words.style.clipPath = `inset(-10px ${w - edge}px -10px -8px)`
       ctx.clearRect(0, 0, w, canvas.height)
@@ -66,13 +111,13 @@ export function AuthTitle({ title }: { title: string }) {
     }
     draw(performance.now())
     return finish
-  }, [title])
+  }, [title, duration, fit])
 
   return (
     <h1 id="auth-title" ref={heading}>
       <span>
         {title}
-        <i aria-hidden />
+        <i aria-hidden style={fit ? { animationDelay: duration - 60 + 'ms' } : undefined} />
       </span>
     </h1>
   )

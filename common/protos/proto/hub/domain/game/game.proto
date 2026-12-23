@@ -28,6 +28,14 @@ message GameInfo {
     // The game's Steam app id; set only in the steam mode, where it is what makes two
     // stations' games one game.
     uint32 steam_app_id = 16;
+    // Estimates for a catalog entry, never the player's own time.
+    TimeToBeat time_to_beat = 17;
+}
+
+message TimeToBeat {
+    uint32 main_seconds = 1;
+    uint32 extras_seconds = 2;
+    uint32 complete_seconds = 3;
 }
 
 // Represents a collection of games with a hash for versioning

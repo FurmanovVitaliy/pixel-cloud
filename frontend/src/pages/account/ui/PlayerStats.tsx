@@ -1,3 +1,4 @@
+import { playDuration } from '@/entities/game'
 import { Clock3, Server } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
@@ -35,12 +36,6 @@ function Coin() {
   )
 }
 
-function duration(ms: number, precise = false) {
-  const minutes = Math.floor(ms / 60_000)
-  if (minutes < 60) return minutes + ' min'
-  return Math.floor(minutes / 60) + ' h' + (precise && minutes % 60 ? ' ' + (minutes % 60) + ' min' : '')
-}
-
 function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: ReactNode }) {
   return (
     <div>
@@ -57,8 +52,8 @@ export function StatsStrip({ stats }: { stats?: PlayerStats }) {
   return (
     <dl className="account-stats tabular">
       <Stat icon={<Coin />} label="Pixels" value={stats?.points} />
-      <Stat icon={<Clock3 aria-hidden />} label="Played" value={stats && duration(stats.playedMs)} />
-      <Stat icon={<Server aria-hidden />} label="Hosted" value={stats && duration(stats.hostedMs)} />
+      <Stat icon={<Clock3 aria-hidden />} label="Played" value={stats && playDuration(stats.playedMs)} />
+      <Stat icon={<Server aria-hidden />} label="Hosted" value={stats && playDuration(stats.hostedMs)} />
     </dl>
   )
 }
@@ -155,7 +150,7 @@ function FeaturedGame({ stats, games }: { stats: PlayerStats; games: Game[] }) {
         {last ? (
           <span className="block truncate text-[13px] text-muted" title={last.endedAt.toLocaleString()}>
             Last session{last.gameId !== game?.id && ' · ' + (recent?.name ?? 'Another game')} ·{' '}
-            {duration(last.playedMs, true)}
+            {playDuration(last.playedMs, true)}
           </span>
         ) : !stats.sessions && !game ? (
           <span className="text-[13px] text-muted">Play to unlock your first badge.</span>

@@ -52,6 +52,7 @@ type Summary struct {
 	Sessions       int64
 	// FavoriteGame is the game with the most time; empty with no sessions.
 	FavoriteGame string
+	GamePlayedMS map[string]int64
 	Last         *Last
 	Guests       int64
 	Points       int64
@@ -126,9 +127,17 @@ func (s *Service) Get(ctx context.Context, userID int64) (Summary, error) {
 		Guests:   guests,
 	}
 
+	if len(games) > 0 {
+		sum.GamePlayedMS = make(map[string]int64, len(games))
+	}
+
 	var most int64
+
 	for game, ms := range games {
-		if n := number(ms); n > most || (n == most && game < sum.FavoriteGame) {
+		n := number(ms)
+
+		sum.GamePlayedMS[game] = n
+		if n > most || (n == most && game < sum.FavoriteGame) {
 			most, sum.FavoriteGame = n, game
 		}
 	}

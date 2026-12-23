@@ -1,9 +1,5 @@
 @import './accountPlay.css';
-@import './accountPanel.css';
 
-.account-light {
-  background: radial-gradient(ellipse 75% 75% at 50% 0%, var(--color-glow), transparent 85%);
-}
 .account {
   --space: clamp(10px, 7dvh - 40px, 48px);
   --row: clamp(44px, 6.1dvh, 68px);
@@ -13,22 +9,6 @@
   padding: var(--space) 6px;
   margin-inline: -6px;
   padding-bottom: max(min(var(--space), 20px), env(safe-area-inset-bottom));
-}
-.account,
-.account-panel {
-  --curve: 0.27;
-  --frame: 17px;
-}
-@supports (corner-shape: superellipse(1.5)) {
-  .account,
-  .account-panel {
-    --curve: 0.36;
-    --frame: 23px;
-  }
-  :is(.account, .account-panel) :is(button, input, a, .account-list, .account-avatar, .game-poster),
-  .account-panel {
-    corner-shape: superellipse(1.5);
-  }
 }
 .account-profile,
 .account-logout,
@@ -117,7 +97,7 @@
   gap: var(--space);
   min-width: 0;
 }
-:is(.account, .account-panel) h2 {
+.account h2 {
   font: 700 clamp(21px, min(1.72vw, 2.8dvh), 28px)/1.2 var(--font-sans);
   letter-spacing: -0.04em;
 }

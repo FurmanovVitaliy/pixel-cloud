@@ -88,6 +88,7 @@ func TestLibraryStorage_SteamGamesAndCatalogNames(t *testing.T) {
 	s := newLibrary(t)
 
 	first := library.Game{ID: library.SteamGameID(10), Name: "Doom", SteamAppID: 10}
+	first.TimeToBeat = library.TimeToBeat{Main: 1200, Extras: 2600, Complete: 5000}
 	second := library.Game{ID: library.SteamGameID(20), Name: "Doom", SteamAppID: 20}
 
 	require.NoError(t, s.AddGame(ctx, first))
@@ -105,6 +106,7 @@ func TestLibraryStorage_SteamGamesAndCatalogNames(t *testing.T) {
 	got, err := s.Game(ctx, first.ID)
 	require.NoError(t, err)
 	assert.Equal(t, uint32(10), got.SteamAppID)
+	assert.Equal(t, first.TimeToBeat, got.TimeToBeat)
 
 	_, ok, err = s.CatalogName(ctx, "doom_folder")
 	require.NoError(t, err)

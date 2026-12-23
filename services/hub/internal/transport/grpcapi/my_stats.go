@@ -20,7 +20,7 @@ func (h *hubSignalingAPI) MyStats(ctx context.Context, _ *pb.MyStatsRequest) (*p
 
 	resp := &pb.MyStatsResponse{
 		PlayedMs: sum.Played.Milliseconds(), HostedMs: sum.Hosted.Milliseconds(), Sessions: sum.Sessions,
-		FavoriteGameId: sum.FavoriteGame, Guests: sum.Guests, Points: sum.Points,
+		FavoriteGameId: sum.FavoriteGame, Guests: sum.Guests, Points: sum.Points, GamePlayedMs: sum.GamePlayedMS,
 	}
 
 	if sum.Last != nil {

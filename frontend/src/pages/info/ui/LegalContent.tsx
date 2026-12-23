@@ -25,7 +25,7 @@ const DOCS: Doc[] = [
         [
           'Your Steam ID: Steam tells it to us when you link your account on Steam’s own sign-in page. We never see or keep your Steam password.',
           'The picture of your Steam profile: we ask Steam for its address when the site shows you, at most once an hour, and show it as your picture on the site in place of the one from your other sign-in.',
-          'The list of games your Steam account owns: we ask Steam for it when you open the library, start a game or press Refresh. We ask only for your own account, only while you use the site, and use it only to show which games you can play.',
+          'When you open the library, start a game or press Refresh, we ask Steam which games you own. We use this to check what you can play and display playtime and last played dates when available.',
         ],
       ],
       [
@@ -33,6 +33,7 @@ const DOCS: Doc[] = [
         [
           'Your Steam ID is kept encrypted in the site’s database, on the server hosting this deployment, until you unlink Steam or your account is deleted. The address of your Steam profile picture is kept on the same server for no longer than an hour, as the list of your games is, and not in the database; the picture itself stays on Steam’s servers, and your browser loads it from them. The site operator may keep encrypted backups of the database.',
           'The list of your games is kept on the same server for at most one hour, then asked for again. It is not in the backups.',
+          'Opening Steam achievements requests your unlocks for that game. The site shows counts and recent unlocks to you. The server does not store them. Playtime and last played dates expire with the cached list of games.',
           'When you play, the Steam client runs on the station running your game. It keeps its sign-in files there during the game; between games they are kept encrypted with your saved games on the server and in the operator’s backups.',
         ],
       ],

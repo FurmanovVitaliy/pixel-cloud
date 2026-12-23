@@ -506,12 +506,33 @@ message SteamLibrary {
     int64 refreshed_at = 4;
     // unavailable: Steam did not answer; the owned games are not known.
     bool unavailable = 5;
+    // Whether the client may opt in to achievements for a game in owned_game_ids.
+    bool achievements_supported = 6;
+    map<string, SteamGamePlaytime> playtime = 7;
+}
+
+message SteamGamePlaytime {
+    int64 played_ms = 1;
+    int64 last_played_at_ms = 2;
+}
+
+message SteamAchievements {
+    uint32 total = 1;
+    uint32 unlocked = 2;
+    repeated RecentAchievement recent = 3;
+}
+
+message RecentAchievement {
+    string name = 1;
+    // Unix seconds, if reported by Steam.
+    uint32 unlocked_at = 2;
 }
 
 message RefreshSteamLibraryRequest {}
 
 message GameRequest {
     string id = 1 [(validate.rules).string = {uuid: true}];
+    bool include_achievements = 2;
 }
 
 message GameResponse {
@@ -519,6 +540,8 @@ message GameResponse {
     Mode mode = 2;
     // steam: the logged-in player's Steam games, in the steam mode only.
     SteamLibrary steam = 3;
+    // Only on explicit request for the signed-in player's own game.
+    SteamAchievements achievements = 4;
 }
 
 /* Messages for StationNodeHub Service 
@@ -650,6 +673,8 @@ message MyStatsResponse {
     int64 guests = 6;
     int64 points = 7;
     repeated Badge badges = 8;
+    // Connected time per library game, for this player only.
+    map<string, int64> game_played_ms = 9;
 }
 
 // The player is identified by the login cookies.

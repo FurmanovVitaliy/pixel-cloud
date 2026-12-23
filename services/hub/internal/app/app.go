@@ -171,7 +171,10 @@ func (a *App) assemble(ctx context.Context, log *slog.Logger, cfg *config.Config
 		steamCatalog = imagecheck.SteamCatalog{Next: steamCatalog, Checker: imagecheck.New(log)}
 
 		a.library.WithSteamCatalog(steamCatalog)
-		playService.WithSteamLibraries(steam.NewLibraries(steamapi.New(steamapi.DefaultBaseURL, cfg.Steam.WebAPIKey, cfg.Steam.Timeout), rdb, cfg.Steam.OwnedTTL))
+
+		steamClient := steamapi.New(steamapi.DefaultBaseURL, cfg.Steam.WebAPIKey, cfg.Steam.Timeout)
+		playService.WithSteamLibraries(steam.NewLibraries(steamClient, rdb, cfg.Steam.OwnedTTL)).
+			WithSteamAchievements(steamClient)
 	}
 
 	gameLibraryAPI := grpcapi.NewHubAPI(playService, a.library)

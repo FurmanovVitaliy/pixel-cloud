@@ -20,9 +20,28 @@ import (
 type Library struct {
 	// Visible: the profile shows its games. When it does not, AppIDs is empty and nothing
 	// is known of the player's games.
-	Visible   bool      `json:"visible"`
-	AppIDs    []uint32  `json:"app_ids"`
-	FetchedAt time.Time `json:"fetched_at"`
+	Visible   bool                `json:"visible"`
+	AppIDs    []uint32            `json:"app_ids"`
+	FetchedAt time.Time           `json:"fetched_at"`
+	Playtime  map[uint32]Playtime `json:"playtime,omitempty"`
+}
+
+// Playtime uses milliseconds for both the total and the last Unix timestamp.
+type Playtime struct {
+	PlayedMS       int64 `json:"played_ms"`
+	LastPlayedAtMS int64 `json:"last_played_at_ms"`
+}
+
+// Achievements is the on-demand response for one player and game. It is not cached with Library.
+type Achievements struct {
+	Total, Unlocked uint32
+	Recent          []Unlock
+}
+
+// Unlock identifies a recently earned achievement.
+type Unlock struct {
+	Name       string
+	UnlockedAt uint32 // Unix seconds
 }
 
 // Owns tells whether the library has the app.

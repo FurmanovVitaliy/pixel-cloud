@@ -53,3 +53,36 @@ func TestPegiAge(t *testing.T) {
 		assert.Equal(t, age, pegiAge(rating), rating)
 	}
 }
+
+func TestGetTimeToBeat(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		body   string
+		status int
+		want   [3]uint32
+	}{
+		{`[{"hastily":1800,"normally":3600,"completely":7200}]`, http.StatusOK, [3]uint32{1800, 3600, 7200}},
+		{`[{"normally":90}]`, http.StatusOK, [3]uint32{0, 90, 0}},
+		{`[]`, http.StatusOK, [3]uint32{}},
+		{"", http.StatusTooManyRequests, [3]uint32{}},
+	} {
+		site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, err := io.ReadAll(r.Body)
+			assert.NoError(t, err)
+			assert.Equal(t, http.MethodPost, r.Method)
+			assert.Equal(t, "/game_time_to_beats", r.URL.Path)
+			assert.Equal(t, "id", r.Header.Get("Client-ID"))
+			assert.Equal(t, "Bearer token", r.Header.Get("Authorization"))
+			assert.Equal(t, "fields hastily,normally,completely; where game_id = 123; limit 1;", string(body))
+			w.WriteHeader(tc.status)
+			_, _ = w.Write([]byte(tc.body))
+		}))
+		t.Cleanup(site.Close)
+		client := &Client{config: &Config{ClientID: "id", APIToken: "token", QueryTimeout: time.Second}, http: site.Client(), api: site.URL + "/"}
+		main, extras, complete := client.GetTimeToBeat(t.Context(), 123)
+		assert.Equal(t, tc.want, [3]uint32{main, extras, complete})
+		main, extras, complete = client.GetTimeToBeat(t.Context(), 0)
+		assert.Equal(t, [3]uint32{}, [3]uint32{main, extras, complete})
+	}
+}

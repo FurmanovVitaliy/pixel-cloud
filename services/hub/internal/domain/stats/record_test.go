@@ -64,6 +64,7 @@ func TestRecord_PlayerAndHost(t *testing.T) {
 	assert.Equal(t, 3*time.Hour+time.Minute, a.Played)
 	assert.Equal(t, int64(3), a.Sessions)
 	assert.Equal(t, "doom", a.FavoriteGame)
+	assert.Equal(t, map[string]int64{"doom": (2 * time.Hour).Milliseconds(), "quake": time.Hour.Milliseconds(), "solo": time.Minute.Milliseconds()}, a.GamePlayedMS)
 	assert.Equal(t, &stats.Last{GameID: "solo", Played: time.Minute.Milliseconds(), EndedAt: ended.Add(2 * time.Hour)}, a.Last)
 	assert.Zero(t, a.Hosted)
 	assert.Equal(t, int64(3+10), a.Points, "3 h and the first session")

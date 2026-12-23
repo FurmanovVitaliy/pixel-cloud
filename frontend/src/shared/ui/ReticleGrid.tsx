@@ -20,6 +20,7 @@ export function ReticleGrid({ className = '' }: { className?: string }) {
 
   useEffect(() => {
     const canvas = ref.current
+    if (!window.CanvasRenderingContext2D) return
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
     const live =

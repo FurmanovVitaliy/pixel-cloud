@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-type Preference = 'sounds' | 'haptics' | 'grid'
-const defaults = { sounds: 'On', haptics: 'On', grid: 'Reactive' }
+const defaults = { sounds: 'On', haptics: 'On', grid: 'Reactive', view: 'Reel', density: 'Balanced', light: 'Soft' }
+type Preference = keyof typeof defaults
 const listeners = new Set<() => void>()
 const key = (name: Preference) => 'pixelcloud.ui.' + name
 

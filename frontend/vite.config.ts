@@ -21,6 +21,8 @@ export default defineConfig({
   // Layers import each other through one root: @/shared/ui, @/entities/game (.agents/services/frontend.md).
   resolve: { alias: { '@': resolve(import.meta.dirname, 'src') } },
   build: {
+    // Compress the shared control styles together and load them before a route transition.
+    cssCodeSplit: false,
     // Keep even small font subsets out of the stylesheet so unicode-range can skip them.
     assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     rolldownOptions: {
@@ -30,7 +32,9 @@ export default defineConfig({
           // so a form does not need a separate request for every small helper.
           groups: [
             { name: 'initial', tags: ['$initial'], priority: 10 },
-            { name: 'shared', minShareCount: 2 },
+            { name: 'shared', minShareCount: 2, priority: 6 },
+            // Both are idle-prefetched and share the settings panel. Keep unrelated routes separate.
+            { name: 'collection', test: /[/\\]pages[/\\](library|account)[/\\]/, priority: 5 },
           ],
         },
       },

@@ -1,0 +1,328 @@
+.lib-details {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  padding: var(--gap) 6px 12px;
+}
+.lib-info {
+  --space: clamp(12px, 2.7cqh, 26px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  font-size: clamp(14px, 1.8cqw, 16px);
+  line-height: 1.5;
+}
+.lib-info > * {
+  flex-shrink: 0;
+}
+.lib-info header {
+  display: grid;
+  grid-template-columns: clamp(96px, min(22cqh, 22cqw), 186px) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space) clamp(14px, 3.6cqw, 36px);
+}
+.lib-details header .lib-art {
+  grid-row: span 2;
+  align-self: start;
+}
+.lib-details .auth-heading h1 {
+  font-size: clamp(24px, min(5.5cqw, 7cqh), 52px);
+  line-height: 1.09;
+}
+.lib-details .lib-actions {
+  align-self: start;
+}
+.lib-details .lib-facts {
+  margin-top: clamp(6px, 1.6cqh, 14px);
+}
+.lib-shots {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(6px, 1.3cqw, 14px);
+}
+.lib-shots button {
+  border-radius: min(2.4cqw, 14px);
+  cursor: zoom-in;
+}
+.lib-shots img {
+  max-height: max(44px, 17cqh);
+}
+.account-panel:has([data-shot]) {
+  width: min(100%, 1280px, 160dvh);
+}
+.lib-synopsis {
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-muted);
+}
+.lib-synopsis span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.lib-insights {
+  display: grid;
+  align-items: start;
+  gap: var(--space) clamp(16px, 3cqw, 32px);
+}
+.lib-personal {
+  display: grid;
+  align-content: start;
+  gap: var(--space);
+  min-width: 0;
+}
+.lib-personal:empty {
+  display: none;
+}
+.lib-personal .game-scale {
+  font-size: clamp(12px, 1.6cqw, 14px);
+}
+.lib-specs {
+  padding: 0 clamp(14px, 2cqw, 22px);
+  background: color-mix(in srgb, var(--color-ground) 70%, transparent);
+  border: 1px solid #ffffff1a;
+  border-radius: var(--frame);
+  corner-shape: superellipse(1.5);
+}
+.lib-specs summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  cursor: pointer;
+}
+.lib-specs summary::-webkit-details-marker {
+  display: none;
+}
+.lib-specs[open] svg {
+  transform: rotate(180deg);
+}
+.lib-specs dl {
+  padding-bottom: 6px;
+}
+.lib-specs summary h2 {
+  font-size: clamp(16px, 2.2cqw, 20px);
+  margin: 0;
+}
+.lib-specs dl > div {
+  padding-block: clamp(6px, 1cqh, 10px);
+}
+.lib-specs dl > div + div {
+  border-top: 1px solid #ffffff12;
+}
+.lib-specs dl > div,
+.lib-history > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.lib-specs dt,
+.lib-history dt {
+  flex: none;
+  color: var(--color-muted);
+}
+.lib-specs dd,
+.lib-history dd {
+  text-align: right;
+  font-weight: 650;
+}
+.lib-specs dl,
+.lib-history,
+.lib-earned {
+  font-size: clamp(13px, 1.6cqw, 14px);
+}
+.lib-history {
+  display: grid;
+  row-gap: 4px;
+}
+.lib-earned {
+  display: grid;
+  gap: 10px;
+}
+.lib-earned > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 680;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: calc(44px * var(--curve));
+  padding: 0 12px;
+}
+.lib-earned progress {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  background: var(--color-line);
+  border: none;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.lib-earned progress::-webkit-progress-bar {
+  background: transparent;
+}
+.lib-earned progress::-webkit-progress-value {
+  background: var(--color-ember);
+}
+.lib-earned progress::-moz-progress-bar {
+  background: var(--color-ember);
+}
+.lib-earned svg {
+  transition: transform var(--dur-3) var(--ease-out-expo);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lib-synopsis:hover {
+    color: var(--color-ink);
+  }
+  .lib-earned > button:hover {
+    background: var(--color-raised);
+  }
+}
+@container (width >= 565px) {
+  .lib-insights:has(.lib-specs):has(.lib-personal:not(:empty)) {
+    grid-template-columns: minmax(0, 1.36fr) minmax(226px, 1fr);
+  }
+}
+@container (height < 600px) {
+  .lib-details .lib-actions {
+    --control: 44px;
+  }
+  .lib-info {
+    --space: 12px;
+    font-size: 14px;
+  }
+  .lib-personal .game-scale {
+    gap: 5px;
+  }
+}
+@container (height < 565px) and (width >= 565px) {
+  .lib-info {
+    --space: 9px;
+  }
+  .lib-info header {
+    grid-template-columns: min(20cqh, 20cqw) minmax(0, 1fr);
+  }
+  .lib-details .auth-heading h1 {
+    font-size: min(5cqw, 6cqh);
+  }
+  .lib-shots img {
+    max-height: max(44px, 15cqh);
+  }
+  .lib-synopsis span {
+    -webkit-line-clamp: 1;
+  }
+}
+@container (width < 565px) {
+  .lib-details header {
+    grid-template-columns: 22% minmax(0, 1fr);
+    row-gap: 10px;
+    align-items: center;
+  }
+  .lib-details header .lib-art {
+    grid-row: auto;
+  }
+  .lib-details .lib-actions {
+    grid-column: span 2;
+    --control: 44px;
+    gap: 6px;
+  }
+  .lib-details .lib-actions > :not(.lib-pin) {
+    padding: 0 10px;
+    font-size: 13px;
+    width: auto;
+  }
+  .lib-details .auth-submit {
+    flex: 1;
+  }
+  .lib-details .lib-facts {
+    gap: 8px;
+    font-size: 12px;
+  }
+}
+@container (height < 420px) {
+  .lib-details .auth-heading h1 {
+    font-size: 20px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .lib-info {
+    --space: 10px;
+    font-size: 13px;
+  }
+}
+@container (height < 425px) {
+  .lib-synopsis span {
+    -webkit-line-clamp: 1;
+  }
+  .lib-info {
+    --space: 8px;
+  }
+  .lib-details header {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+  }
+  .lib-details header .lib-art {
+    display: none;
+  }
+  .lib-details .lib-actions {
+    width: 100%;
+  }
+}
+
+@container (height < 375px) {
+  .lib-details header .lib-facts {
+    display: none;
+  }
+  .lib-info {
+    --space: 6px;
+  }
+}
+@container (height < 500px) and (width < 565px) {
+  .lib-insights:has(.lib-specs:not([open])):has(.lib-earned [aria-expanded='false']) {
+    grid-template-columns: minmax(0, 1.65fr) minmax(92px, 1fr);
+    column-gap: 6px;
+  }
+  .lib-insights .lib-personal:not(:empty) {
+    display: contents;
+  }
+  .lib-insights:has(.lib-specs:not([open])):has(.lib-earned [aria-expanded='false']) .game-scale {
+    grid-column: 1/-1;
+  }
+  .lib-earned > button {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+  .lib-earned [aria-expanded='false'] .tabular {
+    display: none;
+  }
+  .lib-specs summary h2 {
+    font-size: 14px;
+  }
+  .lib-specs summary {
+    min-height: 42px;
+  }
+}
+@container (height < 300px) and (width < 380px) {
+  .lib-earned button span span {
+    display: none;
+  }
+  .lib-earned .flex-1::first-letter {
+    text-transform: uppercase;
+  }
+  .lib-info:has(.lib-shots) .lib-synopsis {
+    order: 1;
+  }
+}

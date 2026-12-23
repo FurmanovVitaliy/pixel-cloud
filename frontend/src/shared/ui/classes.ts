@@ -9,10 +9,8 @@ export const buttonBase =
 
 // A picked chip takes the ember edge. Shared by the filter chips (categories, rating, years).
 export function chipClass(on: boolean) {
-  return `press tap-44 inline-flex h-9 items-center gap-1.5 rounded-[8px] border px-3 text-left text-[13px] font-semibold transition-[border-color,background-color,color,transform] duration-(--dur-2) ease-out-expo disabled:pointer-events-none disabled:opacity-40 ${
-    on
-      ? 'border-ember bg-ember/10 text-ink'
-      : 'border-line text-ink/85 hover:border-[#4a4a4a] hover:bg-raised active:bg-raised'
+  return `press tap-44 inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-left text-[13px] font-semibold transition-colors disabled:opacity-40 ${
+    on ? 'border-ember bg-ember/10 text-ink' : 'border-line hover:bg-raised'
   }`
 }
 

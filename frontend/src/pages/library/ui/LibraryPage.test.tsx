@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import type { Catalog, Game } from '@/shared/api/types'
@@ -10,7 +10,17 @@ import { LibraryPage } from './LibraryPage'
 const list = vi.hoisted(() => vi.fn())
 
 vi.mock('@/shared/api/games', () => ({
-  gamesApi: { list, current: vi.fn(), refreshSteam: vi.fn() },
+  gamesApi: {
+    list,
+    current: vi.fn(),
+    achievements: vi.fn(),
+    refreshSteam: vi.fn(),
+    stats: async () => ({
+      last: { gameId: 'B', playedMs: 6540000, endedAt: new Date() },
+      gamePlayedMs: { B: 7200000 },
+    }),
+  },
+  steamStoreUrl: (id: number) => `https://store.steampowered.com/app/${id}/`,
   absoluteUrl: (url: string) => url,
   sized: (url: string) => url,
 }))
@@ -26,6 +36,8 @@ afterEach(() => {
   cleanup()
   vi.useRealTimers()
   list.mockReset()
+  vi.mocked(gamesApi.achievements).mockReset()
+  localStorage.clear()
 })
 
 const game = (name: string): Game => ({
@@ -117,6 +129,7 @@ it('opens on the games tab the player picked last time', async () => {
   }
 
   localStorage.clear()
+  localStorage.setItem('pixelcloud.ui.view', 'Grid')
   await open()
   // The player's own games first, until they pick otherwise.
   expect(screen.queryByRole('heading', { name: 'Other' })).toBeNull()
@@ -147,13 +160,108 @@ async function openWith(c: Catalog) {
   )
 }
 
-// Four covers across an iPad mini held upright were narrower than a phone's two (157 px against
-// 162), and most names broke onto two lines: a tablet upright keeps three columns.
-it('lays a tablet held upright out in three columns', async () => {
-  await openWith(catalog('Hades'))
-  const grid = (await screen.findByRole('heading', { name: 'Hades' })).closest('ul')!
-  expect(grid.className.split(' ')).toContain('tablet-portrait:grid-cols-3')
-  expect(grid.className.split(' ')).toContain('md:grid-cols-4')
+function click(name: string) {
+  fireEvent.click(screen.getByRole('button', { name }))
+}
+
+it('wraps the reel and keeps the selected game when switching view', async () => {
+  await openWith({ games: [game('A'), game('B'), game('C')], mode: 'MODE_CIRCLE' })
+  await screen.findByRole('heading', { name: 'A' })
+  click('Previous game')
+  expect(screen.getByRole('link', { name: 'Play now' }).getAttribute('href')).toBe('/session/C')
+  fireEvent.keyDown(window, { key: 'ArrowRight' })
+  expect(screen.getByRole('heading', { name: 'A' })).toBeTruthy()
+  click('Next game')
+  click('Split')
+  expect(screen.getByRole('heading', { name: 'B' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'B' }).getAttribute('aria-pressed')).toBe('true')
+  expect(await screen.findByText(/1 h 49 min/)).toBeTruthy()
+  click('C')
+  expect(screen.queryByText(/1 h 49 min/)).toBeNull()
+  expect(screen.getByRole('link', { name: 'Full page' }).getAttribute('href')).toBe('/game/C')
+  click('Reel')
+  expect(screen.getByRole('heading', { name: 'C' })).toBeTruthy()
+})
+
+it('keeps Steam and PixelCloud totals separate and hides missing play history in Split', async () => {
+  localStorage.setItem('pixelcloud.ui.view', 'Split')
+  await openWith({
+    games: [game('B'), game('C')],
+    mode: 'MODE_STEAM',
+    steam: {
+      linked: true,
+      visible: true,
+      unavailable: false,
+      ownedGameIds: ['B', 'C'],
+      playtime: { B: { playedMs: 9900000, lastPlayedAt: new Date() } },
+    },
+  })
+  expect(await screen.findByText('2 h')).toBeTruthy()
+  expect(screen.getByText('2 h 45 min')).toBeTruthy()
+  expect(screen.getByText('Last played on Steam')).toBeTruthy()
+  click('C')
+  expect(screen.queryByText(/playtime|Last played|Last session/)).toBeNull()
+})
+
+it('remembers the chosen layout, density and pins while changing search results', async () => {
+  const games = [game('Hades'), game('Portal')]
+  await openWith({ games, mode: 'MODE_CIRCLE' })
+  await screen.findByRole('heading', { name: 'Hades' })
+  click('Customize library')
+  const dialog = within(screen.getByRole('dialog'))
+  for (const name of ['Grid', 'Compact', 'Vivid', 'Calm', 'Done']) fireEvent.click(dialog.getByRole('button', { name }))
+  expect(screen.getByRole('heading', { name: 'Hades' }).closest('[data-density]')?.getAttribute('data-density')).toBe(
+    'Compact',
+  )
+  expect(localStorage.getItem('pixelcloud.ui.light')).toBe('Vivid')
+  expect(localStorage.getItem('pixelcloud.ui.grid')).toBe('Calm')
+  click('Pin Portal')
+  const list = screen.getByRole('list')
+  expect(list.firstElementChild?.textContent).toContain('Portal')
+  expect(list.children).toHaveLength(2)
+  expect(screen.queryByRole('heading', { name: /Pinned/ })).toBeNull()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'had' } })
+  expect(screen.queryByRole('button', { name: 'Unpin Portal' })).toBeNull()
+  cleanup()
+  await openWith({ games, mode: 'MODE_CIRCLE' })
+  const selected = await screen.findByRole('button', { name: 'Unpin Portal' })
+  expect(selected.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(selected)
+  expect(screen.getByRole('list').firstElementChild?.textContent).toContain('Hades')
+})
+
+it('never offers Play for an unowned Steam game, including after a filter change', async () => {
+  await openWith({
+    games: [
+      { ...game('Other'), steamAppId: 123, genres: ['Puzzle'] },
+      { ...game('Zed'), genres: ['Adventure'] },
+    ],
+    mode: 'MODE_STEAM',
+    steam: { linked: true, visible: true, unavailable: false, ownedGameIds: ['Zed'] },
+  })
+  await screen.findByRole('heading', { name: 'Zed' })
+  fireEvent.click(screen.getByRole('button', { name: /All games/ }))
+  click('Filters')
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Puzzle' }))
+  click('Show 1 game')
+  expect(screen.queryByRole('link', { name: 'Play now' })).toBeNull()
+  expect(screen.getByRole('link', { name: 'Steam store' }).getAttribute('href')).toContain('/app/123/')
+  click('Split')
+  expect(screen.getByRole('heading', { name: 'Other' })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Play now' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: /Screenshots/ })).toBeNull()
+})
+
+it('search and modal controls never page the reel with arrow keys', async () => {
+  await openWith({ games: [game('A'), game('B')], mode: 'MODE_CIRCLE' })
+  await screen.findByRole('heading', { name: 'A' })
+  fireEvent.keyDown(window, { key: '/' })
+  const input = screen.getByRole('searchbox')
+  expect(document.activeElement).toBe(input)
+  fireEvent.keyDown(input, { key: 'ArrowRight' })
+  click('Filters')
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowLeft' })
+  expect(screen.getByRole('heading', { name: 'A' })).toBeTruthy()
 })
 
 // An empty library shows its empty state alone: "My games (0) / All games (0)" above it split
@@ -205,9 +313,84 @@ it('lays a Steam notice across the whole row', async () => {
   ]) {
     await openWith({ games: [game('Hades')], mode: 'MODE_STEAM', steam })
     const text = await screen.findByText(/Steam profile hides|Steam did not tell us/)
-    const holder = text.closest('div.rounded-\\[10px\\]')!.parentElement!
+    const holder = text.closest('.lib-notices > div')!
     expect(holder.className.split(' ')).toContain('w-full')
     expect(holder.className.split(' ')).not.toContain('ml-auto')
     cleanup()
   }
+})
+
+it('keeps pins in the same list and moves them ahead of the other games in Grid and Split', async () => {
+  localStorage.setItem('pixelcloud.ui.view', 'Grid')
+  await openWith({ games: [game('A'), game('B'), game('C'), game('D')], mode: 'MODE_CIRCLE' })
+  await screen.findByRole('heading', { name: 'A' })
+  const order = () => Array.from(screen.getByRole('list').children, (el) => el.getAttribute('data-flip'))
+  click('Pin D')
+  click('Pin C')
+  expect(order()).toEqual(['C', 'D', 'A', 'B'])
+  click('Split')
+  expect(order()).toEqual(['C', 'D', 'A', 'B'])
+  expect(screen.queryByRole('heading', { name: /Pinned|My games|All games/ })).toBeNull()
+  click('Unpin C')
+  expect(order()).toEqual(['D', 'A', 'B', 'C'])
+})
+
+it('shows details and one time scale, fetching achievements only for the chosen owned game', async () => {
+  localStorage.setItem('pixelcloud.ui.view', 'Split')
+  vi.mocked(gamesApi.achievements).mockResolvedValueOnce({ total: 77, unlocked: 21, recent: [{ name: 'Explorer' }] })
+  await openWith({
+    games: [
+      {
+        ...game('B'),
+        developer: 'Campo Santo',
+        publisher: 'Panic',
+        genres: ['Adventure'],
+        steamAppId: 892970,
+        timeToBeat: { mainSeconds: 14400, extrasSeconds: 21600, completeSeconds: 43200 },
+      },
+      { ...game('C'), steamAppId: 123 },
+    ],
+    mode: 'MODE_STEAM',
+    steam: {
+      linked: true,
+      visible: true,
+      unavailable: false,
+      achievementsSupported: true,
+      ownedGameIds: ['B'],
+      playtime: { B: { playedMs: 3600000, lastPlayedAt: null } },
+    },
+  })
+  expect(await screen.findByText('Campo Santo')).toBeTruthy()
+  expect(screen.getByText('Panic')).toBeTruthy()
+  expect(screen.queryByRole('tab')).toBeNull()
+  expect(await screen.findByText(/50% of Main Story/)).toBeTruthy()
+  expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('17')
+  expect(gamesApi.achievements).not.toHaveBeenCalled()
+  click('Steam achievements')
+  expect(await screen.findByText('Explorer')).toBeTruthy()
+  expect(screen.getByRole('progressbar', { name: 'Achievements unlocked' }).getAttribute('value')).toBe('21')
+  expect(gamesApi.achievements).toHaveBeenCalledWith('B', expect.any(AbortSignal))
+  click('Steam achievements')
+  expect(screen.queryByText('Explorer')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /All games/ }))
+  click('C')
+  expect(screen.queryByRole('button', { name: 'Steam achievements' })).toBeNull()
+  expect(screen.queryByText('How long to beat')).toBeNull()
+  expect(gamesApi.achievements).toHaveBeenCalledTimes(1)
+})
+
+it('can retry a private or unavailable achievement list without hiding the game', async () => {
+  localStorage.setItem('pixelcloud.ui.view', 'Split')
+  vi.mocked(gamesApi.achievements).mockResolvedValueOnce(null).mockResolvedValueOnce({ total: 0 })
+  await openWith({
+    games: [{ ...game('A'), steamAppId: 892970 }],
+    mode: 'MODE_STEAM',
+    steam: { linked: true, visible: true, unavailable: false, achievementsSupported: true, ownedGameIds: ['A'] },
+  })
+  await screen.findByText('77h')
+  click('Steam achievements')
+  await screen.findByText('Steam achievements unavailable')
+  click('Try again')
+  expect(await screen.findByText(/No Steam achievements/)).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Play now' })).toBeTruthy()
 })

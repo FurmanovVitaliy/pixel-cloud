@@ -7,6 +7,8 @@ import type {
   Mode,
   PlayerEnv,
   PlayerStats,
+  SteamAchievements,
+  SteamGamePlaytime,
   SteamLibrary,
 } from './types'
 
@@ -19,20 +21,52 @@ export const sized = (url: string, size: string) => absoluteUrl(url).replace(/\/
 // grpc-gateway leaves out an enum at its zero value: no mode is the circle mode.
 const modeOf = (mode?: Mode): Mode => mode ?? 'MODE_CIRCLE'
 
+function parseSteam(raw?: SteamLibraryReply): SteamLibrary | undefined {
+  if (!raw) return undefined
+  let playtime: Record<string, SteamGamePlaytime> | undefined
+  if (raw.playtime) {
+    playtime = {}
+    for (const [id, entry] of Object.entries(raw.playtime)) {
+      const lastMs = Number(entry.lastPlayedAtMs ?? 0)
+      playtime[id] = {
+        playedMs: Number(entry.playedMs ?? 0),
+        lastPlayedAt: lastMs > 0 ? new Date(lastMs) : null,
+      }
+    }
+  }
+  return {
+    linked: !!raw.linked,
+    visible: !!raw.visible,
+    ownedGameIds: raw.ownedGameIds,
+    refreshedAt: raw.refreshedAt,
+    unavailable: !!raw.unavailable,
+    achievementsSupported: raw.achievementsSupported,
+    playtime,
+  }
+}
+
 export const gamesApi = {
   // The library, with the system's mode and, in the steam mode, the player's Steam games.
   list: () =>
-    request<Partial<Catalog>>('/games').then((r): Catalog => ({
+    request<CatalogReply>('/games').then((r): Catalog => ({
       games: r.games ?? [],
       mode: modeOf(r.mode),
-      steam: r.steam,
+      steam: parseSteam(r.steam),
     })),
   get: (id: string) =>
-    request<Partial<GameAccess> & { game: GameAccess['game'] }>(`/games/${encodeURIComponent(id)}`).then(
-      (r): GameAccess => ({ game: r.game, mode: modeOf(r.mode), steam: r.steam }),
-    ),
+    request<GameAccessReply>(`/games/${encodeURIComponent(id)}`).then((r): GameAccess => ({
+      game: r.game,
+      mode: modeOf(r.mode),
+      steam: parseSteam(r.steam),
+    })),
+  // Only request personal achievements when the player opens that game's achievements.
+  achievements: (id: string, signal: AbortSignal) =>
+    request<{ achievements?: SteamAchievements }>(`/games/${encodeURIComponent(id)}?includeAchievements=true`, {
+      signal,
+    }).then((r) => r.achievements ?? null),
   // Asks Steam again which games the player owns.
-  refreshSteam: () => request<SteamLibrary>('/games/steam/refresh', { method: 'POST', body: {} }),
+  refreshSteam: () =>
+    request<SteamLibraryReply>('/games/steam/refresh', { method: 'POST', body: {} }).then((r) => parseSteam(r)!),
   // The player is identified by the cookies.
   play: (gameId: string, playerEnv: PlayerEnv) =>
     request<{ success: boolean; sessionId: string }>('/play', {
@@ -74,6 +108,9 @@ export const gamesApi = {
         earned: !!b.earned,
         reward: Number(b.reward ?? 0),
       })),
+      gamePlayedMs: r.gamePlayedMs
+        ? Object.fromEntries(Object.entries(r.gamePlayedMs).map(([id, ms]) => [id, Number(ms ?? 0)]))
+        : undefined,
     })),
   iceServers: () => request<{ iceServers?: IceServerReply[] }>('/play/ice-servers').then((r) => r.iceServers ?? []),
 }
@@ -82,6 +119,25 @@ export const gamesApi = {
 export const steamStoreUrl = (appId: number) => `https://store.steampowered.com/app/${appId}/`
 
 type Int = string | number
+interface SteamLibraryReply {
+  linked?: boolean
+  visible?: boolean
+  ownedGameIds?: string[]
+  refreshedAt?: string
+  unavailable?: boolean
+  achievementsSupported?: boolean
+  playtime?: Record<string, { playedMs?: Int; lastPlayedAtMs?: Int }>
+}
+interface CatalogReply {
+  games?: Catalog['games']
+  mode?: Mode
+  steam?: SteamLibraryReply
+}
+interface GameAccessReply {
+  game: GameAccess['game']
+  mode?: Mode
+  steam?: SteamLibraryReply
+}
 interface StatsReply {
   playedMs?: Int
   hostedMs?: Int
@@ -91,4 +147,5 @@ interface StatsReply {
   guests?: Int
   points?: Int
   badges?: { id?: string; progress?: Int; goal?: Int; earned?: boolean; reward?: Int }[]
+  gamePlayedMs?: Record<string, Int>
 }

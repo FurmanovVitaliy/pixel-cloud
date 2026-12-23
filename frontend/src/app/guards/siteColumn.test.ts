@@ -16,7 +16,9 @@ const SOURCES = import.meta.glob<string>(['/src/**/*.{ts,tsx}', '!/src/**/*.test
 // left of it on 3440x1440. Every page and the bar now share one column token.
 it('gives the bar and every page one column on an ultrawide screen', () => {
   expect(css).toMatch(/--col-ultra:\s*calc\(100dvh \* 1\.75 \+ 10rem\);/)
-  expect(css).toContain('calc((100vw - var(--col-ultra)) / 2 + 5rem)')
+  // Filters now share the centered settings panel. Only the shell sets the library column.
+  expect(SOURCES['/src/pages/library/ui/LibraryPage.tsx']).not.toMatch(/max-w-\[\d{4}px\]/)
+  expect(css).toContain('--nav-edge: calc(max(0px, (100vw - var(--col-ultra)) / 2) + 5rem);')
   expect(SOURCES['/src/widgets/app-shell/ui/Nav.tsx']).toContain('ultra:max-w-(--col-ultra)')
   expect(SOURCES['/src/widgets/app-shell/ui/Layout.tsx']).toContain('ultra:max-w-(--col-ultra)')
   const other = Object.entries(SOURCES)

@@ -60,15 +60,17 @@ export function useLibraryFilters() {
       else p.set('to', String(t))
       return p
     }, SAME_PAGE)
-  const clearFilters = () =>
+  const clear = (search: boolean) =>
     setParams((p) => {
+      if (search) p.delete('q')
       p.delete('genre')
       p.delete('stars')
       p.delete('from')
       p.delete('to')
       return p
     }, SAME_PAGE)
-  const clearAll = () => setParams({}, SAME_PAGE)
+  const clearFilters = () => clear(false)
+  const clearAll = () => clear(true)
   const filterCount = picked.length + pickedStars.length + (from !== null || to !== null ? 1 : 0)
 
   // X clears the filters, as it does in the filters' window, while no window is open.

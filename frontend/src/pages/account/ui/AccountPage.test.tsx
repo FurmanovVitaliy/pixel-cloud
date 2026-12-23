@@ -87,6 +87,14 @@ it('stores gamepad feedback and uses the library’s existing sort order', async
   fireEvent.click(screen.getByText('Customize library'))
   fireEvent.click(screen.getByText('Rating'))
   expect(storedSort()).toBe('rating')
+  fireEvent.click(screen.getByRole('button', { name: 'Split' }))
+  fireEvent.click(screen.getByText('Large'))
+  fireEvent.click(screen.getByText('Vivid'))
+  fireEvent.click(screen.getByText('Calm'))
+  expect(preference('view')).toBe('Split')
+  expect(preference('density')).toBe('Large')
+  expect(preference('grid')).toBe('Calm')
+  expect(preference('light')).toBe('Vivid')
 })
 
 it('opens the Steam result and clears only its query parameter on dismissal', async () => {

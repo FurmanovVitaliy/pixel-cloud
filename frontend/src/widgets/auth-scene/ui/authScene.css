@@ -111,8 +111,10 @@
     background 0.2s,
     transform 0.2s;
 }
-.auth-submit:hover {
-  background: color-mix(in srgb, var(--accent), white 21%);
+@media (hover: hover) and (pointer: fine) {
+  .auth-submit:hover {
+    background: color-mix(in srgb, var(--accent), white 21%);
+  }
 }
 .auth-submit:active {
   transform: scale(0.987);

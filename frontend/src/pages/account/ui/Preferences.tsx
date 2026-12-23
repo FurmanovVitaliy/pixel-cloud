@@ -1,6 +1,5 @@
-import { LayoutGrid, Check, Grid2x2, SlidersHorizontal, Vibrate, Volume2 } from 'lucide-react'
-import { useState } from 'react'
-import { SORTS, storedSort, storeSort } from '@/entities/game'
+import { LayoutGrid, Check, Grid2x2, Vibrate, Volume2 } from 'lucide-react'
+import { LibrarySettings } from '@/features/library-settings'
 import { usePreference } from '@/shared/lib/interfacePrefs'
 import { AccountLink, AccountRow } from './AccountPanel'
 
@@ -53,7 +52,6 @@ function Feedback({ sound = false }: { sound?: boolean }) {
 
 export function Preferences({ count }: { count?: number }) {
   const [grid, setGrid] = usePreference('grid')
-  const [sort, setSort] = useState(() => storedSort() ?? 'name')
   return (
     <>
       <section>
@@ -74,17 +72,7 @@ export function Preferences({ count }: { count?: number }) {
       <section>
         <h2>Library</h2>
         <div className="account-list">
-          <AccountRow icon={SlidersHorizontal} label="Customize library">
-            <p>Choose the default game order on this device.</p>
-            <Options
-              value={sort}
-              choices={SORTS}
-              select={(key) => {
-                storeSort(key)
-                setSort(key)
-              }}
-            />
-          </AccountRow>
+          <LibrarySettings />
           <AccountLink
             icon={LayoutGrid}
             label="Open library"
