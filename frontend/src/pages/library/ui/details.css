@@ -6,7 +6,7 @@
   padding: var(--gap) 6px 12px;
 }
 .lib-info {
-  --space: clamp(12px, 2.7cqh, 26px);
+  --space: clamp(9px, 1.9cqh, 24px);
   display: flex;
   flex-direction: column;
   gap: var(--space);
@@ -14,7 +14,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
-  font-size: clamp(14px, 1.8cqw, 16px);
+  font-size: clamp(14px, 1.7cqw, 17px);
   line-height: 1.5;
 }
 .lib-info > * {
@@ -22,149 +22,158 @@
 }
 .lib-info header {
   display: grid;
-  grid-template-columns: clamp(96px, min(22cqh, 22cqw), 186px) minmax(0, 1fr);
-  align-items: end;
-  gap: var(--space) clamp(14px, 3.6cqw, 36px);
+  grid-template: 1fr auto / clamp(84px, min(16.5cqh, 19cqw), 190px) minmax(0, 1fr);
+  gap: clamp(8px, 2cqh, 18px) clamp(14px, 2.8cqw, 34px);
 }
-.lib-details header .lib-art {
+.lib-info header .lib-art {
   grid-row: span 2;
-  align-self: start;
+}
+.lib-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* The name has all the room above the actions, and AuthTitle picks the size that fills it. Its own
+   size is kept out of the layout, so no name moves the rows below. */
+.lib-details .auth-heading {
+  contain: size;
+  flex: 1;
+  min-height: 1.55em;
+  font-size: clamp(25px, min(6.2cqw, 6.8cqh), 66px);
 }
 .lib-details .auth-heading h1 {
-  font-size: clamp(24px, min(5.5cqw, 7cqh), 52px);
-  line-height: 1.09;
+  width: fit-content;
+  max-width: 100%;
+  font-size: inherit;
 }
-.lib-details .lib-actions {
-  align-self: start;
-}
-.lib-details .lib-facts {
-  margin-top: clamp(6px, 1.6cqh, 14px);
-}
-.lib-shots {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(6px, 1.3cqw, 14px);
-}
-.lib-shots button {
-  border-radius: min(2.4cqw, 14px);
-  cursor: zoom-in;
-}
-.lib-shots img {
-  max-height: max(44px, 17cqh);
-}
-.account-panel:has([data-shot]) {
-  width: min(100%, 1280px, 160dvh);
-}
-.lib-synopsis {
-  text-align: left;
-  cursor: pointer;
-  color: var(--color-muted);
-}
-.lib-synopsis span {
+.lib-details .auth-heading span {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.lib-insights {
+.lib-details .lib-facts {
+  margin-top: clamp(4px, 1.2cqh, 12px);
+}
+/* Half the width for the first shot, a square of four for the rest. A small shot is 16:9 until that
+   takes too much of a low pane's height; then all of them give up a little at the top and bottom. */
+.lib-shots {
+  --between: clamp(5px, 1.1cqw, 14px);
+  --most: max(16.5cqh, 60px);
   display: grid;
-  align-items: start;
-  gap: var(--space) clamp(16px, 3cqw, 32px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: min((100cqw - 3 * var(--between)) * 0.1406, var(--most));
+  gap: var(--between);
 }
-.lib-personal {
-  display: grid;
-  align-content: start;
-  gap: var(--space);
-  min-width: 0;
-}
-.lib-personal:empty {
-  display: none;
-}
-.lib-personal .game-scale {
-  font-size: clamp(12px, 1.6cqw, 14px);
-}
-.lib-specs {
-  padding: 0 clamp(14px, 2cqw, 22px);
-  background: color-mix(in srgb, var(--color-ground) 70%, transparent);
-  border: 1px solid #ffffff1a;
-  border-radius: var(--frame);
+.lib-shot {
+  position: relative;
+  overflow: hidden;
+  border-radius: min(var(--frame), 1.8cqw);
   corner-shape: superellipse(1.5);
+  background: var(--color-raised);
+  cursor: zoom-in;
 }
-.lib-specs summary {
+.lib-shot:first-child {
+  grid-area: span 2 / span 2;
+}
+.lib-shots[data-count='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: min((100cqw - 2 * var(--between)) * 0.1875, var(--most));
+}
+.lib-shots:is([data-count='1'], [data-count='2']) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.lib-shots[data-count='2'] .lib-shot {
+  grid-area: span 2 / auto;
+}
+.lib-shot .fade-image {
+  transition: scale 0.4s var(--ease-out-expo);
+}
+.lib-shot > span:not(.fade-image) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(14px, 2cqw, 20px);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--color-ground) 66%, transparent);
+}
+.account-panel:has([data-shot]) {
+  width: min(100%, 1280px, 160dvh);
+}
+.lib-synopsis {
+  --lines: 2;
+  /* The same height for every game: what does not fit ends in an ellipsis, and nothing below moves.
+     The whole text is one press away. */
+  height: calc(var(--lines) * 1lh);
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
+  text-align: left;
   cursor: pointer;
-}
-.lib-specs summary::-webkit-details-marker {
-  display: none;
-}
-.lib-specs[open] svg {
-  transform: rotate(180deg);
-}
-.lib-specs dl {
-  padding-bottom: 6px;
-}
-.lib-specs summary h2 {
-  font-size: clamp(16px, 2.2cqw, 20px);
-  margin: 0;
-}
-.lib-specs dl > div {
-  padding-block: clamp(6px, 1cqh, 10px);
-}
-.lib-specs dl > div + div {
-  border-top: 1px solid #ffffff12;
-}
-.lib-specs dl > div,
-.lib-history > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-}
-.lib-specs dt,
-.lib-history dt {
-  flex: none;
   color: var(--color-muted);
 }
-.lib-specs dd,
-.lib-history dd {
-  text-align: right;
+.lib-info .game-scale {
+  font-size: clamp(12px, 1.5cqw, 15px);
+}
+.lib-about {
+  display: grid;
+  /* The first column holds the rating and the store, both short. */
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 6px clamp(14px, 2.4cqw, 32px);
+  padding-top: var(--space);
+  border-top: 1px solid var(--color-line);
+  font-size: clamp(13px, 1.5cqw, 15px);
+  line-height: 1.35;
+}
+.lib-about > [data-fact='genre'] {
+  grid-column: span 2;
+}
+.lib-info header .lib-facts {
+  display: none;
+}
+.lib-about dt {
+  font-size: 0.92em;
+  color: var(--color-muted);
+}
+.lib-about dd {
   font-weight: 650;
 }
-.lib-specs dl,
-.lib-history,
-.lib-earned {
-  font-size: clamp(13px, 1.6cqw, 14px);
-}
-.lib-history {
-  display: grid;
-  row-gap: 4px;
+/* What is left under the rows. It asks for no height of its own, not even the gap before it. */
+.lib-room {
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: calc(-1 * var(--space));
+  overflow: hidden;
 }
 .lib-earned {
   display: grid;
-  gap: 10px;
+  gap: 8px;
+  padding-top: var(--space);
+  font-size: clamp(13px, 1.5cqw, 15px);
+  line-height: 1.35;
 }
-.lib-earned > button {
+.lib-earned > div {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  cursor: pointer;
-  font-weight: 680;
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: calc(44px * var(--curve));
-  padding: 0 12px;
+  gap: 8px;
+}
+.lib-earned > div h2 {
+  flex: 1;
+  margin: 0;
+  font: inherit;
+  letter-spacing: 0;
+  color: var(--color-muted);
+}
+.lib-earned > div span {
+  font-weight: 650;
 }
 .lib-earned progress {
+  display: block;
   width: 100%;
-  height: 6px;
+  height: 4px;
   appearance: none;
-  background: var(--color-line);
+  background: color-mix(in srgb, var(--color-ember) 26%, var(--color-ground));
   border: none;
-  border-radius: 3px;
+  border-radius: 2px;
   overflow: hidden;
 }
 .lib-earned progress::-webkit-progress-bar {
@@ -176,68 +185,65 @@
 .lib-earned progress::-moz-progress-bar {
   background: var(--color-ember);
 }
-.lib-earned svg {
-  transition: transform var(--dur-3) var(--ease-out-expo);
+.lib-earned ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2.4cqw, 32px);
+}
+.lib-earned li > * {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lib-earned li b {
+  font-weight: 650;
+}
+.lib-earned li span {
+  font-size: 0.92em;
+  color: var(--color-muted);
 }
 @media (hover: hover) and (pointer: fine) {
+  .lib-shot:hover .fade-image {
+    scale: 1.035;
+  }
   .lib-synopsis:hover {
     color: var(--color-ink);
   }
-  .lib-earned > button:hover {
-    background: var(--color-raised);
+}
+/* A tall pane (a tablet upright): the first shot takes the whole width, four stand under it. */
+@container (aspect-ratio < 0.8) and (height >= 600px) {
+  .lib-shots[data-count='5'] {
+    grid-auto-rows: auto;
+  }
+  .lib-shots[data-count='5'] .lib-shot {
+    aspect-ratio: 16/9;
+  }
+  .lib-shots[data-count='5'] .lib-shot:first-child {
+    grid-area: auto / span 4;
+    aspect-ratio: 1.82;
   }
 }
-@container (width >= 565px) {
-  .lib-insights:has(.lib-specs):has(.lib-personal:not(:empty)) {
-    grid-template-columns: minmax(0, 1.36fr) minmax(226px, 1fr);
+@container (460px <= height < 530px) {
+  .lib-synopsis {
+    --lines: 1;
   }
 }
 @container (height < 600px) {
   .lib-details .lib-actions {
     --control: 44px;
   }
-  .lib-info {
-    --space: 12px;
-    font-size: 14px;
-  }
-  .lib-personal .game-scale {
+  .lib-info .game-scale {
     gap: 5px;
   }
 }
-@container (height < 565px) and (width >= 565px) {
-  .lib-info {
-    --space: 9px;
-  }
-  .lib-info header {
-    grid-template-columns: min(20cqh, 20cqw) minmax(0, 1fr);
-  }
-  .lib-details .auth-heading h1 {
-    font-size: min(5cqw, 6cqh);
-  }
-  .lib-shots img {
-    max-height: max(44px, 15cqh);
-  }
-  .lib-synopsis span {
-    -webkit-line-clamp: 1;
-  }
-}
-@container (width < 565px) {
-  .lib-details header {
-    grid-template-columns: 22% minmax(0, 1fr);
-    row-gap: 10px;
-    align-items: center;
-  }
-  .lib-details header .lib-art {
-    grid-row: auto;
-  }
+@container (width < 480px) {
   .lib-details .lib-actions {
-    grid-column: span 2;
-    --control: 44px;
     gap: 6px;
   }
   .lib-details .lib-actions > :not(.lib-pin) {
-    padding: 0 10px;
-    font-size: 13px;
+    padding: 0 12px;
+    font-size: 14px;
     width: auto;
   }
   .lib-details .auth-submit {
@@ -245,84 +251,66 @@
   }
   .lib-details .lib-facts {
     gap: 8px;
-    font-size: 12px;
-  }
-}
-@container (height < 420px) {
-  .lib-details .auth-heading h1 {
-    font-size: 20px;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .lib-info {
-    --space: 10px;
     font-size: 13px;
   }
 }
-@container (height < 425px) {
-  .lib-synopsis span {
-    -webkit-line-clamp: 1;
-  }
+/* A low, wide pane (a small laptop). */
+@container (460px <= height < 560px) and (aspect-ratio > 1.4) {
   .lib-info {
     --space: 8px;
   }
-  .lib-details header {
-    display: flex;
-    flex-direction: column;
-    align-items: start;
-    gap: 6px;
-  }
-  .lib-details header .lib-art {
-    display: none;
-  }
-  .lib-details .lib-actions {
-    width: 100%;
-  }
 }
-
-@container (height < 375px) {
-  .lib-details header .lib-facts {
-    display: none;
-  }
+/* Short (a phone): the cover is in the strip above, the rows keep to one line. */
+@container (height < 460px) {
   .lib-info {
     --space: 6px;
+    font-size: 13px;
   }
-}
-@container (height < 500px) and (width < 565px) {
-  .lib-insights:has(.lib-specs:not([open])):has(.lib-earned [aria-expanded='false']) {
-    grid-template-columns: minmax(0, 1.65fr) minmax(92px, 1fr);
-    column-gap: 6px;
+  .lib-info header {
+    grid-template: auto auto / minmax(0, 1fr);
+    gap: 8px;
   }
-  .lib-insights .lib-personal:not(:empty) {
-    display: contents;
-  }
-  .lib-insights:has(.lib-specs:not([open])):has(.lib-earned [aria-expanded='false']) .game-scale {
-    grid-column: 1/-1;
-  }
-  .lib-earned > button {
-    gap: 6px;
-    padding-inline: 8px;
-  }
-  .lib-earned [aria-expanded='false'] .tabular {
+  .lib-info header .lib-art {
     display: none;
   }
-  .lib-specs summary h2 {
-    font-size: 14px;
+  .lib-synopsis {
+    --lines: 1;
   }
-  .lib-specs summary {
-    min-height: 42px;
+  .lib-about {
+    padding-top: 4px;
+    column-gap: 12px;
   }
-}
-@container (height < 300px) and (width < 380px) {
-  .lib-earned button span span {
+  .lib-info header .lib-facts {
+    display: flex;
+  }
+  .lib-about {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .lib-about > [data-about] {
     display: none;
   }
-  .lib-earned .flex-1::first-letter {
-    text-transform: uppercase;
+  .lib-about > div {
+    grid-column: auto;
   }
-  .lib-info:has(.lib-shots) .lib-synopsis {
+}
+/* A phone on its side: the first screen is the name, the actions and the time scale. */
+@container (height < 300px) {
+  .lib-info header {
+    grid-template: auto / minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+  }
+  .lib-shots {
     order: 1;
+  }
+}
+/* Each of these is a new element only when its own words change. */
+@media (prefers-reduced-motion: no-preference) {
+  .lib-details .lib-facts,
+  .lib-details .lib-actions > :first-child,
+  .lib-earned {
+    animation: fade-in 0.45s ease-in-out;
   }
 }

@@ -2,7 +2,9 @@
 @import './reel.css';
 
 .library {
-  --accent: var(--color-ember);
+  /* In the reel the page's accent follows the cover (posterAccent.ts), and all that is amber here
+     follows the accent. */
+  --color-ember: var(--accent);
   --control: 50px;
   --corner: calc(var(--control) * var(--curve));
   --gap: clamp(14px, 2.6dvh, 32px);

@@ -10,9 +10,7 @@ const WIDTH = 24
 // The picture is first shrunk to this, then stretched back to WIDTH: two smoothings in a row
 // leave no blocks where one would.
 const SEED = 6
-// How much of each new sample shows: a fade over a dozen frames, and a clip's light that
-// follows the clip without flicker.
-const FADE_STEP = 0.12
+// How much of each new sample of a clip shows: its light follows the clip without flicker.
 const CLIP_STEP = 0.25
 const CLIP_MS = 120
 
@@ -44,12 +42,21 @@ function blend(c: HTMLCanvasElement | null, source: Source, alpha: number, satur
   ctx.drawImage(s, 0, 0, c.width, c.height)
 }
 
+function copyOf(c: HTMLCanvasElement) {
+  const copy = document.createElement('canvas')
+  copy.width = c.width
+  copy.height = c.height
+  copy.getContext('2d')?.drawImage(c, 0, 0)
+  return copy
+}
+
 export function Glow({
   src,
   video,
   className = '',
   width = WIDTH,
   saturate = 1.4,
+  fade = 400,
 }: {
   // The picture the light comes from.
   src?: string
@@ -59,6 +66,8 @@ export function Glow({
   // Fewer pixels across blur the light more; the saturation sets how strong its colours are.
   width?: number
   saturate?: number
+  // How long a new picture takes to replace the old one, in milliseconds.
+  fade?: number
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   // The picture last drawn, to draw again when the box changes shape.
@@ -87,26 +96,39 @@ export function Glow({
   useEffect(() => {
     if (!src) return
     let frame = 0
-    let left = 0
     const img = new Image()
     img.decoding = 'async'
     img.src = src
-    const step = () => {
-      blend(canvas.current, img, left > 1 ? FADE_STEP : 1, saturate)
-      left--
-      frame = left > 0 ? requestAnimationFrame(step) : 0
-    }
     img.onload = () => {
-      // The first picture shows at once; later ones fade.
-      left = shown.current ? 24 : 1
+      const c = canvas.current
+      const first = !shown.current
       shown.current = img
+      // The first picture shows at once; later ones fade.
+      if (!c || first) return blend(c, img, 1, saturate)
+      // Both ends are kept, and each frame mixes them by the clock: the fade takes the same time on
+      // any display. One cut short by the next picture goes on from the colours it had reached.
+      const from = copyOf(c)
+      const to = copyOf(c)
+      blend(to, img, 1, saturate)
+      const start = performance.now()
+      const step = (now: number) => {
+        const t = Math.min(1, Math.max(0, (now - start) / fade))
+        const ctx = c.getContext('2d')
+        if (!ctx) return
+        ctx.filter = 'none'
+        ctx.globalAlpha = 1
+        ctx.drawImage(from, 0, 0, c.width, c.height)
+        ctx.globalAlpha = t * t * (3 - 2 * t)
+        ctx.drawImage(to, 0, 0, c.width, c.height)
+        if (t < 1) frame = requestAnimationFrame(step)
+      }
       frame = requestAnimationFrame(step)
     }
     return () => {
       img.onload = null
       cancelAnimationFrame(frame)
     }
-  }, [src, saturate])
+  }, [src, saturate, fade])
 
   // A playing clip is sampled while the page is in sight.
   useEffect(() => {

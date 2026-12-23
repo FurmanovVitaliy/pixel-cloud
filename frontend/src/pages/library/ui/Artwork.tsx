@@ -1,30 +1,36 @@
 import { ImageOff, Lock, Pin, Star } from 'lucide-react'
 import { ViewTransition, useState } from 'react'
 import { Link } from 'react-router'
-import { canPlay, useGameIntent } from '@/entities/game'
+import { ageTag, canPlay, useGameIntent } from '@/entities/game'
 import { PLAY_ASK } from '@/features/play'
 import { sized, steamStoreUrl } from '@/shared/api/games'
 import type { Game } from '@/shared/api/types'
 import { coverName } from '@/shared/lib/pageMotion'
+import { FadeImage } from '@/shared/ui/FadeImage'
 import { PixelArrow } from '@/shared/ui/PixelArrow'
 import type { Collection } from '../model/useCollection'
 
 type Item = { game: Game; shelf: Collection }
 
-export function Artwork({ game, shelf, shared = false }: Item & { shared?: boolean }) {
+// fade is for a cover whose game changes in place.
+export function Artwork({ game, shelf, shared = false, fade = false }: Item & { shared?: boolean; fade?: boolean }) {
   const [broken, setBroken] = useState('')
   const live = shelf.play?.gameId === game.id
   const locked = !canPlay(shelf.states.get(game.id) ?? 'open') && !live
   const art = (
     <span className="lib-art" data-locked={locked || undefined}>
       {game.posterUrl && broken !== game.posterUrl ? (
-        <img
-          src={sized(game.posterUrl, shared ? 'cover_big_2x' : 'cover_big')}
-          loading="lazy"
-          alt=""
-          draggable={false}
-          onError={() => setBroken(game.posterUrl)}
-        />
+        fade ? (
+          <FadeImage src={sized(game.posterUrl, 'cover_big_2x')} onError={() => setBroken(game.posterUrl)} />
+        ) : (
+          <img
+            src={sized(game.posterUrl, shared ? 'cover_big_2x' : 'cover_big')}
+            loading="lazy"
+            alt=""
+            draggable={false}
+            onError={() => setBroken(game.posterUrl)}
+          />
+        )
       ) : (
         <span className="grid h-full place-content-center justify-items-center gap-2 p-2 text-center text-sm font-bold text-muted">
           <ImageOff aria-hidden />
@@ -52,10 +58,17 @@ export function Artwork({ game, shelf, shared = false }: Item & { shared?: boole
   )
 }
 
-export function Facts({ game, short = false, age }: { game: Game; short?: boolean; age?: string | null }) {
+// full names every genre, last, so a narrow line cuts genres and never the year or the store.
+export function Facts({ game, short = false, full = false }: { game: Game; short?: boolean; full?: boolean }) {
+  const store = game.steamAppId ? 'Steam' : game.platform
   const facts = short
     ? game.genres?.[0]
-    : [game.genres?.[0], game.releaseDate, age, game.steamAppId ? 'Steam' : game.platform].filter(Boolean).join(' · ')
+    : (full
+        ? [game.releaseDate, ageTag(game), store, game.genres?.join(', ')]
+        : [game.genres?.[0], game.releaseDate, store]
+      )
+        .filter(Boolean)
+        .join(' · ')
   return (
     <div className="lib-facts">
       {game.rating > 0 && (
@@ -65,7 +78,11 @@ export function Facts({ game, short = false, age }: { game: Game; short?: boolea
           <span className="sr-only"> out of 10</span>
         </span>
       )}
-      {facts && <span className="truncate">{facts}</span>}
+      {facts && (
+        <span className="truncate" title={full ? facts : undefined}>
+          {facts}
+        </span>
+      )}
     </div>
   )
 }

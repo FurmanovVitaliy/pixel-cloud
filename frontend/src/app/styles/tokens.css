@@ -41,6 +41,17 @@
   --ease-nav: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* An accent that can change (the library reel sets it on the root from the cover) is a typed colour, so it can
+   be animated. It starts as ember. */
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffac33;
+}
+:root {
+  transition: --accent var(--dur-crossfade) ease-in-out;
+}
+
 /* The durations, one scale for the whole site (used as duration-(--dur-2)). A response to a press
    is the shortest; a leaving element is about a third shorter than its entrance. */
 :root {

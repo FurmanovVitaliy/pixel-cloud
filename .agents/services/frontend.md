@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5bfbbbaee21` based on `5f19d3a` (2026-12-22)
+> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `cc575bc907fe` based on `164957b` (2026-12-23)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -110,6 +110,14 @@ The current game offers Resume. [Steam access](../../frontend/src/entities/game/
 determines which other games can be launched. Split shows the last session only for the
 matching game and lists Steam and PixelCloud playtime separately when reported.
 
+In Reel the accent colour follows the selected poster: [posterAccent](../../frontend/src/pages/library/model/posterAccent.ts)
+picks its hue, keeps the lightness readable and sets `--accent` on the document root until
+Reel unmounts. Split and the player home draw completion estimates with the same
+[ProgressScale](../../frontend/src/entities/game/ui/ProgressScale.tsx).
+[Achievements](../../frontend/src/pages/library/ui/Achievements.tsx) appear only in Split,
+under the game's facts, and only when the pane has height left for them; otherwise the client
+does not request them.
+
 [LibrarySettings](../../frontend/src/features/library-settings/ui/LibrarySettings.tsx)
 stores view, grid density and cover lighting under `pixelcloud.ui.view`, `pixelcloud.ui.density`
 and `pixelcloud.ui.light` in local storage. The defaults are Reel, Balanced and Soft.
@@ -125,7 +133,7 @@ over all non-auth, non-play routes with `view-transition-name: site-nav`:
 - **Desktop, tablet and landscape phones (`h <= 500px`):** [Nav](../../frontend/src/widgets/app-shell/ui/Nav.tsx)
   renders a top bar (`--nav-h`: `72px`, lowered to `56px` on landscape phones) aligned to
   the shared column (`1600px`, `--col-ultra` on ultrawide). Logged-in players see uppercase
-  `HOME`, `LIBRARY`, `DETAILS` tabs (with a 5px amber active pixel; `::view-transition-old(site-nav)`
+  `HOME`, `LIBRARY`, `DETAILS` tabs (with a 5px active pixel in `--accent`, amber outside Reel; `::view-transition-old(site-nav)`
   is hidden so it never ghosts through the translucent bar) and their account chip; guests see
   `DEMO` (when active), `DETAILS` and `Log in`. Every top-bar item shares one control height
   (`36px`) so [FocusRing](../../frontend/src/shared/ui/FocusRing.tsx) stays level across the bar.

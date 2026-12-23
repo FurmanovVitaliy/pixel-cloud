@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { formatHours, timeScale } from './completion'
+import { timeScale } from './completion'
 
 const hour = 3600000
 
@@ -14,7 +14,6 @@ it('positions elapsed time between the three estimates and caps the pointer at t
   expect(scale(15).summary).toContain('50% of Main + Extras')
   expect(scale(35).summary).toContain('50% of Completionist')
   expect(timeScale([77, 121, 172], 6 * 60000).summary).toBe('6m · < 1% of Main Story')
-  expect(formatHours(51.5)).toBe('51h 30m')
 })
 
 it('leaves unavailable estimates out of the elapsed-time comparison', () => {

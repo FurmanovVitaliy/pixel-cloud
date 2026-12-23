@@ -117,6 +117,7 @@ export function LibraryPage() {
             src={sized(current.posterUrl, 'cover_big_2x')}
             width={6}
             saturate={1.85}
+            fade={900}
             className={light === 'Vivid' ? 'lib-light opacity-60' : 'lib-light opacity-30'}
           />
         )}
@@ -221,7 +222,7 @@ export function LibraryPage() {
       ) : (
         <div className="lib-collection">
           <LibraryGrid shelf={shelf} title={mine ? 'My games' : canFilter ? 'All games' : 'Games'} />
-          {view === 'Split' && <Details key={current.id} shelf={shelf} steam={steam} />}
+          {view === 'Split' && <Details shelf={shelf} steam={steam} />}
         </div>
       )}
     </div>

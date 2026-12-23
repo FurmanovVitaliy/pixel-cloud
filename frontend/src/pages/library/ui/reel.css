@@ -8,6 +8,10 @@
   justify-content: center;
   flex-direction: column;
 }
+/* The accent is animated on the root; a transition of its own would trail behind it. */
+.lib-reel .auth-submit {
+  transition: transform 0.2s;
+}
 .lib-stage {
   width: 100%;
   height: min(54cqh, 32cqw, 550px);
@@ -103,8 +107,7 @@
   .lib-rail a {
     transition:
       transform 0.48s var(--ease-out-expo),
-      filter 0.4s,
-      outline-color 0.24s;
+      filter 0.4s;
   }
 }
 @container (aspect-ratio<1.2) {

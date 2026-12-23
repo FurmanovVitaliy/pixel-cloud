@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useSwipe } from '@/shared/lib/useSwipe'
 import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { AuthTitle } from '@/widgets/auth-scene'
+import { usePosterAccent } from '../model/posterAccent'
 import type { Collection } from '../model/useCollection'
 import { Actions, Artwork, Facts } from './Artwork'
 
@@ -12,6 +13,7 @@ export function Reel({ shelf }: { shelf: Collection }) {
   const length = games.length
   const ticks = Math.min(13, length)
   const at = (step: number) => games[(index + step + length) % length]!
+  usePosterAccent(game.posterUrl, [at(1).posterUrl, at(-1).posterUrl])
   // The slot number keeps neighbours in motion across the wrap, even with just three games.
   const [slot, setSlot] = useState(0)
   const move = (step: number) => {

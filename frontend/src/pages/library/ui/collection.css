@@ -77,12 +77,17 @@
   height: 100%;
   object-fit: cover;
 }
-.lib-art[data-locked] img {
+.lib-art > :is(img, .fade-image) {
+  transition:
+    opacity 0.45s,
+    filter 0.45s;
+}
+.lib-art[data-locked] > :is(img, .fade-image) {
   opacity: 0.65;
   filter: grayscale(0.7);
 }
 .lib-covers [aria-pressed='true'] .lib-art {
-  outline: 3px solid var(--color-focus);
+  outline: 3px solid var(--color-ember);
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -6,6 +6,16 @@
   font-size: 12px;
   line-height: 1.3;
 }
+/* Each estimate keeps its colour, played or not, on every page that shows the scale. */
+.game-scale [data-tier='Main Story'] {
+  --tier: #62d6b0;
+}
+.game-scale [data-tier='Main + Extras'] {
+  --tier: #7aa8ff;
+}
+.game-scale [data-tier='Completionist'] {
+  --tier: #c08cff;
+}
 .game-scale > div,
 .game-scale dl {
   display: flex;
@@ -15,8 +25,10 @@
 .game-scale > :first-child {
   justify-content: space-between;
   flex-wrap: wrap;
-  color: var(--color-focus);
   font-weight: 640;
+}
+.game-scale > div > [data-tier] {
+  color: var(--tier);
 }
 .game-scale > div h2 {
   font: inherit;
@@ -36,15 +48,16 @@
 }
 .game-track span {
   height: 4px;
-  background: var(--color-line);
+  background: color-mix(in srgb, var(--tier) 36%, var(--color-ground));
   border-radius: 2px;
 }
 .game-track i {
   display: block;
   height: 100%;
-  background: var(--color-focus);
+  background: var(--tier);
   border-radius: inherit;
 }
+/* Half the marker and its ring are 5px: ProgressScale keeps it that far from both ends. */
 .game-track b {
   position: absolute;
   width: 4px;
@@ -53,7 +66,7 @@
   background: var(--color-ink);
   box-shadow:
     0 0 0 1.5px var(--color-ground),
-    0 0 0 3px #91b9ff88;
+    0 0 0 3px color-mix(in srgb, var(--tier) 55%, transparent);
   transform: translateX(-50%);
 }
 .game-scale dd {
@@ -64,11 +77,25 @@
 .game-scale [data-active] dd {
   color: var(--color-ink);
 }
+.game-minutes[data-leaving] {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: no-preference) {
+  .game-scale > div > span[data-tier]:not(.game-track > *),
+  .game-track b {
+    animation: fade-in 0.45s ease-in-out;
+  }
+  .game-scale dd {
+    transition: color 0.45s;
+  }
+  .game-minutes {
+    animation: fade-in 0.6s ease-out;
+    transition: opacity 0.5s ease-out;
+  }
   .game-track i {
-    transition: width var(--dur-4) var(--ease-out-expo);
+    transition: width 0.6s var(--ease-out-expo);
   }
   .game-track b {
-    transition: left var(--dur-4) var(--ease-out-expo);
+    transition: left 0.6s var(--ease-out-expo);
   }
 }

@@ -56,15 +56,6 @@ export function activityFor(game: Game, stats?: PlayerStats, steam?: SteamLibrar
   return { playedMs, lastPlayedAt }
 }
 
-export function formatHours(hours: number): string {
-  const totalMinutes = Math.round(hours * 60)
-  const h = Math.floor(totalMinutes / 60)
-  const m = totalMinutes % 60
-  if (h === 0) return `${m}m`
-  if (m === 0) return `${h}h`
-  return `${h}h ${String(m).padStart(2, '0')}m`
-}
-
 export function formatPlaytime(ms: number): string {
   const totalMinutes = Math.floor(ms / 60_000)
   if (totalMinutes < 1) return ms > 0 ? '< 1m' : '0m'

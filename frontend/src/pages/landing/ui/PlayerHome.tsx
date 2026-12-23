@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Lock, Pin } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { canPlay, playState, REFRESH_MS, useCurrentPlay, useGameIntent, useStats } from '@/entities/game'
+import { canPlay, playState, ProgressScale, REFRESH_MS, useCurrentPlay, useGameIntent, useStats } from '@/entities/game'
 import { useMe } from '@/entities/viewer'
 import { PLAY_ASK } from '@/features/play'
 import { AHEAD_MS } from '@/shared/api/cache'
@@ -22,7 +22,6 @@ import {
 import { GameLogo } from './GameLogo'
 import { GameShelf } from './GameShelf'
 import { HomeWires } from './HomeWires'
-import { ProgressScale } from './ProgressScale'
 import './home.css'
 
 const PAGE_SIZE = 4

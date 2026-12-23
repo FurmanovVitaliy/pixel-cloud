@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 
-// A game name has a fixed space between controls. Try a single line first, then two
-// balanced lines. Resize the type within the slot, never the slot around the type.
+// A game name has a fixed space between controls: a single line, or two balanced ones. Resize the type within the slot, never the slot around the type.
 function fitTitle(node: HTMLElement) {
   const box = node.parentElement!
   const words = node.querySelector('span')!
@@ -13,14 +12,12 @@ function fitTitle(node: HTMLElement) {
     words.style.removeProperty('width')
     const max = parseFloat(getComputedStyle(box).fontSize)
     if (natural <= box.clientWidth) return
-    const scale = (box.clientWidth - 1) / natural
-    const lines = scale >= 0.74 || box.clientHeight < max * 1.4 ? 1 : 2
-    let size = Math.max(16, Math.floor(max * (lines === 1 ? scale : 0.7)))
-    node.style.fontSize = size + 'px'
-    while (size > 16 && words.scrollHeight > box.clientHeight + 1) {
-      size = Math.max(16, Math.floor(size * 0.9))
-      node.style.fontSize = size + 'px'
-    }
+    // One line shrunk to the width, or two as large as the slot takes: whichever reads larger.
+    const one = Math.floor((max * (box.clientWidth - 1)) / natural)
+    let two = Math.floor(max)
+    node.style.fontSize = two + 'px'
+    while (two > one && words.scrollHeight > box.clientHeight + 1) node.style.fontSize = --two + 'px'
+    node.style.fontSize = Math.max(16, one, two) + 'px'
   }
   fit()
   const observer = new ResizeObserver(fit)
@@ -46,7 +43,6 @@ export function AuthTitle({ title, fit = false }: { title: string; fit?: boolean
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
     if (media.matches || (!fit && document.documentElement.dataset.nav === 'cut')) return
     const style = getComputedStyle(node)
-    const accent = style.getPropertyValue('--accent').trim()
     const ink = style.color
     const w = node.clientWidth
     const h = node.clientHeight
@@ -97,6 +93,8 @@ export function AuthTitle({ title, fit = false }: { title: string; fit?: boolean
     const draw = (now: number) => {
       const t = Math.max(0, (now - start) / duration)
       if (t >= 1 || media.matches || node.clientWidth !== w || node.clientHeight !== h) return finish()
+      // The accent may be on its way to another colour while the pixels settle.
+      const accent = style.getPropertyValue('--accent').trim()
       const edge = (1 - (1 - t) ** 2.4) * (w + 130) - 130
       words.style.clipPath = `inset(-10px ${w - edge}px -10px -8px)`
       ctx.clearRect(0, 0, w, canvas.height)

@@ -38,6 +38,7 @@ afterEach(() => {
   list.mockReset()
   vi.mocked(gamesApi.achievements).mockReset()
   localStorage.clear()
+  vi.unstubAllGlobals()
 })
 
 const game = (name: string): Game => ({
@@ -335,62 +336,78 @@ it('keeps pins in the same list and moves them ahead of the other games in Grid 
   expect(order()).toEqual(['D', 'A', 'B', 'C'])
 })
 
-it('shows details and one time scale, fetching achievements only for the chosen owned game', async () => {
-  localStorage.setItem('pixelcloud.ui.view', 'Split')
-  vi.mocked(gamesApi.achievements).mockResolvedValueOnce({ total: 77, unlocked: 21, recent: [{ name: 'Explorer' }] })
-  await openWith({
-    games: [
-      {
-        ...game('B'),
-        developer: 'Campo Santo',
-        publisher: 'Panic',
-        genres: ['Adventure'],
-        steamAppId: 892970,
-        timeToBeat: { mainSeconds: 14400, extrasSeconds: 21600, completeSeconds: 43200 },
-      },
-      { ...game('C'), steamAppId: 123 },
-    ],
-    mode: 'MODE_STEAM',
-    steam: {
-      linked: true,
-      visible: true,
-      unavailable: false,
-      achievementsSupported: true,
-      ownedGameIds: ['B'],
-      playtime: { B: { playedMs: 3600000, lastPlayedAt: null } },
+// The achievements measure the height left for them; jsdom lays nothing out.
+function giveRoom(height: number) {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      told: ResizeObserverCallback
+      constructor(told: ResizeObserverCallback) {
+        this.told = told
+      }
+      observe(el: Element) {
+        if (el.classList.contains('lib-room'))
+          this.told([{ contentRect: { height } } as ResizeObserverEntry], this as unknown as ResizeObserver)
+      }
+      unobserve() {}
+      disconnect() {}
     },
-  })
+  )
+}
+
+const ownedB = (): Catalog => ({
+  games: [
+    {
+      ...game('B'),
+      developer: 'Campo Santo',
+      publisher: 'Panic',
+      genres: ['Adventure'],
+      steamAppId: 892970,
+      timeToBeat: { mainSeconds: 14400, extrasSeconds: 21600, completeSeconds: 43200 },
+    },
+    { ...game('C'), steamAppId: 123 },
+  ],
+  mode: 'MODE_STEAM',
+  steam: {
+    linked: true,
+    visible: true,
+    unavailable: false,
+    achievementsSupported: true,
+    ownedGameIds: ['B'],
+    playtime: { B: { playedMs: 3600000, lastPlayedAt: null } },
+  },
+})
+
+it('shows details, one time scale and the achievements of the chosen owned game', async () => {
+  giveRoom(200)
+  localStorage.setItem('pixelcloud.ui.view', 'Split')
+  vi.mocked(gamesApi.achievements).mockResolvedValue({ total: 77, unlocked: 21, recent: [{ name: 'Explorer' }] })
+  await openWith(ownedB())
   expect(await screen.findByText('Campo Santo')).toBeTruthy()
   expect(screen.getByText('Panic')).toBeTruthy()
-  expect(screen.queryByRole('tab')).toBeNull()
   expect(await screen.findByText(/50% of Main Story/)).toBeTruthy()
-  expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('17')
-  expect(gamesApi.achievements).not.toHaveBeenCalled()
-  click('Steam achievements')
-  expect(await screen.findByText('Explorer')).toBeTruthy()
-  expect(screen.getByRole('progressbar', { name: 'Achievements unlocked' }).getAttribute('value')).toBe('21')
+  expect(screen.getByRole('progressbar', { name: /playtime/ }).getAttribute('aria-valuenow')).toBe('17')
+  expect(await screen.findByText('21 / 77')).toBeTruthy()
+  expect(screen.getByText('Explorer')).toBeTruthy()
   expect(gamesApi.achievements).toHaveBeenCalledWith('B', expect.any(AbortSignal))
-  click('Steam achievements')
-  expect(screen.queryByText('Explorer')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: /All games/ }))
   click('C')
-  expect(screen.queryByRole('button', { name: 'Steam achievements' })).toBeNull()
+  expect(screen.queryByText('Achievements')).toBeNull()
   expect(screen.queryByText('How long to beat')).toBeNull()
   expect(gamesApi.achievements).toHaveBeenCalledTimes(1)
 })
 
-it('can retry a private or unavailable achievement list without hiding the game', async () => {
+it.each([
+  ['there is no height for them', 20, 0],
+  ['the profile hides them', 200, 1],
+])('leaves the achievements out when %s', async (_, height, asked) => {
+  giveRoom(height)
   localStorage.setItem('pixelcloud.ui.view', 'Split')
-  vi.mocked(gamesApi.achievements).mockResolvedValueOnce(null).mockResolvedValueOnce({ total: 0 })
-  await openWith({
-    games: [{ ...game('A'), steamAppId: 892970 }],
-    mode: 'MODE_STEAM',
-    steam: { linked: true, visible: true, unavailable: false, achievementsSupported: true, ownedGameIds: ['A'] },
-  })
-  await screen.findByText('77h')
-  click('Steam achievements')
-  await screen.findByText('Steam achievements unavailable')
-  click('Try again')
-  expect(await screen.findByText(/No Steam achievements/)).toBeTruthy()
+  vi.mocked(gamesApi.achievements).mockResolvedValue(null)
+  await openWith(ownedB())
+  await screen.findByText('Campo Santo')
+  await act(async () => new Promise((done) => setTimeout(done, 450)))
+  expect(gamesApi.achievements).toHaveBeenCalledTimes(asked)
+  expect(screen.queryByText('Achievements')).toBeNull()
   expect(screen.getByRole('link', { name: 'Play now' })).toBeTruthy()
 })
