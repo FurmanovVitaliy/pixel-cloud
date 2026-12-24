@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import type { Catalog, Game } from '@/shared/api/types'
@@ -176,15 +176,15 @@ it('wraps the reel and keeps the selected game when switching view', async () =>
   click('Split')
   expect(screen.getByRole('heading', { name: 'B' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'B' }).getAttribute('aria-pressed')).toBe('true')
-  expect(await screen.findByText(/1 h 49 min/)).toBeTruthy()
+  expect(await screen.findByText(/^2h 00m · No estimates yet$/)).toBeTruthy()
   click('C')
-  expect(screen.queryByText(/1 h 49 min/)).toBeNull()
+  expect(screen.queryByText(/^2h 00m · No estimates yet$/)).toBeNull()
   expect(screen.getByRole('link', { name: 'Full page' }).getAttribute('href')).toBe('/game/C')
   click('Reel')
   expect(screen.getByRole('heading', { name: 'C' })).toBeTruthy()
 })
 
-it('takes the playtime from Steam alone and hides missing play history in Split', async () => {
+it('takes the playtime from Steam alone and names missing facts in Split', async () => {
   localStorage.setItem('pixelcloud.ui.view', 'Split')
   await openWith({
     games: [game('B'), game('C')],
@@ -197,11 +197,15 @@ it('takes the playtime from Steam alone and hides missing play history in Split'
       playtime: { B: { playedMs: 9900000, lastPlayedAt: new Date() } },
     },
   })
-  expect(await screen.findByText('2 h 45 min')).toBeTruthy()
-  expect(screen.queryByText('2 h')).toBeNull()
-  expect(screen.getByText('Last played on Steam')).toBeTruthy()
+  const fact = (label: string) =>
+    screen.getByText(label, { selector: 'dt' }).parentElement!.querySelector('dd')!.textContent
+  expect(await screen.findByText(/^2h 45m · No estimates yet$/)).toBeTruthy()
+  await waitFor(() => expect(fact('Last played')).toBe('just now'))
+  expect(screen.queryByText(/on Steam|Last session/)).toBeNull()
   click('C')
-  expect(screen.queryByText(/playtime|Last played|Last session/)).toBeNull()
+  expect(fact('Last played')).toBe('Never')
+  expect(fact('Genre')).toBe('Unknown')
+  expect(screen.getByText('No estimates yet')).toBeTruthy()
 })
 
 it('remembers the chosen layout, density and pins while changing search results', async () => {
@@ -245,11 +249,13 @@ it('never offers Play for an unowned Steam game, including after a filter change
   click('Filters')
   fireEvent.click(screen.getByRole('checkbox', { name: 'Puzzle' }))
   click('Show 1 game')
-  expect(screen.queryByRole('link', { name: 'Play now' })).toBeNull()
+  // jsdom runs no animation to its end: Play is still dissolving, and cannot be pressed.
+  const play = () => screen.queryAllByRole('link', { name: 'Play now' }).filter((link) => !link.closest('[inert]'))
+  expect(play()).toEqual([])
   expect(screen.getByRole('link', { name: 'Steam store' }).getAttribute('href')).toContain('/app/123/')
   click('Split')
   expect(screen.getByRole('heading', { name: 'Other' })).toBeTruthy()
-  expect(screen.queryByRole('link', { name: 'Play now' })).toBeNull()
+  expect(play()).toEqual([])
   expect(screen.queryByRole('heading', { name: /Screenshots/ })).toBeNull()
 })
 
@@ -336,7 +342,7 @@ it('keeps pins in the same list and moves them ahead of the other games in Grid 
   expect(order()).toEqual(['D', 'A', 'B', 'C'])
 })
 
-// The achievements measure the height left for them; jsdom lays nothing out.
+// The achievements ask Steam only where the styles show them; jsdom lays nothing out.
 function giveRoom(height: number) {
   vi.stubGlobal(
     'ResizeObserver',
@@ -346,7 +352,7 @@ function giveRoom(height: number) {
         this.told = told
       }
       observe(el: Element) {
-        if (el.classList.contains('lib-room'))
+        if (el.classList.contains('lib-earned'))
           this.told([{ contentRect: { height } } as ResizeObserverEntry], this as unknown as ResizeObserver)
       }
       unobserve() {}
@@ -391,27 +397,28 @@ it('shows details, one time scale and the achievements of the chosen owned game'
   expect(screen.getByText('Panic')).toBeTruthy()
   expect(await screen.findByText(/25% of Main Story/)).toBeTruthy()
   expect(screen.getByRole('progressbar', { name: /playtime/ }).getAttribute('aria-valuenow')).toBe('8')
-  expect(await screen.findByText('21 / 77')).toBeTruthy()
+  expect(await screen.findByText('21/77')).toBeTruthy()
   expect(screen.getByText('Explorer')).toBeTruthy()
   expect(gamesApi.achievements).toHaveBeenCalledWith('B', expect.any(AbortSignal))
   fireEvent.click(screen.getByRole('button', { name: /All games/ }))
   click('C')
-  expect(screen.queryByText('Achievements')).toBeNull()
-  expect(screen.queryByText('How long to beat')).toBeNull()
+  expect(screen.getByText('Not owned')).toBeTruthy()
+  expect(screen.getByText('No estimates yet')).toBeTruthy()
   expect(gamesApi.achievements).toHaveBeenCalledTimes(1)
 })
 
 it.each([
-  ['there is no height for them', 20, 0],
-  ['the profile hides them', 200, 1],
-])('leaves the achievements out when %s', async (_, height, asked) => {
+  ['there is no place for them', 0, null, 0, 'Achievements'],
+  ['the profile hides them', 80, null, 1, 'Unknown'],
+  ['the game has none', 80, { total: 0 }, 1, 'None'],
+])('says so and counts nothing when %s', async (_, height, answer, asked, word) => {
   giveRoom(height)
   localStorage.setItem('pixelcloud.ui.view', 'Split')
-  vi.mocked(gamesApi.achievements).mockResolvedValue(null)
+  vi.mocked(gamesApi.achievements).mockResolvedValue(answer)
   await openWith(ownedB())
   await screen.findByText('Campo Santo')
   await act(async () => new Promise((done) => setTimeout(done, 450)))
   expect(gamesApi.achievements).toHaveBeenCalledTimes(asked)
-  expect(screen.queryByText('Achievements')).toBeNull()
+  expect(await within(screen.getByRole('region', { name: 'Steam achievements' })).findByText(word)).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Play now' })).toBeTruthy()
 })

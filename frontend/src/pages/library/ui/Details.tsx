@@ -1,5 +1,6 @@
+import { Hourglass } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
-import { activityFor, ageTag, ProgressScale, ago, completionHours, playDuration, useStats } from '@/entities/game'
+import { activityFor, ageTag, ProgressScale, ago, completionHours, useStats } from '@/entities/game'
 import type { SteamLibrary } from '@/shared/api/types'
 import { Panel } from '@/shared/ui/Panel'
 import { RollText } from '@/shared/ui/RollText'
@@ -20,34 +21,23 @@ export function Details({ shelf, steam }: { shelf: Collection; steam?: SteamLibr
   useLayoutEffect(() => {
     if (pane.current) pane.current.scrollTop = 0
   }, [game.id])
-  const stats = useStats().data
-  const last = stats?.last?.gameId === game.id ? stats.last : undefined
-  const activity = steam?.playtime?.[game.id]
-  const { playedMs } = activityFor(game, stats, steam)
-  const hours = completionHours(game)
-  const personal = game.steamAppId && shelf.states.get(game.id) === 'owned'
-  const sameStudio = game.developer === game.publisher
-  const steamLast = activity?.lastPlayedAt
-  // Each fact has a place of its own, kept when the game has none, so nothing changes columns from
-  // game to game: [place, label, value, whether it is about the game itself].
-  const places: [string, string, string | number | false | null | undefined, boolean?][] = [
+  const { data: stats, isPending } = useStats()
+  const { playedMs, lastPlayedAt } = activityFor(game, stats, steam)
+  const state = shelf.states.get(game.id) ?? 'open'
+  // Steam tells no history of an account it was not asked about, and no day for the oldest games.
+  const silent = playedMs > 0 || (steam && (!steam.linked || !steam.visible || steam.unavailable))
+  // Every fact has a place of its own and keeps it: what no catalog knows is said to be unknown.
+  // [place, label, value, whether it is about the game itself].
+  const facts: [string, string, string | number | false | null | undefined, boolean?][] = [
     ['rating', 'Rating', game.rating > 0 && (game.rating / 10).toFixed(1), true],
     ['released', 'Released', [game.releaseDate, ageTag(game)].filter(Boolean).join(' · '), true],
     ['genre', 'Genre', game.genres?.join(', '), true],
     ['platform', 'Platform', game.steamAppId ? 'Steam' : game.platform, true],
-    ['developer', sameStudio ? 'Developer & publisher' : 'Developer', game.developer],
-    ['publisher', 'Publisher', !sameStudio && game.publisher],
-    last
-      ? ['last', 'Last session', playDuration(last.playedMs, true) + ' · ' + ago(last.endedAt)]
-      : ['last', 'Last played on Steam', steamLast && ago(steamLast)],
+    ['developer', 'Developer', game.developer],
+    ['publisher', 'Publisher', game.publisher],
+    // The later of the two: Steam counts the sessions played through PixelCloud too.
+    ['last', 'Last played', lastPlayedAt ? ago(lastPlayedAt) : isPending ? ' ' : !silent && 'Never'],
   ]
-  // These few are rare enough to take a row of their own only when they are there.
-  const extra: typeof places = [
-    // The time scale already names it.
-    ['played', 'Playtime', !hours && playedMs > 0 && playDuration(playedMs, true)],
-    ['steam-last', 'Last played on Steam', last && steamLast && ago(steamLast)],
-  ]
-  const facts = [...places, ...extra.filter(([, , value]) => value)]
   return (
     <article className="lib-details">
       <div ref={pane} className="lib-info" data-pad-scroll>
@@ -72,22 +62,24 @@ export function Details({ shelf, steam }: { shelf: Collection; steam?: SteamLibr
           </Panel>
         )}
         <Gallery game={game} />
-        {hours && <ProgressScale gameName={game.name} progress={{ hours, playedMs }} />}
-        {facts.some(([, , value]) => value) && (
-          <dl className="lib-about">
-            {facts.map(([place, label, value, about]) => (
-              <div key={place} data-fact={place} data-about={about} aria-hidden={!value || undefined}>
-                <dt>
-                  <RollText text={value ? label : ''} />
-                </dt>
-                <dd>
-                  <RollText text={value ? String(value) : ''} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {!!personal && steam?.achievementsSupported && <Achievements gameId={game.id} />}
+        <div className="lib-progress">
+          <ProgressScale
+            gameName={game.name}
+            progress={{ hours: completionHours(game), playedMs }}
+            icon={<Hourglass aria-hidden className="text-ember" size={16} />}
+          />
+          {steam?.achievementsSupported && <Achievements gameId={game.id} state={state} />}
+        </div>
+        <dl className="lib-about">
+          {facts.map(([place, label, value, about]) => (
+            <div key={place} data-fact={place} data-about={about} data-unknown={!value || undefined}>
+              <dt>{label}</dt>
+              <dd>
+                <RollText text={String(value || 'Unknown')} />
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </article>
   )

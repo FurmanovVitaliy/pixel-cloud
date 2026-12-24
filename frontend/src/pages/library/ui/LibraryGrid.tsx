@@ -90,11 +90,6 @@ export function LibraryGrid({ shelf, title }: { shelf: Collection; title: string
   return (
     <div ref={ref} className="lib-scroll lib-grid" data-pad-landing data-pad-scroll data-density={shelf.density}>
       <section aria-label={title}>
-        {!split && (
-          <h2>
-            {title} <span className="ml-1 text-sm font-semibold tracking-normal text-muted">{games.length}</span>
-          </h2>
-        )}
         <FlipList flipKey={games.map((g) => g.id).join() + shelf.density} className="lib-covers dim-unfocused">
           {games.map((game) => (
             <Tile key={game.id} game={game} shelf={shelf} />

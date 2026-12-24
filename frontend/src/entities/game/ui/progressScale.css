@@ -29,8 +29,19 @@
   flex-wrap: wrap;
   font-weight: 640;
 }
+.game-scale[data-icon] > :first-child {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+.game-scale[data-icon] > :first-child h2 {
+  flex: 1;
+}
 .game-scale > div > [data-tier] {
   color: var(--tier);
+}
+.game-scale[data-unknown] [data-tier] {
+  --tier: var(--color-muted);
 }
 .game-scale > div h2 {
   font: inherit;

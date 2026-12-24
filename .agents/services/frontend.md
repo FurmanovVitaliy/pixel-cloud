@@ -107,16 +107,21 @@ selection, search, filters, order and Steam ownership scope. The search shortcut
 
 Reel and Split offer a direct launch through the existing session confirmation flow.
 The current game offers Resume. [Steam access](../../frontend/src/entities/game/model/steam.ts)
-determines which other games can be launched. Split shows the last session only for the
-matching game. Playtime is Steam's own total when Steam reports it, otherwise PixelCloud's count.
+determines which other games can be launched. Playtime is Steam's own total when Steam reports it,
+otherwise PixelCloud's count; the day a game was last played is the later of the two.
+
+The details of Split never scroll, except on the lowest phone screens: the
+[Gallery](../../frontend/src/pages/library/ui/Gallery.tsx) takes the height the other rows leave and
+arranges its shots by the shape of that place. Every fact keeps its place for every game, and one that
+no catalog knows is said to be unknown.
 
 In Reel the accent colour follows the selected poster: [accent](../../frontend/src/entities/game/model/accent.ts)
 picks its hue, keeps the lightness readable and sets `--accent` on the document root until
 Reel unmounts. Split and the player home draw completion estimates with the same
 [ProgressScale](../../frontend/src/entities/game/ui/ProgressScale.tsx).
-[Achievements](../../frontend/src/pages/library/ui/Achievements.tsx) appear only in Split,
-under the game's facts, and only when the pane has height left for them; otherwise the client
-does not request them.
+[Achievements](../../frontend/src/pages/library/ui/Achievements.tsx) stand beside that scale in Split, or
+under it in a narrow pane. A narrow and low pane leaves them out, and the client does not request them
+there.
 
 [LibrarySettings](../../frontend/src/features/library-settings/ui/LibrarySettings.tsx)
 stores view, grid density and cover lighting under `pixelcloud.ui.view`, `pixelcloud.ui.density`

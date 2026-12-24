@@ -1,4 +1,4 @@
-import { ImageOff, Lock, Pin, Star } from 'lucide-react'
+import { ArrowUpRight, ImageOff, Lock, Pin, Star } from 'lucide-react'
 import { ViewTransition, useState } from 'react'
 import { Link } from 'react-router'
 import { ageTag, canPlay, useGameIntent } from '@/entities/game'
@@ -8,6 +8,7 @@ import type { Game } from '@/shared/api/types'
 import { coverName } from '@/shared/lib/pageMotion'
 import { FadeImage } from '@/shared/ui/FadeImage'
 import { PixelArrow } from '@/shared/ui/PixelArrow'
+import { Swap } from '@/shared/ui/Swap'
 import type { Collection } from '../model/useCollection'
 
 type Item = { game: Game; shelf: Collection }
@@ -111,22 +112,27 @@ export function Actions({ game, shelf }: Item) {
   const intent = useGameIntent(game)
   const resume = shelf.play?.gameId === game.id
   const state = shelf.states.get(game.id) ?? 'open'
+  const store = state === 'not-owned' && !!game.steamAppId
   return (
     <div className="lib-actions" data-pad-landing={shelf.view === 'Reel' || undefined}>
-      {resume || canPlay(state) ? (
-        <Link to={'/session/' + game.id} state={PLAY_ASK} className="auth-submit" data-resume={resume || undefined}>
-          {resume ? 'Resume' : 'Play now'} <PixelArrow compact />
-        </Link>
-      ) : state === 'not-owned' && game.steamAppId ? (
-        <a href={steamStoreUrl(game.steamAppId)} className="lib-tool" target="_blank" rel="noreferrer">
-          Steam store
-        </a>
-      ) : (
-        <button className="lib-tool" disabled>
-          <Lock size={15} />
-          {state === 'hidden' ? 'Hidden' : state === 'unlinked' ? 'Locked' : 'Not owned'}
-        </button>
-      )}
+      <div className="lib-main swaps">
+        <Swap id={resume ? 'resume' : canPlay(state) ? 'play' : store ? 'store' : state}>
+          {resume || canPlay(state) ? (
+            <Link to={'/session/' + game.id} state={PLAY_ASK} className="auth-submit" data-resume={resume || undefined}>
+              {resume ? 'Resume' : 'Play now'} <PixelArrow compact />
+            </Link>
+          ) : store ? (
+            <a href={steamStoreUrl(game.steamAppId!)} className="lib-tool" target="_blank" rel="noreferrer">
+              Steam store <ArrowUpRight aria-hidden size={17} />
+            </a>
+          ) : (
+            <button className="lib-tool" disabled>
+              {state === 'hidden' ? 'Hidden' : state === 'unlinked' ? 'Locked' : 'Not owned'}
+              <Lock aria-hidden size={15} />
+            </button>
+          )}
+        </Swap>
+      </div>
       <Link className="lib-tool" to={'/game/' + game.id} {...intent}>
         {shelf.view === 'Reel' ? 'Game details' : 'Full page'}
       </Link>

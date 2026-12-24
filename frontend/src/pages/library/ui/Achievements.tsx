@@ -1,58 +1,91 @@
 import { Trophy } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ago, listAchievements, useAchievements } from '@/entities/game'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { ago, listAchievements, useAchievements, type PlayState } from '@/entities/game'
+import { Swap } from '@/shared/ui/Swap'
+import { Running, useLast } from '@/widgets/game-log'
 
-// The heights the block needs: the count with its bar, and the latest unlocks under them.
-const COUNT_PX = 56
-const LATEST_PX = 112
 // A player leafing through the list passes games by: Steam is asked about the one they stay on.
 const SETTLE_MS = 350
 
-// The player's Steam achievements, in the height the rows above leave. Too little of it, and the
-// block is not there and Steam is not asked. The same goes for a game without achievements and for
-// a profile that hides them: the pane is whole without this row.
-export function Achievements({ gameId }: { gameId: string }) {
-  const box = useRef<HTMLDivElement>(null)
-  const [room, setRoom] = useState(0)
+// Why there is no count, in a word and in a sentence.
+const NONE: Record<'none' | 'not-owned' | 'unlinked' | 'unknown', [string, string]> = {
+  none: ['None', 'This game has no Steam achievements.'],
+  'not-owned': ['Not owned', 'They appear here once the game is in your Steam library.'],
+  unlinked: ['Unknown', 'They appear here once your Steam account is linked.'],
+  unknown: ['Unknown', 'The game may have none, or your Steam privacy settings hide them.'],
+}
+
+// The player's Steam achievements beside the time scale, drawn as one more scale so the two keep one
+// height: a count, a bar and the latest unlocks. The block has its place for every game and says why
+// when there is nothing to count. Where the styles leave it out, Steam is not asked.
+export function Achievements({ gameId, state }: { gameId: string; state: PlayState }) {
+  const box = useRef<HTMLElement>(null)
+  const [shown, setShown] = useState(false)
   const [settled, setSettled] = useState('')
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setRoom(entry!.contentRect.height))
+    const observer = new ResizeObserver(([entry]) => setShown(entry!.contentRect.height > 0))
     observer.observe(box.current!)
     return () => observer.disconnect()
   }, [])
-  const fits = room >= COUNT_PX
   useEffect(() => {
     const timer = window.setTimeout(() => setSettled(gameId), SETTLE_MS)
     return () => window.clearTimeout(timer)
   }, [gameId])
-  const { data } = useAchievements(gameId, fits && settled === gameId)
-  const total = data?.total ?? 0
-  const unlocked = data?.unlocked ?? 0
-  const latest = listAchievements(data?.items ?? [], 'Unlocked').slice(0, 3)
+  const owned = state === 'owned'
+  const { data, isPending } = useAchievements(gameId, owned && shown && settled === gameId)
+  const told = data?.total ? data : undefined
+  const last = useLast(told)
+  const asking = owned && isPending
+  const why = owned
+    ? data?.total === 0
+      ? 'none'
+      : 'unknown'
+    : state in NONE
+      ? (state as keyof typeof NONE)
+      : 'unknown'
+  const [word, sentence] = NONE[why]
+  const { total = 0, unlocked = 0 } = (told ?? (asking && last)) || {}
+  const latest = listAchievements(told?.items ?? [], 'Unlocked').slice(0, 2)
   return (
-    <div ref={box} className="lib-room">
-      {fits && total > 0 && (
-        <section key={gameId} className="lib-earned" aria-label="Steam achievements">
-          <div>
-            <Trophy aria-hidden className="text-ember" size={16} />
-            <h2>Achievements</h2>
-            <span className="tabular">
-              {unlocked} / {total}
-            </span>
-          </div>
-          <progress aria-label="Achievements unlocked" max={total} value={unlocked} />
-          {room >= LATEST_PX && latest.length > 0 && (
+    <section ref={box} className="game-scale lib-earned" data-icon aria-label="Steam achievements">
+      <div>
+        <Trophy aria-hidden className="text-ember" size={16} />
+        <h2>Achievements</h2>
+        {total > 0 ? (
+          <span className="ach-told tabular" data-asking={asking || undefined} aria-hidden={asking || undefined}>
+            <Running values={[unlocked, total]} />
+          </span>
+        ) : (
+          !asking && <span>{word}</span>
+        )}
+      </div>
+      <div
+        className="game-track"
+        role="progressbar"
+        aria-label="Achievements unlocked"
+        aria-valuemax={total}
+        aria-valuenow={unlocked}
+      >
+        <span style={{ '--tier': 'var(--color-ember)' } as CSSProperties}>
+          <i style={{ width: total ? (100 * unlocked) / total + '%' : 0 }} />
+        </span>
+      </div>
+      <div className="swaps">
+        <Swap id={asking ? undefined : gameId}>
+          {latest.length > 0 ? (
             <ul aria-label="Latest unlocked">
               {latest.map(({ name, unlockedAt }, i) => (
                 <li key={i} title={name}>
+                  <span>{unlockedAt ? ago(new Date(unlockedAt * 1000)) : 'Unlocked'}</span>
                   <b>{name}</b>
-                  {!!unlockedAt && <span>{ago(new Date(unlockedAt * 1000))}</span>}
                 </li>
               ))}
             </ul>
+          ) : (
+            <p>{told ? 'Nothing unlocked yet.' : sentence}</p>
           )}
-        </section>
-      )}
-    </div>
+        </Swap>
+      </div>
+    </section>
   )
 }

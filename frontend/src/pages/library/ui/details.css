@@ -5,13 +5,15 @@
   container-type: size;
   padding: var(--gap) 6px 12px;
 }
+/* The rows always fit: the gallery gives the height they need, so there is nothing to scroll. Only the
+   lowest phone screens have more than fits (below). */
 .lib-info {
   --space: clamp(9px, 1.9cqh, 24px);
   display: flex;
   flex-direction: column;
   gap: var(--space);
   height: 100%;
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
   font-size: clamp(14px, 1.7cqw, 17px);
@@ -55,15 +57,75 @@
 .lib-details .lib-facts {
   margin-top: clamp(4px, 1.2cqh, 12px);
 }
-/* Half the width for the first shot, a square of four for the rest. A small shot is 16:9 until that
-   takes too much of a low pane's height; then all of them give up a little at the top and bottom. */
+/* The gallery has all the height the other rows leave. By the shape of that place it stands as four in
+   a row, three in a row, one large with two beside it, four in a square or one large over two, each the
+   one that cuts 16:9 shots the least. A very tall place is not filled to the end. */
 .lib-shots {
-  --between: clamp(5px, 1.1cqw, 14px);
-  --most: max(16.5cqh, 60px);
+  flex: 1 1 0;
+  min-height: 60px;
+  max-height: 100cqw;
+  container: shots / size;
+}
+.lib-shots > div {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: min((100cqw - 3 * var(--between)) * 0.1406, var(--most));
-  gap: var(--between);
+  grid: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  gap: clamp(5px, 1.1cqw, 14px);
+  height: 100%;
+}
+.lib-shot:first-child {
+  grid-area: span 2 / span 2;
+}
+.lib-shots [data-count='4'] > :nth-child(4),
+.lib-shots [data-count='4'] > :nth-child(4) ~ * {
+  display: none;
+}
+@container shots (aspect-ratio > 3.8) {
+  .lib-shots > div {
+    grid: minmax(0, 1fr) / repeat(3, minmax(0, 1fr));
+  }
+  .lib-shot:first-child {
+    grid-area: auto;
+  }
+}
+@container shots (aspect-ratio > 6.2) or (1.45 < aspect-ratio < 2.2) {
+  .lib-shots [data-count='4'] > :nth-child(4) {
+    display: block;
+  }
+  .lib-shots [data-count='4'] > :nth-child(3) > .tabular {
+    display: none;
+  }
+}
+@container shots (aspect-ratio > 6.2) {
+  .lib-shots > [data-count='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container shots (1.45 < aspect-ratio < 2.2) {
+  .lib-shots > [data-count='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lib-shots > [data-count='4'] .lib-shot {
+    grid-area: auto;
+  }
+}
+@container shots (aspect-ratio <= 1.45) {
+  .lib-shots > div {
+    grid: minmax(0, 2fr) minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  }
+  .lib-shot:first-child {
+    grid-area: auto / span 2;
+  }
+}
+/* One or two shots keep their own shape and leave the rest of the row empty. */
+.lib-shots > :is([data-count='1'], [data-count='2']) {
+  grid: minmax(0, 1fr) / auto-flow minmax(0, 1fr);
+  max-width: 230cqh;
+}
+.lib-shots > [data-count='2'] {
+  max-width: 460cqh;
+}
+.lib-shots > :is([data-count='1'], [data-count='2']) .lib-shot {
+  grid-area: auto;
 }
 .lib-shot {
   position: relative;
@@ -72,19 +134,6 @@
   corner-shape: superellipse(1.5);
   background: var(--color-raised);
   cursor: zoom-in;
-}
-.lib-shot:first-child {
-  grid-area: span 2 / span 2;
-}
-.lib-shots[data-count='3'] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: min((100cqw - 2 * var(--between)) * 0.1875, var(--most));
-}
-.lib-shots:is([data-count='1'], [data-count='2']) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.lib-shots[data-count='2'] .lib-shot {
-  grid-area: span 2 / auto;
 }
 .lib-shot .fade-image {
   transition: scale 0.4s var(--ease-out-expo);
@@ -111,6 +160,11 @@
   cursor: pointer;
   color: var(--color-muted);
 }
+/* The time scale and the achievements: beside each other where both have the width. */
+.lib-progress {
+  display: grid;
+  gap: var(--space) clamp(24px, 5cqw, 56px);
+}
 .lib-info .game-scale {
   font-size: clamp(12px, 1.5cqw, 15px);
 }
@@ -131,64 +185,26 @@
   display: none;
 }
 .lib-about dt {
-  font-size: 0.92em;
+  font-size: max(12px, 0.92em);
   color: var(--color-muted);
 }
 .lib-about dd {
   font-weight: 650;
 }
-/* What is left under the rows. It asks for no height of its own, not even the gap before it. */
-.lib-room {
-  flex: 1 1 0;
-  min-height: 0;
-  margin-top: calc(-1 * var(--space));
-  overflow: hidden;
-}
-.lib-earned {
-  display: grid;
-  gap: 8px;
-  padding-top: var(--space);
-  font-size: clamp(13px, 1.5cqw, 15px);
-  line-height: 1.35;
-}
-.lib-earned > div {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.lib-earned > div h2 {
-  flex: 1;
-  margin: 0;
-  font: inherit;
-  letter-spacing: 0;
+.lib-about [data-unknown] dd {
+  font-weight: 500;
   color: var(--color-muted);
 }
-.lib-earned > div span {
-  font-weight: 650;
-}
-.lib-earned progress {
-  display: block;
-  width: 100%;
-  height: 4px;
-  appearance: none;
-  background: color-mix(in srgb, var(--color-ember) 26%, var(--color-ground));
-  border: none;
-  border-radius: 2px;
-  overflow: hidden;
-}
-.lib-earned progress::-webkit-progress-bar {
-  background: transparent;
-}
-.lib-earned progress::-webkit-progress-value {
-  background: var(--color-ember);
-}
-.lib-earned progress::-moz-progress-bar {
-  background: var(--color-ember);
+/* The third row is as high as the times of the scale beside it. */
+.lib-earned > .swaps {
+  display: grid;
+  align-items: start;
+  min-height: 2.8em;
 }
 .lib-earned ul {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(14px, 2.4cqw, 32px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1.6cqw, 18px);
 }
 .lib-earned li > * {
   display: block;
@@ -197,11 +213,16 @@
   text-overflow: ellipsis;
 }
 .lib-earned li b {
-  font-weight: 650;
+  margin-top: 1px;
+  font-size: 1.1em;
+  font-weight: 680;
+  color: var(--color-ink);
 }
-.lib-earned li span {
-  font-size: 0.92em;
-  color: var(--color-muted);
+.lib-earned p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 @media (hover: hover) and (pointer: fine) {
   .lib-shot:hover .fade-image {
@@ -211,17 +232,15 @@
     color: var(--color-ink);
   }
 }
-/* A tall pane (a tablet upright): the first shot takes the whole width, four stand under it. */
-@container (aspect-ratio < 0.8) and (height >= 600px) {
-  .lib-shots[data-count='5'] {
-    grid-auto-rows: auto;
+@container (width >= 580px) {
+  .lib-progress:has(.lib-earned) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .lib-shots[data-count='5'] .lib-shot {
-    aspect-ratio: 16/9;
-  }
-  .lib-shots[data-count='5'] .lib-shot:first-child {
-    grid-area: auto / span 4;
-    aspect-ratio: 1.82;
+}
+/* One under the other they ask for a height a phone does not have. */
+@container (width < 580px) and (height < 700px) {
+  .lib-earned {
+    display: none;
   }
 }
 @container (460px <= height < 530px) {
@@ -241,13 +260,9 @@
   .lib-details .lib-actions {
     gap: 6px;
   }
-  .lib-details .lib-actions > :not(.lib-pin) {
+  .lib-details .lib-actions a {
     padding: 0 12px;
     font-size: 14px;
-    width: auto;
-  }
-  .lib-details .auth-submit {
-    flex: 1;
   }
   .lib-details .lib-facts {
     gap: 8px;
@@ -302,15 +317,18 @@
     align-items: center;
     gap: 16px;
   }
+  .lib-info {
+    overflow-y: auto;
+  }
   .lib-shots {
     order: 1;
+    flex: none;
+    height: 37cqw;
   }
 }
-/* Each of these is a new element only when its own words change. */
+/* A new element only when its own words change. */
 @media (prefers-reduced-motion: no-preference) {
-  .lib-details .lib-facts,
-  .lib-details .lib-actions > :first-child,
-  .lib-earned {
+  .lib-details .lib-facts {
     animation: fade-in 0.45s ease-in-out;
   }
 }

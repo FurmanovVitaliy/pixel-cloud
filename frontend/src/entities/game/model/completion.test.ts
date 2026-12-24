@@ -22,3 +22,9 @@ it('leaves unavailable estimates out of the elapsed-time comparison', () => {
   expect(scale.tiers).toHaveLength(1)
   expect(scale.summary).toContain('25% of Main + Extras')
 })
+
+it('keeps every label and says so without estimates', () => {
+  expect(timeScale(undefined, 0).summary).toBe('No estimates yet')
+  expect(timeScale([0, 0, 0], 6 * 60000).summary).toBe('6m · No estimates yet')
+  expect(timeScale(undefined, 0).tiers.map((t) => t.end)).toEqual([0, 0, 0])
+})

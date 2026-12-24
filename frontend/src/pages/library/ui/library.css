@@ -156,21 +156,29 @@
   border-radius: var(--corner);
   white-space: nowrap;
 }
-.lib-actions .auth-submit {
+/* One place for the main action: Play and the step a locked game offers dissolve into each other in it,
+   and nothing beside them moves. */
+.lib-main {
   width: min(174px, 42vw);
+}
+.lib-main :is(.auth-submit, .lib-tool) {
+  width: 100%;
+  height: var(--control);
+  justify-content: space-between;
   gap: 10px;
+  border-radius: inherit;
+}
+.lib-main .swap {
+  border-radius: inherit;
+}
+.lib-main .lib-tool {
+  padding: 0 22px;
 }
 .lib-actions .lib-pin {
   width: var(--control);
 }
 .lib-pin[aria-pressed='true'] {
   color: var(--color-ember);
-}
-.library h2 {
-  font-size: clamp(18px, 1.5vw, 25px);
-  font-weight: 710;
-  letter-spacing: -0.035em;
-  margin-bottom: 14px;
 }
 
 @media (width<1280px) {
@@ -241,12 +249,11 @@
     gap: 6px;
     --control: 44px;
   }
-  .lib-actions > :not(.lib-pin) {
+  .lib-actions :is(a, button:not(.lib-pin)) {
     padding: 0 8px;
     font-size: 13px;
-    width: auto;
   }
-  .lib-actions .auth-submit {
+  .lib-main {
     flex: 1;
   }
 }

@@ -1,11 +1,13 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useCounting } from '@/shared/lib/useCounting'
 import { timeScale } from '../model/completion'
 import './progressScale.css'
 
 type Props = {
   gameName: string
-  progress: { hours: readonly number[]; playedMs: number }
+  // Without hours the scale stands empty and says so.
+  progress: { hours?: readonly number[]; playedMs: number }
+  icon?: ReactNode
 }
 
 const clock = (hours: number) => {
@@ -33,14 +35,21 @@ function Hours({ value }: { value: number }) {
 
 // Meant to stay on the page while the game changes: the marks travel and the numbers count, the
 // labels and the track stand still.
-export function ProgressScale({ gameName, progress: { hours, playedMs } }: Props) {
+export function ProgressScale({ gameName, progress: { hours, playedMs }, icon }: Props) {
   const { tiers, active, percent, summary } = timeScale(hours, playedMs)
+  const known = active >= 0
   return (
-    <section className="game-scale" aria-label={'How long to beat ' + gameName}>
+    <section
+      className="game-scale"
+      aria-label={'How long to beat ' + gameName}
+      data-icon={!!icon || undefined}
+      data-unknown={!known || undefined}
+    >
       <div>
+        {icon}
         <h2>How long to beat</h2>
-        {playedMs > 0 && (
-          <span key={summary} className="tabular" data-tier={tiers[active]!.label}>
+        {(playedMs > 0 || !known) && (
+          <span key={summary} className="tabular" data-tier={tiers[active]?.label ?? ''}>
             {summary}
           </span>
         )}
@@ -57,15 +66,15 @@ export function ProgressScale({ gameName, progress: { hours, playedMs } }: Props
             <i style={{ width: Math.min(100, Math.max(0, percent * tiers.length - i * 100)) + '%' }} />
           </span>
         ))}
-        {playedMs > 0 && <b data-tier={tiers[active]!.label} style={{ '--at': percent + '%' } as CSSProperties} />}
+        {known && playedMs > 0 && (
+          <b data-tier={tiers[active]!.label} style={{ '--at': percent + '%' } as CSSProperties} />
+        )}
       </div>
       <dl>
         {tiers.map(({ end, label }, i) => (
           <div key={label} data-active={i <= active || undefined}>
             <dt>{label}</dt>
-            <dd className="tabular">
-              <Hours value={end} />
-            </dd>
+            <dd className="tabular">{end > 0 ? <Hours value={end} /> : '—'}</dd>
           </div>
         ))}
       </dl>

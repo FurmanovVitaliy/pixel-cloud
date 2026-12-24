@@ -88,8 +88,16 @@ const labels = ['Main Story', 'Main + Extras', 'Completionist']
 
 // Each segment represents the interval between two time estimates. Never treat the clock
 // as evidence that the player actually finished a quest or earned an achievement.
-export function timeScale(hours: readonly number[], playedMs: number) {
-  const tiers = hours.flatMap((end, i) => (end > 0 ? [{ end, label: labels[i] }] : []))
+// Without estimates every label stands with no time (0) and no one of them is the current one.
+export function timeScale(hours: readonly number[] | undefined, playedMs: number) {
+  const tiers = (hours ?? []).flatMap((end, i) => (end > 0 ? [{ end, label: labels[i] }] : []))
+  if (!tiers.length)
+    return {
+      tiers: labels.map((label) => ({ end: 0, label })),
+      active: -1,
+      percent: 0,
+      summary: (playedMs > 0 ? formatPlaytime(playedMs) + ' · ' : '') + 'No estimates yet',
+    }
   const played = playedMs / 3_600_000
   const next = tiers.findIndex((t) => played <= t.end)
   const active = next < 0 ? tiers.length - 1 : next
