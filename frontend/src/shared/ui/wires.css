@@ -1,0 +1,67 @@
+/* Decorative connectors (Wires): from one point to the frames that tell of it. */
+.wires {
+  pointer-events: none;
+}
+.wires-run {
+  position: absolute;
+  inset: 0;
+}
+.wires-run[data-leaving] {
+  animation: fade-out var(--dur-2) linear forwards;
+}
+.wires-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.wires-path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-ember) 46%, transparent);
+  stroke-width: max(1.25px, 1.25 * var(--u, 1px));
+  stroke-dasharray: 1;
+  /* The last run is gone when this one starts. */
+  animation: draw-in var(--run) var(--pace) calc(var(--dur-1) + var(--delay)) both;
+}
+.wires-node {
+  position: absolute;
+  width: max(6px, 7 * var(--u, 1px));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-ember);
+  box-shadow:
+    0 0 0 0.25em var(--color-ground),
+    0 0 0 0.35em color-mix(in srgb, var(--color-ember) 34%, transparent);
+  transform: translate(-50%, -50%);
+}
+.wires-target {
+  animation: wire-reached var(--dur-4) var(--ease-out-expo) calc(var(--dur-1) + var(--delay) + var(--run) - 20ms)
+    backwards;
+}
+@keyframes wire-reached {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+  40% {
+    scale: 1.45;
+  }
+}
+/* Its frame is out of sight. */
+.wires :is(path, span) {
+  transition: opacity var(--dur-2);
+}
+.wires [data-out] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wires-path,
+  .wires-target {
+    animation: none;
+    stroke-dasharray: none;
+  }
+  .wires-run[data-leaving] {
+    animation-duration: 1ms;
+  }
+}

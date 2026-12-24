@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import type { Game } from '@/shared/api/types'
 import { formatPlaytime, formatRelativeDate, type GameActivity } from '../model/homeCatalog'
 import { cachedLogo, loadTrimmedLogo, type TrimmedLogo } from '../model/logoTrim'
-import { Swap } from './Swap'
+import { Swap } from '@/shared/ui/Swap'
 
 interface GameLogoProps {
   game: Game
@@ -81,8 +81,8 @@ export function GameLogo({ game, eyebrow, liveLabel, activity }: GameLogoProps) 
 
       <Logo game={game} />
 
-      <div className="home-meta home-swaps">
-        <Swap id={game.id} className="home-swap home-facts">
+      <div className="home-meta swaps">
+        <Swap id={game.id} className="swap home-facts">
           {liveLabel ? (
             <>
               <Clock3 className="text-ember" aria-hidden />

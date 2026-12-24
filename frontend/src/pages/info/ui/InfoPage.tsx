@@ -7,14 +7,19 @@ import {
   type AnimationEvent,
   type CSSProperties,
 } from 'react'
-import { PadHint } from '@/shared/pad/PadHint'
 import { useLocation } from 'react-router'
 import { SHOW_FAQ } from '@/shared/config'
-import { AboutContent } from './AboutContent'
-import { FaqContent } from './FaqContent'
-import { LegalContent } from './LegalContent'
-import { PixelField } from '@/shared/ui/PixelField'
+import { PadHint } from '@/shared/pad/PadHint'
+import { ReticleGrid } from '@/shared/ui/ReticleGrid'
 import { ringStep, useSegmentMarker } from '@/shared/ui/segmentMarker'
+import { AuthTitle } from '@/widgets/auth-scene'
+import { AboutContent } from './AboutContent'
+import type { Asked } from './AskList'
+import { FaqContent } from './FaqContent'
+import { InfoWires } from './InfoWires'
+import { LegalContent } from './LegalContent'
+import '@/shared/ui/panel.css'
+import './info.css'
 
 // The site's information pages in one: the tab is in the hash, so each tab has its own
 // address (/details#legal, /info redirects) and the old page routes (/faq, /about, /legal) redirect here.
@@ -38,41 +43,65 @@ function useUltra() {
   )
 }
 
-function Content({ tab, single = false }: { tab: string; single?: boolean }) {
+// What is open on each tab, by the tab's id, and how to change it.
+type Open = [Record<string, string>, (tab: string, name: string) => void]
+
+function Content({ tab, open: [open, onOpen] }: { tab: string; open: Open }) {
+  const asked: Asked = [open[tab], (name) => onOpen(tab, name)]
+  return (
+    <div className="info-body">
+      {tab === 'faq' && <FaqContent asked={asked} />}
+      {tab === 'about' && <AboutContent />}
+      {tab === 'legal' && <LegalContent asked={asked} />}
+    </div>
+  )
+}
+
+// A title that stands still: the words and the amber pixel, with no pixels settling into it.
+const words = (title: string) => (
+  <span>
+    {title}
+    <i aria-hidden />
+  </span>
+)
+
+export function InfoPage() {
+  const ultra = useUltra()
+  const [open, setOpen] = useState<Record<string, string>>({})
+  const asks: Open = [open, (tab, name) => setOpen((all) => ({ ...all, [tab]: name }))]
   return (
     <>
-      {tab === 'faq' && <FaqContent single={single} />}
-      {tab === 'about' && <AboutContent />}
-      {tab === 'legal' && <LegalContent />}
+      <div aria-hidden className="account-light absolute inset-0 -z-10">
+        <ReticleGrid className="auth-grid" />
+      </div>
+      {ultra ? <Columns open={asks} /> : <Tabs open={asks} />}
     </>
   )
 }
 
-export function InfoPage() {
-  return useUltra() ? <Columns /> : <Tabs />
-}
+const COUNT = { '--tabs': TABS.length } as CSSProperties
 
 // Columns lays every tab out at once, side by side: the titles stand still on one line, and each
 // column's text scrolls under its own. A column takes the gamepad's focus as a whole, so the d-pad
-// goes from column to column and the right stick scrolls the one in focus. The answers of the
-// questions stand in one column, like the other texts.
-function Columns() {
+// goes from column to column and the right stick scrolls the one in focus.
+function Columns({ open }: { open: Open }) {
   return (
-    <div className="grid h-full gap-20 pt-10" style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
-      <PixelField at="50% 30%" fixed={false} />
+    <div className="info info-columns" style={COUNT}>
       <h1 className="sr-only">Details</h1>
       {TABS.map((t) => (
-        <section key={t.id} id={t.id} className="flex min-h-0 min-w-0 flex-col">
-          <h2 className="shrink-0 text-h1 font-bold tracking-[-0.025em]">{t.title}</h2>
+        <section key={t.id} id={t.id}>
+          <header className="info-title">
+            <h2>{words(t.title)}</h2>
+          </header>
           <div
             tabIndex={0}
             // The gamepad's focus lands on About, as the tabs open on it.
             data-pad-landing={t.id === 'about' || undefined}
             data-pad-scroll
             aria-label={t.title}
-            className="-mx-4 mt-6 mb-6 min-h-0 flex-1 overflow-y-auto scroll-fade rounded-[12px] px-4 pt-2 pb-16"
+            className="info-scroll"
           >
-            <Content tab={t.id} single />
+            <Content tab={t.id} open={open} />
           </div>
         </section>
       ))}
@@ -80,22 +109,11 @@ function Columns() {
   )
 }
 
-// A segment of the switch: the same box on the track and on the marker, so the labels lie level.
-const TAB =
-  'flex h-10 min-w-0 items-center justify-center rounded-[9px] text-[14px] font-semibold tracking-[0.04em] uppercase lg:h-11 lg:justify-start lg:px-4'
-
-// In the list (from lg) the picked tab's name moves aside for the ember bar, and the bar grows out of
-// a point, in the time and the curve of the marker's travel (segmentMarker.ts). With the gamepad the
-// focus ring marks the tab: no bar, the name stays.
-const MOVE = 'transition-transform duration-(--dur-move) ease-move motion-reduce:transition-none'
-const aside = (picked: boolean) =>
-  `${MOVE} ${picked ? 'lg:translate-x-[15px] in-data-[input=gamepad]:translate-x-0!' : ''}`
-
 // A tab change slides the text sideways like a strip of pages: the old text leaves on one side
 // while the new one comes in from the other, a gap apart, so for a moment both are seen.
 type Leaving = { tab: string; forward: boolean; n: number }
 
-function Tabs() {
+function Tabs({ open }: { open: Open }) {
   const { hash } = useLocation()
   const tab = TABS.some((t) => t.id === hash.slice(1)) ? hash.slice(1) : 'about'
   const scroll = useRef<HTMLDivElement>(null)
@@ -112,6 +130,8 @@ function Tabs() {
   const current = TABS.find((t) => t.id === tab)!
   // The first paint does not slide.
   const [shown, setShown] = useState(tab)
+  // The title settles out of pixels as the page opens. After that the slide is the move.
+  const [opened, setOpened] = useState(false)
   const [leaving, setLeaving] = useState<Leaving | null>(null)
   const at = TABS.findIndex((t) => t.id === tab)
   if (tab !== shown) {
@@ -123,6 +143,7 @@ function Tabs() {
       TABS.length,
     )
     setShown(tab)
+    setOpened(true)
     setLeaving({ tab: shown, forward, n: (leaving?.n ?? 0) + 1 })
   }
   const marker = useSegmentMarker(at, TABS.length)
@@ -136,19 +157,15 @@ function Tabs() {
 
   return (
     // The layout keeps the page to the screen and the sections stay put: only the text scrolls.
-    // From lg the sections are a list beside the text; below lg they are one switch above it.
-    <div className="flex h-full flex-col pt-6 sm:pt-10 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-16">
-      <PixelField at="50% 30%" fixed={false} />
-      <nav aria-label="Details sections" className="relative shrink-0 lg:self-start">
-        {/* One switch: a row of equal segments below lg, a list from lg. The picked one is marked by
-            a light layer that flows to it (useSegmentMarker): white with dark labels in the row,
-            the surface with the ember bar in the list. With the gamepad the focus ring marks it
-            instead of the bar. */}
-        <div
-          data-pad-tabs
-          className="relative grid grid-cols-[repeat(var(--tabs),minmax(0,1fr))] rounded-[12px] bg-surface p-1 lg:grid-cols-1 lg:bg-transparent lg:p-0"
-          style={{ '--tabs': TABS.length } as CSSProperties}
-        >
+    // On a wide screen the sections are a list beside the text, on a narrow one a switch above it.
+    <div className="info">
+      <nav aria-label="Details sections" className="info-tabs">
+        {/* The picked tab is marked by a raised layer that flows to it (useSegmentMarker), and in
+            the list by the amber pixel as well. */}
+        <div data-pad-tabs className="info-track" style={COUNT}>
+          <span aria-hidden className="info-marker">
+            <i style={marker} />
+          </span>
           {TABS.map((t) => (
             <a
               key={t.id}
@@ -158,46 +175,27 @@ function Tabs() {
               data-pad-landing={tab === t.id || undefined}
               data-pad-item
               data-ring-flush
-              className={`${TAB} text-ink/70 transition-[background-color,color,transform] duration-(--dur-2) ease-out-expo hover:text-ink press lg:hover:bg-surface/60`}
+              className="info-tab press"
             >
-              <span className={aside(tab === t.id)}>{t.label}</span>
+              <span>{t.label}</span>
             </a>
           ))}
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-1 grid grid-cols-[repeat(var(--tabs),minmax(0,1fr))] bg-ink [clip-path:inset(0_var(--seg-r)_0_var(--seg-l)_round_9px)] motion-reduce:transition-none! lg:inset-0 lg:grid-cols-1 lg:bg-surface lg:[clip-path:inset(var(--seg-t)_0_var(--seg-b)_0_round_9px)]"
-            style={marker}
-          >
-            {TABS.map((t) => (
-              <span key={t.id} className={`${TAB} relative text-ground lg:text-ink`}>
-                <span
-                  aria-hidden
-                  className={`absolute top-1/2 left-4 hidden h-4 w-[3px] -translate-y-1/2 rounded-full bg-ember lg:block in-data-[input=gamepad]:hidden! ${MOVE} ${
-                    tab === t.id ? 'scale-100 delay-[90ms]' : 'scale-0'
-                  }`}
-                />
-                <span className={aside(tab === t.id)}>{t.label}</span>
-              </span>
-            ))}
-          </span>
         </div>
         {/* Under the switch, where they do not cover the page's title. */}
-        <span className="absolute top-full right-0 mt-2 flex gap-1 lg:right-auto lg:left-4">
+        <span className="info-hints">
           <PadHint label="LT" />
           <PadHint label="RT" />
         </span>
       </nav>
-      <div className="relative mt-9 min-h-0 flex-1 overflow-hidden lg:mt-0 lg:h-full">
+      <div className="info-pane">
         {leaving && (
           <div key={leaving.n} aria-hidden inert className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className={leaving.forward ? 'pane-out-left' : 'pane-out-right'} onAnimationEnd={left}>
               <div ref={copy}>
-                <h1 className="text-h1 font-bold tracking-[-0.025em]">
-                  {TABS.find((t) => t.id === leaving.tab)?.title}
-                </h1>
-                <div className="mt-8 sm:mt-10">
-                  <Content tab={leaving.tab} />
-                </div>
+                <header className="info-title">
+                  <h1>{words(TABS.find((t) => t.id === leaving.tab)!.title)}</h1>
+                </header>
+                <Content tab={leaving.tab} open={open} />
               </div>
             </div>
           </div>
@@ -206,16 +204,17 @@ function Tabs() {
           ref={scroll}
           data-pad-scroll
           onScroll={(e) => (top.current = e.currentTarget.scrollTop)}
-          className="h-full overflow-x-hidden overflow-y-auto pb-16"
+          className="info-scroll"
         >
           <div key={tab} className={leaving ? (leaving.forward ? 'pane-in-right' : 'pane-in-left') : ''}>
-            <h1 className="text-h1 font-bold tracking-[-0.025em]">{current.title}</h1>
-            <div className="mt-8 sm:mt-10">
-              <Content tab={tab} />
-            </div>
+            <header className={opened ? 'info-title' : 'info-title auth-heading'}>
+              {opened ? <h1>{words(current.title)}</h1> : <AuthTitle title={current.title} />}
+            </header>
+            <Content tab={tab} open={open} />
           </div>
         </div>
       </div>
+      <InfoWires tab={tab} />
     </div>
   )
 }

@@ -108,6 +108,8 @@ body:has(.home-stage) [data-focus-ring] {
 }
 .home-wires {
   grid-area: wires;
+  position: relative;
+  z-index: 1;
 }
 .home-right {
   grid-area: beside;
@@ -208,17 +210,12 @@ body:has(.home-stage) [data-focus-ring] {
   .home-stage :is(a, button, .home-cover-art::after) {
     transition: none;
   }
-  .home-wire-path,
-  .home-wire-target {
-    animation: none;
-    stroke-dasharray: none;
-  }
   .home-right,
   .ach-progress::-webkit-progress-value {
     transition: none;
   }
   /* The end of the animation takes the old content away, so it stays, with no length. */
-  :is(.home-logo, .home-swap, .home-wire-run[data-leaving]):is(span, div) {
+  .home-logo:is(span, div) {
     animation-duration: 1ms;
     animation-delay: 0s;
   }

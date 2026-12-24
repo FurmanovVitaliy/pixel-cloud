@@ -125,13 +125,23 @@ The sort preference uses `pixelcloud.library.sort`. [Pins](../../frontend/src/pa
 are local to the browser and keyed by username under `pixelcloud.library.pins.<username>`.
 The search, active filters, sort and My/All selection can also be supplied in the URL.
 
+### Details
+
+[InfoPage](../../frontend/src/pages/info/ui/InfoPage.tsx) is `/details`, open to visitors without an
+account. The tab is in the hash (`#faq`, `#about`, `#legal`); an ultrawide screen shows every tab side
+by side instead. The questions and the parts of the legal text are lists with one text open at a time
+([AskList](../../frontend/src/pages/info/ui/AskList.tsx)); the page keeps what is open on each tab until
+the player leaves it. The Steam questions are shown when the catalog reports the Steam mode.
+Where the tabs stand beside the text, [Wires](../../frontend/src/shared/ui/Wires.tsx) connects the picked
+one to the frames of its text; the player home uses the same element.
+
 ### Player home
 
 [PlayerHome](../../frontend/src/pages/landing/ui/PlayerHome.tsx) is `/` for a signed-in player. Its
 shelf holds the running or last played game and the pinned ones; a game unpinned while it is shown
 stays on the shelf until another is chosen. The shelf always shows the chosen game, so turning it
 chooses the first game of the next page. The journal and the achievements belong to the chosen
-game. Their frames stay mounted while it changes: [Swap](../../frontend/src/pages/landing/ui/Swap.tsx)
+game. Their frames stay mounted while it changes: [Swap](../../frontend/src/shared/ui/Swap.tsx)
 replaces only what is written in them.
 
 [layoutFor](../../frontend/src/pages/landing/model/homeLayout.ts) picks one of five layouts from the

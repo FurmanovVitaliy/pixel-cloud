@@ -1,0 +1,20 @@
+/* The old content dissolves into the new, in place (Swap). */
+.swaps {
+  display: grid;
+  min-width: 0;
+}
+.swap {
+  grid-area: 1 / 1;
+  min-width: 0;
+  animation: fade-in var(--dur-slow) var(--ease-move) backwards;
+}
+.swap[data-leaving] {
+  animation: fade-out var(--dur-5) var(--ease-move) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The end of the animation takes the old content away, so it stays, with no length. */
+  .swap:is(span, div) {
+    animation-duration: 1ms;
+    animation-delay: 0s;
+  }
+}

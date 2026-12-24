@@ -223,7 +223,7 @@
   border: 1px solid color-mix(in srgb, var(--color-ember) 32%, transparent);
   border-radius: var(--item);
 }
-.journal-left .home-swaps {
+.journal-left .swaps {
   /* Two lines of words, there or not. */
   min-height: 2.9em;
 }

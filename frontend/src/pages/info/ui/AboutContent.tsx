@@ -1,4 +1,5 @@
-import { PROSE } from './prose'
+import { ShieldCheck } from 'lucide-react'
+import { PixelArrow } from '@/shared/ui/PixelArrow'
 
 const PARAGRAPHS = [
   'PixelCloud is a cloud gaming project: a game runs on a home PC, and you play it from a browser with a gamepad. The picture and the sound come to the browser as a live video stream; the gamepad goes back the other way.',
@@ -9,22 +10,20 @@ const PARAGRAPHS = [
 // The About tab of the Info page.
 export function AboutContent() {
   return (
-    <div className={`${PROSE} space-y-3`}>
-      {PARAGRAPHS.map((p) => (
-        <p key={p} className="text-[15px] leading-relaxed text-muted sm:text-[16px]">
-          {p}
-        </p>
-      ))}
-      <p className="text-[15px] leading-relaxed text-muted sm:text-[16px]">
-        What the site keeps of your data is in the{' '}
-        <a
-          href="#legal"
-          className="transition-colors duration-(--dur-2) ease-out-expo text-ink underline-offset-4 hover:underline"
-        >
-          Legal
-        </a>{' '}
-        tab.
-      </p>
+    <div className="info-list">
+      <div className="info-lead">
+        {PARAGRAPHS.map((p) => (
+          <p key={p}>{p}</p>
+        ))}
+      </div>
+      <a href="#legal" className="info-row">
+        <ShieldCheck aria-hidden size={19} strokeWidth={1.7} />
+        <span>What the site keeps of your data</span>
+        <small>Legal</small>
+        <i aria-hidden>
+          <PixelArrow back />
+        </i>
+      </a>
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { fitRows } from '../model/fitRows'
 import { useLast } from '../model/useLast'
 import { AchievementRow } from './AchievementRow'
 import { AllAchievements, Progress, Running, Updated } from './AllAchievements'
-import { Swap } from './Swap'
+import { Swap } from '@/shared/ui/Swap'
 import './homeAchievements.css'
 
 type Query = ReturnType<typeof useAchievements>
@@ -74,14 +74,14 @@ function Told({
     <>
       <div className="ach-line tabular">
         <Progress data={last} />
-        <span className="home-swaps">
+        <span className="swaps">
           <Swap as="span" id={id}>
             {data && percentOf(data)}
             {rare > 0 && ' · ' + rare + ' rare'}
           </Swap>
         </span>
       </div>
-      <div ref={rows} className="ach-room home-swaps">
+      <div ref={rows} className="ach-room swaps">
         <Swap id={id}>
           <div className="ach-kinds" data-split={(room.split && fit.next > 0) || undefined}>
             <Kind title="Recently unlocked" items={unlocked.slice(0, fit.recent)} />
@@ -131,7 +131,7 @@ export function HomeAchievements({ game, owned, query }: { game: Game; owned: bo
           </span>
         )}
       </h2>
-      <div className="home-card home-swaps">
+      <div className="home-card swaps">
         <Swap id={quiet ? why : 'told'}>
           {quiet ? <p className="ach-none">{why}</p> : <Told game={game} query={query} data={data} last={last} />}
         </Swap>

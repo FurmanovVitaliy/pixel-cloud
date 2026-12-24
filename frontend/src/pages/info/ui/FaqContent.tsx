@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { gamesApi } from '@/shared/api/games'
 import { useMe } from '@/entities/viewer'
 import { useRegistration } from '@/features/auth'
-import { PROSE } from './prose'
+import { AskList, type Asked } from './AskList'
 
 type QA = [string, string]
 
@@ -80,39 +80,22 @@ const STEAM: QA[] = [
   ],
 ]
 
-function Section({ title, items, single }: { title?: string; items: QA[]; single: boolean }) {
-  return (
-    // Single: a column beside the other tabs, which starts on the same line as theirs.
-    <section className={single ? 'mt-10 first:mt-0' : 'mt-6 sm:mt-10'}>
-      {title && <h2 className="text-[20px] font-bold tracking-[-0.01em] sm:text-[22px]">{title}</h2>}
-      {/* Two columns on wide screens, so the answers fit a short screen without a scroll. */}
-      <dl
-        className={`${title ? 'mt-3 sm:mt-4' : ''} grid gap-x-14 ${single ? PROSE : 'lg:max-w-[1200px] lg:grid-cols-2'}`}
-      >
-        {items.map(([q, a]) => (
-          <div key={q} className="border-t border-line/70 py-4 sm:py-6">
-            <dt className="text-[16px] font-semibold sm:text-[17px]">{q}</dt>
-            <dd className="mt-1.5 text-[14px] leading-relaxed text-muted sm:mt-2 sm:text-[15px]">{a}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  )
-}
-
-// The FAQ tab of the Info page; single lays the answers in one column. The mode comes with the library, which only a logged-in
-// player reads; the library page has usually loaded it already.
-export function FaqContent({ single = false }: { single?: boolean }) {
+// The FAQ tab of the Info page. The mode comes with the library, which only a logged-in player
+// reads; the library page has usually loaded it already.
+export function FaqContent({ asked }: { asked: Asked }) {
   const { user } = useMe()
   const catalog = useQuery({ queryKey: ['catalog'], queryFn: gamesApi.list, enabled: !!user })
   const steam = catalog.data?.mode === 'MODE_STEAM'
   const { inviteRequired } = useRegistration()
   const general = [GENERAL[0]!, inviteRequired ? ACCOUNT_INVITED : ACCOUNT_OPEN, ...GENERAL.slice(1)]
 
+  const [picked, pick] = asked
+  const open = picked ?? (steam ? STEAM : general)[0]![0]
+
   return (
-    <>
-      {steam && <Section title="Steam" items={STEAM} single={single} />}
-      <Section title={steam ? 'Playing' : undefined} items={general} single={single} />
-    </>
+    <div className="info-faq">
+      {steam && <AskList title="Steam" items={STEAM} open={open} onOpen={pick} />}
+      <AskList title={steam ? 'Playing' : undefined} items={general} open={open} onOpen={pick} />
+    </div>
   )
 }

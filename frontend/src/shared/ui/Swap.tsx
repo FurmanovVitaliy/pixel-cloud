@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from 'react'
+import './swap.css'
 
 type Layer = { id: string; node: ReactNode }
 
-// Content that changes with the game while the frame around it stands still. The old content starts
+// Content that changes (the game's on Home) while the frame around it stands still. The old content starts
 // to leave at once, whether or not the next is ready (id is undefined until then), and the two pass
-// each other in one place: the parent is a .home-swaps, or a grid of one cell.
+// each other in one place: the parent is a .swaps, or a grid of one cell.
 export function Swap({
   id,
   as: Tag = 'div',
-  className = 'home-swap',
+  className = 'swap',
   children,
 }: {
   id: string | undefined

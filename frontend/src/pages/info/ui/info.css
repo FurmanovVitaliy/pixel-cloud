@@ -1,0 +1,441 @@
+/* Details: what the site is, how to play and what it keeps, in the material of the account and the
+   library: the same ground, titles, surfaces with rows and switch. */
+.info {
+  --space: clamp(14px, 7dvh - 40px, 48px);
+  --pad: clamp(16px, 1.7vw, 28px);
+  --tab: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2.8dvh, 28px);
+  position: relative;
+  height: 100%;
+  padding-top: var(--space);
+}
+.info-wires {
+  display: none;
+}
+@media (pointer: coarse) {
+  .info {
+    --tab: 44px;
+  }
+}
+@supports (corner-shape: superellipse(1.5)) {
+  .info :is(.info-track, .info-tab, .info-marker > i, .info-scroll, .info-list, .info-row, summary) {
+    corner-shape: superellipse(1.5);
+  }
+}
+
+/* The tabs: the library's switch over the text, in the middle of the page. */
+.info-tabs {
+  position: relative;
+  flex: none;
+  align-self: center;
+  width: 100%;
+  max-width: 480px;
+}
+.info-track {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(var(--tabs), minmax(0, 1fr));
+  padding: 3px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: calc((var(--tab) + 8px) * var(--curve));
+}
+.info-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--tab);
+  border-radius: calc(var(--tab) * var(--curve));
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+  color: var(--color-muted);
+  transition:
+    color var(--dur-2) var(--ease-out-expo),
+    transform var(--dur-2) var(--ease-out-expo);
+}
+.info-tab[aria-current] {
+  color: var(--color-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .info-tab:hover {
+    color: var(--color-ink);
+  }
+}
+/* The marker is a window with its edges in the shares of the track (segmentMarker.ts). The track
+   clips it while it leaves past one end and comes in from the other. */
+.info-marker {
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+}
+.info-marker > i {
+  position: absolute;
+  inset: 0 var(--seg-r) 0 var(--seg-l);
+  background: var(--color-raised);
+  box-shadow: inset 0 0 0 1px var(--color-line-hover);
+  border-radius: calc(var(--tab) * var(--curve));
+}
+.info-hints {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+/* The text. Only it scrolls, and it dissolves at the head and at the foot while there is more. */
+@property --info-head {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --info-foot {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.info-pane {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.info-scroll {
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  border-radius: var(--frame);
+}
+@supports (animation-timeline: scroll()) {
+  .info-scroll {
+    mask-image: linear-gradient(transparent, #000 var(--info-head) calc(100% - var(--info-foot)), transparent);
+    animation:
+      info-head linear both,
+      info-foot linear both;
+    animation-timeline: scroll(self);
+    animation-range:
+      0 40px,
+      calc(100% - 40px) 100%;
+  }
+}
+@keyframes info-head {
+  to {
+    --info-head: 40px;
+  }
+}
+@keyframes info-foot {
+  from {
+    --info-foot: 40px;
+  }
+}
+
+/* The titles of the account's size, closed by the amber pixel. */
+.info .info-title {
+  --accent: var(--color-ember);
+  margin-bottom: clamp(12px, 2.6dvh, 26px);
+}
+.info .info-title :is(h1, h2) {
+  font: 680 clamp(30px, min(3vw, 4.7dvh), 44px)/1.16 var(--font-sans);
+  letter-spacing: -0.055em;
+  word-spacing: 0.045em;
+}
+.info-title i {
+  display: inline-block;
+  width: 0.155em;
+  height: 0.155em;
+  margin-left: 0.105em;
+  background: var(--accent);
+}
+.info-body {
+  container: info / inline-size;
+}
+.info-part + .info-part {
+  margin-top: clamp(20px, 3.6dvh, 40px);
+}
+.info-part > h2 {
+  margin-bottom: clamp(10px, 3dvh - 14px, 20px);
+  font: 700 clamp(21px, min(1.72vw, 2.8dvh), 28px)/1.2 var(--font-sans);
+  letter-spacing: -0.04em;
+}
+
+/* One surface for what belongs together, a row for each part of it. */
+.info-list {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--frame);
+}
+.info-lead {
+  padding: clamp(14px, 2.2dvh, 22px) var(--pad);
+}
+.info-list p {
+  max-width: 72ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+.info-lead > p:first-child {
+  font-size: clamp(17px, 1.35vw, 20px);
+  font-weight: 560;
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+}
+.info-lead p + p {
+  margin-top: 12px;
+}
+.info-note {
+  margin-top: 12px;
+  padding-inline: var(--pad);
+  font-size: 13px;
+  color: var(--color-faint);
+}
+
+/* A row that leads on, as in the account. */
+.info-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 54px;
+  margin: 0 3px 3px;
+  padding: 6px calc(var(--pad) - 3px);
+  border-radius: calc(54px * var(--curve));
+  font-size: 15px;
+  font-weight: 630;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  transition:
+    background-color 0.18s,
+    transform 0.2s var(--ease-out-expo);
+}
+.info-row::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--pad) - 3px) auto;
+  height: 1px;
+  background: var(--color-line);
+}
+.info-row > :is(svg, small) {
+  flex: none;
+  color: var(--color-muted);
+}
+.info-row > span {
+  flex: 1;
+  min-width: 0;
+}
+.info-row > small {
+  font-size: 13px;
+  font-weight: 500;
+}
+.info-row > i {
+  rotate: 180deg;
+  color: var(--color-faint);
+}
+.info-row:focus-visible {
+  color: var(--color-focus);
+  background: var(--color-raised);
+}
+@media (hover: hover) {
+  .info-row:hover {
+    background: var(--color-raised);
+  }
+  .info-row:hover > :is(svg, i) {
+    color: var(--color-focus);
+  }
+}
+
+/* The questions and the parts of a document: a list of names, with the text of one open under it. */
+.info-asks {
+  padding: 3px;
+}
+.info-ask {
+  position: relative;
+  interpolate-size: allow-keywords;
+}
+.info-ask + .info-ask::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(var(--pad) - 3px) auto;
+  height: 1px;
+  background: var(--color-line);
+}
+.info-ask summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: clamp(44px, 5.6dvh, 54px);
+  padding: 8px calc(var(--pad) - 3px);
+  border-radius: calc(44px * var(--curve));
+  font-size: 15px;
+  font-weight: 630;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 0.18s;
+}
+.info-ask summary::-webkit-details-marker {
+  display: none;
+}
+.info-ask summary > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 10px;
+  height: 10px;
+  color: var(--color-faint);
+  /* The site's chevron points back: on, and down once open. */
+  rotate: 180deg;
+  transition: rotate var(--dur-4) var(--ease-out-expo);
+}
+.info-ask[open] summary > i {
+  rotate: 270deg;
+  color: var(--color-ember);
+}
+.info-ask summary:focus-visible {
+  color: var(--color-focus);
+}
+@media (hover: hover) {
+  .info-ask summary:hover {
+    background: var(--color-raised);
+  }
+}
+.info-ask > div {
+  /* Under the words of the name. */
+  padding: 0 calc(var(--pad) - 3px) 16px calc(var(--pad) + 19px);
+}
+.info-ask p + p {
+  margin-top: 8px;
+}
+.info-ask::details-content {
+  height: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    height var(--dur-5) var(--ease-out-expo),
+    opacity var(--dur-3) var(--ease-out-expo),
+    content-visibility var(--dur-5) allow-discrete;
+}
+.info-ask[open]::details-content {
+  height: auto;
+  opacity: 1;
+}
+
+/* A wide text: the two lists of questions stand side by side. */
+@container info (width >= 800px) {
+  .info-faq:has(> :nth-child(2)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: clamp(20px, 2.4cqw, 36px);
+  }
+  .info-faq > .info-part {
+    margin-top: 0;
+  }
+}
+/* A wide screen, and a phone on its side: the tabs are a list beside the text, in the middle of its
+   height, and wires run from the picked one to the text (InfoWires). The picked one is marked by the amber pixel its name moves aside for; with the gamepad the focus ring marks it. */
+@media (min-width: 1024px), (min-width: 640px) and (max-height: 500px) {
+  .info {
+    --tab: clamp(44px, 5.4dvh, 54px);
+    display: grid;
+    grid-template: minmax(0, 1fr) / clamp(148px, 16vw, 232px) minmax(0, 1fr);
+    gap: clamp(36px, 6vw, 104px);
+  }
+  /* The wires go under the frames, which may stand in two columns, and their ends lie over them. */
+  .info-pane {
+    z-index: 1;
+  }
+  .info-wires {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  .info-wires .wires-node {
+    z-index: 2;
+  }
+  .info-wires > .wires-node {
+    transition: top var(--dur-3) var(--ease-out-expo);
+  }
+  .info-track {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .info-tab {
+    justify-content: flex-start;
+    padding-inline: 16px;
+    font-size: 15px;
+  }
+  .info-marker > i {
+    inset: var(--seg-t) 0 var(--seg-b);
+  }
+  .info-tab::before {
+    content: '';
+    position: absolute;
+    left: 16px;
+    width: 6px;
+    height: 6px;
+    background: var(--color-ember);
+    scale: 0;
+  }
+  .info-tab::before,
+  .info-tab > span {
+    transition:
+      scale var(--dur-move) var(--ease-move),
+      translate var(--dur-move) var(--ease-move);
+  }
+  html:not([data-input='gamepad']) .info-tab[aria-current]::before {
+    scale: 1;
+  }
+  html:not([data-input='gamepad']) .info-tab[aria-current] > span {
+    translate: 16px 0;
+  }
+  .info-hints {
+    right: auto;
+    left: 16px;
+  }
+}
+
+/* An ultrawide screen has room for every tab: a column each, and its text scrolls under its title. */
+.info-columns {
+  display: grid;
+  grid-template: minmax(0, 1fr) / repeat(var(--tabs), minmax(0, 1fr));
+  gap: clamp(32px, 2.6vw, 72px);
+}
+.info-columns > section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.info-columns .info-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 639px) {
+  body:has(.site-resume-float) .info-scroll {
+    padding-bottom: 84px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .info-row:active {
+    transform: scale(0.987);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .info :is(a, i, span),
+  .info a::before,
+  .info-ask::details-content {
+    transition: none !important;
+  }
+}

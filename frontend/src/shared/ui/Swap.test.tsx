@@ -5,7 +5,7 @@ import { Swap } from './Swap'
 afterEach(cleanup)
 
 const seen = () =>
-  [...document.querySelectorAll<HTMLElement>('.home-swap')].map(
+  [...document.querySelectorAll<HTMLElement>('.swap')].map(
     (layer) => (layer.dataset.leaving ? 'out ' : 'in ') + layer.textContent,
   )
 
@@ -13,7 +13,7 @@ it('lets the old content leave while the next loads, and keeps what did not chan
   const { rerender } = render(<Swap id="a">A</Swap>)
   rerender(<Swap id="a">A, edited</Swap>)
   expect(seen()).toEqual(['in A, edited'])
-  const still = document.querySelector('.home-swap')
+  const still = document.querySelector('.swap')
 
   rerender(<Swap id={undefined}>{null}</Swap>)
   expect(seen()).toEqual(['out A, edited'])

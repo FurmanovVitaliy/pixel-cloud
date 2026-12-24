@@ -67,19 +67,6 @@
     transform: translateY(calc(-12 * var(--u))) scale(1.03);
   }
 }
-/* What is told of the game beside it changes quieter: the old dissolves into the new, in place. */
-.home-swaps {
-  display: grid;
-  min-width: 0;
-}
-.home-swap {
-  grid-area: 1 / 1;
-  min-width: 0;
-  animation: fade-in var(--dur-slow) var(--ease-move) backwards;
-}
-.home-swap[data-leaving] {
-  animation: fade-out var(--dur-5) var(--ease-move) forwards;
-}
 .home-logo-img {
   display: block;
   /* The same area for every shape, so a wide logo and a square one look equally large, as far as

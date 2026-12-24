@@ -4,7 +4,7 @@ import { formatPlaytime } from '@/entities/game'
 import { byDay, matching, shelfOf, useJournal, type Entry } from '@/entities/journal'
 import { Panel } from '@/shared/ui/Panel'
 import { JournalComposer } from './JournalComposer'
-import { Swap } from './Swap'
+import { Swap } from '@/shared/ui/Swap'
 import './homeJournal.css'
 import './journalComposer.css'
 
@@ -143,7 +143,7 @@ export function HomeJournal({ gameId, username, playedMs }: { gameId: string; us
         <span>
           <Bookmark fill="currentColor" aria-hidden /> Where I left off
         </span>
-        <div className="home-swaps">
+        <div className="swaps">
           <Swap id={read}>
             <textarea
               rows={2}
@@ -157,7 +157,7 @@ export function HomeJournal({ gameId, username, playedMs }: { gameId: string; us
       </label>
 
       <div className="journal-tools">
-        <div className="journal-lead home-swaps">
+        <div className="journal-lead swaps">
           <Swap id={lead}>
             {lead === 'search' ? (
               <label className="journal-search">
@@ -198,7 +198,7 @@ export function HomeJournal({ gameId, username, playedMs }: { gameId: string; us
           This browser does not keep the journal. A private window or full storage may be the reason.
         </p>
       )}
-      <div className="home-swaps">
+      <div className="swaps">
         <Swap id={read}>
           {kept.length > 0 && found.length === 0 && <p className="journal-empty">Nothing found.</p>}
           <div className="journal-days">

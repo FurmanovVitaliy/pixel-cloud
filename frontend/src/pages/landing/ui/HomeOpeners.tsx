@@ -5,7 +5,7 @@ import { shelfOf, useJournal } from '@/entities/journal'
 import { Panel } from '@/shared/ui/Panel'
 import { useLast } from '../model/useLast'
 import { AllAchievements, Progress, Running } from './AllAchievements'
-import { Swap } from './Swap'
+import { Swap } from '@/shared/ui/Swap'
 
 // Where the journal and the achievements have no place on the page, they open over it: from two tiles
 // under the buttons, or from two words beside the label on a low screen. One markup for both: the
@@ -59,7 +59,7 @@ export function HomeOpeners({
           <>
             <NotebookPen aria-hidden />
             <b>Journal</b>
-            <span className="home-open-more home-swaps">
+            <span className="home-open-more swaps">
               <Swap as="span" id={ready ? gameId : undefined}>
                 {left || 'Write where you stopped'}
               </Swap>

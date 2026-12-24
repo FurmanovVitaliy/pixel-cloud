@@ -1,4 +1,4 @@
-import { PROSE } from './prose'
+import { AskList, type Asked } from './AskList'
 
 // The site's legal texts, one document each, open to everyone, logged in or not. The tab's
 // address is /details#legal (/info#legal redirects). Every fact in a document is a promise: change it together
@@ -67,7 +67,8 @@ const DOCS: Doc[] = [
 ]
 
 // The Legal tab of the Info page.
-export function LegalContent() {
+export function LegalContent({ asked: [picked, pick] }: { asked: Asked }) {
+  const open = picked ?? DOCS[0]!.sections[0]![0]
   return (
     <>
       {DOCS.length > 1 && (
@@ -86,19 +87,9 @@ export function LegalContent() {
         </nav>
       )}
       {DOCS.map((d) => (
-        <article key={d.id} id={d.id} className={`${PROSE} scroll-mt-6`}>
-          <h2 className="text-[22px] font-bold tracking-[-0.01em]">{d.title}</h2>
-          {d.sections.map(([title, paragraphs]) => (
-            <section key={title} className="mt-4 border-t border-line/70 pt-4 sm:pt-6">
-              <h3 className="text-[16px] font-semibold sm:text-[17px]">{title}</h3>
-              {paragraphs.map((p) => (
-                <p key={p} className="mt-1.5 text-[14px] leading-relaxed text-muted sm:mt-2 sm:text-[15px]">
-                  {p}
-                </p>
-              ))}
-            </section>
-          ))}
-          <p className="mt-4 border-t border-line/70 pt-4 text-[13px] text-faint">Updated {d.updated}</p>
+        <article key={d.id} id={d.id} className="info-part scroll-mt-6">
+          <AskList title={d.title} items={d.sections} open={open} onOpen={pick} />
+          <p className="info-note">Updated {d.updated}</p>
         </article>
       ))}
     </>

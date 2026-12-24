@@ -17,7 +17,7 @@
 .ach .home-card {
   padding-bottom: 0;
 }
-.ach .home-card > .home-swap {
+.ach .home-card > .swap {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -44,7 +44,7 @@
   white-space: nowrap;
   color: var(--color-muted);
 }
-.ach .ach-line > .home-swaps {
+.ach .ach-line > .swaps {
   /* The bar ends in one place, whatever the words. */
   min-width: 7.6em;
   text-align: right;
