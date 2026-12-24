@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ShieldAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { shelfOf } from '@/entities/journal'
 import { useMe } from '@/entities/viewer'
 import {
   GameCursor,
@@ -33,6 +34,7 @@ import { useDemoCountdown } from '../model/useDemoCountdown'
 import { toggleFullscreen, useFullscreen } from '../model/useFullscreen'
 import { useKeyboardMouse } from '../model/useKeyboardMouse'
 import { usePadMenu, usePadMenuPhase } from '../model/usePadMenu'
+import { useSessionShots } from '../model/useSessionShots'
 import { useTapToPlay } from '../model/useTapToPlay'
 import { PhaseOverlay, StartOverlay, TapToPlayOverlay } from './SessionOverlays'
 import { StreamBar } from './StreamBar'
@@ -84,6 +86,7 @@ export function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: bo
     cursor,
   } = usePlaySession(gameId, attempt, frameRate, video, showStats, padMenu.handoff, asked || attempt > 0, demo)
   const streaming = state.phase === 'streaming'
+  useSessionShots(video, streaming && start === 'running' && !demo, me ? shelfOf(me.username, gameId) : null)
   const demoLeftMs = useDemoCountdown(demo, state.phase)
 
   const leaveSession = () => {

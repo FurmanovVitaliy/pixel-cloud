@@ -1,8 +1,9 @@
 import { Clock3, Star } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import type { Game } from '@/shared/api/types'
 import { formatPlaytime, formatRelativeDate, type GameActivity } from '../model/homeCatalog'
 import { cachedLogo, loadTrimmedLogo, type TrimmedLogo } from '../model/logoTrim'
+import { Swap } from './Swap'
 
 interface GameLogoProps {
   game: Game
@@ -11,46 +12,58 @@ interface GameLogoProps {
   activity: GameActivity
 }
 
-type LogoState = {
-  key: string
-  status: 'loading' | 'ready' | 'missing'
-  logo: TrimmedLogo | null
-}
+type Face = { key: string; name: string; logo: TrimmedLogo | null }
 
-function sourceKey(logoUrl?: string, appId?: number) {
-  return `${logoUrl ?? ''}|${appId ?? ''}`
-}
-
-function initialLogoState(logoUrl?: string, appId?: number): LogoState {
-  const key = sourceKey(logoUrl, appId)
-  if (!logoUrl && !appId) return { key, status: 'missing', logo: null }
-  const hit = cachedLogo({ logoUrl, steamAppId: appId })
-  if (hit === undefined) return { key, status: 'loading', logo: null }
-  return hit ? { key, status: 'ready', logo: hit } : { key, status: 'missing', logo: null }
-}
-
-export function GameLogo({ game, eyebrow, liveLabel, activity }: GameLogoProps) {
-  const logoUrl = game.logoUrl
-  const appId = game.steamAppId
-  const key = sourceKey(logoUrl, appId)
-  const [state, setState] = useState<LogoState>(() => initialLogoState(logoUrl, appId))
-
-  if (state.key !== key) {
-    setState(initialLogoState(logoUrl, appId))
-  }
-
+// What stands for the game: its logo, or its name when there is none. undefined while that is unknown.
+function useFace({ name, logoUrl, steamAppId }: Game): Face | undefined {
+  const key = `${name}|${logoUrl ?? ''}|${steamAppId ?? ''}`
+  const known = cachedLogo({ logoUrl, steamAppId })
+  const [loaded, setLoaded] = useState('')
   useEffect(() => {
-    if ((!logoUrl && !appId) || cachedLogo({ logoUrl, steamAppId: appId }) !== undefined) return
+    if (cachedLogo({ logoUrl, steamAppId }) !== undefined) return
     let active = true
-    void loadTrimmedLogo({ logoUrl, steamAppId: appId }).then((logo) => {
-      if (!active) return
-      setState(logo ? { key, status: 'ready', logo } : { key, status: 'missing', logo: null })
-    })
+    void loadTrimmedLogo({ logoUrl, steamAppId }).then(() => active && setLoaded(key))
     return () => {
       active = false
     }
-  }, [key, logoUrl, appId])
+  }, [key, logoUrl, steamAppId])
+  return known === undefined && loaded !== key ? undefined : { key, name, logo: known ?? null }
+}
 
+function Mark({ face: { logo, name } }: { face: Face }) {
+  if (logo)
+    return (
+      <img
+        src={logo.src}
+        width={logo.width}
+        height={logo.height}
+        alt=""
+        className="home-logo-img"
+        style={{ '--ratio': logo.width / logo.height } as CSSProperties}
+        draggable={false}
+      />
+    )
+  return (
+    <span className="home-title-fallback" data-long={name.length > 28 || undefined}>
+      {name}
+      <i aria-hidden />
+    </span>
+  )
+}
+
+function Logo({ game }: { game: Game }) {
+  const face = useFace(game)
+  return (
+    <h1 className="home-logo-box" aria-label={game.name}>
+      <Swap as="span" className="home-logo" id={face?.key}>
+        {face && <Mark face={face} />}
+      </Swap>
+    </h1>
+  )
+}
+
+// The label, the logo and the line about the player's time: three places of the page's grid.
+export function GameLogo({ game, eyebrow, liveLabel, activity }: GameLogoProps) {
   const facts = [game.genres?.[0], game.releaseDate || null, game.steamAppId ? 'Steam' : game.platform]
     .filter(Boolean)
     .join(' · ')
@@ -59,80 +72,62 @@ export function GameLogo({ game, eyebrow, liveLabel, activity }: GameLogoProps) 
   const hasLastPlayed = Boolean(activity.lastPlayedAt)
 
   return (
-    <header className="home-spotlight">
-      <div className="home-eyebrow">
+    <>
+      <p className="home-eyebrow">
         <span className="home-eyebrow-rule" aria-hidden />
         {liveLabel && <span className="home-eyebrow-dot" aria-hidden />}
-        <span>{eyebrow}</span>
-      </div>
+        <span className="truncate">{eyebrow}</span>
+      </p>
 
-      <h1 className="home-logo-box">
-        {state.status === 'ready' && state.logo ? (
-          <img
-            key={state.logo.src}
-            src={state.logo.src}
-            width={state.logo.width}
-            height={state.logo.height}
-            alt={game.name}
-            className="home-logo-img"
-            data-dark-logo={state.logo.dark || undefined}
-            draggable={false}
-          />
-        ) : state.status === 'loading' ? (
-          <span className="sr-only">{game.name}</span>
-        ) : (
-          <span className="home-title-fallback">
-            {game.name}
-            <i aria-hidden />
-          </span>
-        )}
-      </h1>
+      <Logo game={game} />
 
-      <div className="home-meta">
-        {liveLabel ? (
-          <>
-            <Clock3 size={15} className="shrink-0 text-ember" aria-hidden />
-            <span className="text-ink">{liveLabel}</span>
-            {hasPlaytime && (
-              <>
+      <div className="home-meta home-swaps">
+        <Swap id={game.id} className="home-swap home-facts">
+          {liveLabel ? (
+            <>
+              <Clock3 className="text-ember" aria-hidden />
+              <span className="text-ink">{liveLabel}</span>
+              {hasPlaytime && (
+                <>
+                  <span className="text-line-hover" aria-hidden>
+                    ·
+                  </span>
+                  <span className="tabular">{formatPlaytime(activity.playedMs)} played</span>
+                </>
+              )}
+            </>
+          ) : hasPlaytime || hasLastPlayed ? (
+            <>
+              <Clock3 className="text-faint" aria-hidden />
+              {hasPlaytime && <span className="tabular">{formatPlaytime(activity.playedMs)} played</span>}
+              {hasPlaytime && hasLastPlayed && (
                 <span className="text-line-hover" aria-hidden>
                   ·
                 </span>
-                <span className="tabular">{formatPlaytime(activity.playedMs)} played</span>
-              </>
-            )}
-          </>
-        ) : hasPlaytime || hasLastPlayed ? (
-          <>
-            <Clock3 size={15} className="shrink-0 text-faint" aria-hidden />
-            {hasPlaytime && <span className="tabular">{formatPlaytime(activity.playedMs)} played</span>}
-            {hasPlaytime && hasLastPlayed && (
-              <span className="text-line-hover" aria-hidden>
-                ·
-              </span>
-            )}
-            {activity.lastPlayedAt && (
-              <span className="truncate">Last played {formatRelativeDate(activity.lastPlayedAt)}</span>
-            )}
-          </>
-        ) : (
-          <>
-            {game.rating > 0 && (
-              <span className="tabular inline-flex shrink-0 items-center gap-1 font-semibold text-ink">
-                <Star size={14} className="fill-ember text-ember" aria-hidden />
-                {(game.rating / 10).toFixed(1)}
-                <span className="sr-only"> out of 10</span>
-              </span>
-            )}
-            {game.rating > 0 && facts && (
-              <span className="text-line-hover" aria-hidden>
-                ·
-              </span>
-            )}
-            {facts && <span className="truncate">{facts}</span>}
-          </>
-        )}
+              )}
+              {activity.lastPlayedAt && (
+                <span className="truncate">Last played {formatRelativeDate(activity.lastPlayedAt)}</span>
+              )}
+            </>
+          ) : (
+            <>
+              {game.rating > 0 && (
+                <span className="tabular inline-flex shrink-0 items-center gap-1 font-semibold text-ink">
+                  <Star className="fill-ember text-ember" aria-hidden />
+                  {(game.rating / 10).toFixed(1)}
+                  <span className="sr-only"> out of 10</span>
+                </span>
+              )}
+              {game.rating > 0 && facts && (
+                <span className="text-line-hover" aria-hidden>
+                  ·
+                </span>
+              )}
+              {facts && <span className="truncate">{facts}</span>}
+            </>
+          )}
+        </Swap>
       </div>
-    </header>
+    </>
   )
 }

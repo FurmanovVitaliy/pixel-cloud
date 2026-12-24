@@ -1,44 +1,37 @@
-import { ChevronLeft, ChevronRight, ImageOff, Lock, Pin } from 'lucide-react'
-import { useState, type RefObject } from 'react'
+import { ChevronLeft, ChevronRight, ImageOff, Lock } from 'lucide-react'
+import { useState } from 'react'
 import { canPlay, useGameIntent } from '@/entities/game'
 import { sized } from '@/shared/api/games'
 import type { Game } from '@/shared/api/types'
-import type { GamePlayState, ShelfKind } from '../model/homeCatalog'
+import type { GamePlayState } from '../model/homeCatalog'
 
 interface GameShelfProps {
   games: Game[]
-  kind: ShelfKind
   selectedId: string
   activeGameId?: string
-  pinnedIds: Set<string>
   states: Map<string, GamePlayState>
-  page: number
   pageSize: number
-  onPage: (next: number) => void
   onSelect: (id: string) => void
-  coversRef: RefObject<HTMLDivElement | null>
+  // The pointer or the focus is on a cover: it may be the next one chosen.
+  onAhead: (game: Game) => void
 }
 
-const TITLES: Record<ShelfKind, string> = {
-  'pinned-recent': 'Pinned & recent',
-  pinned: 'Pinned',
-  recent: 'Recently played',
-}
+const TITLE = 'Quick Jump'
 
 function ShelfCover({
   game,
   selected,
-  pinned,
   live,
   locked,
   onSelect,
+  onAhead,
 }: {
   game: Game
   selected: boolean
-  pinned: boolean
   live: boolean
   locked: boolean
   onSelect: () => void
+  onAhead: () => void
 }) {
   const [broken, setBroken] = useState('')
   const intent = useGameIntent(game)
@@ -54,6 +47,14 @@ function ShelfCover({
       data-locked={locked || undefined}
       onClick={onSelect}
       {...intent}
+      onPointerEnter={() => {
+        intent.onPointerEnter()
+        onAhead()
+      }}
+      onFocus={() => {
+        intent.onFocus()
+        onAhead()
+      }}
     >
       <span className="home-cover-art">
         {game.posterUrl && broken !== game.posterUrl ? (
@@ -65,19 +66,14 @@ function ShelfCover({
           />
         ) : (
           <span className="grid h-full place-content-center justify-items-center gap-1.5 p-2 text-center text-xs font-bold text-muted">
-            <ImageOff size={18} aria-hidden />
+            <ImageOff className="size-[1.4em]" aria-hidden />
             <span className="line-clamp-2">{game.name}</span>
           </span>
         )}
         {live && <span className="home-cover-live" aria-label="Active session" />}
         {locked && (
-          <span className="home-cover-badge home-cover-lock" aria-label="Locked">
-            <Lock size={13} aria-hidden />
-          </span>
-        )}
-        {pinned && (
-          <span className="home-cover-badge home-cover-pin" aria-label="Pinned">
-            <Pin size={12} fill="currentColor" aria-hidden />
+          <span className="home-cover-lock" aria-label="Locked">
+            <Lock aria-hidden />
           </span>
         )}
       </span>
@@ -85,59 +81,51 @@ function ShelfCover({
   )
 }
 
-export function GameShelf({
-  games,
-  kind,
-  selectedId,
-  activeGameId,
-  pinnedIds,
-  states,
-  page,
-  pageSize,
-  onPage,
-  onSelect,
-  coversRef,
-}: GameShelfProps) {
+// The row always shows the chosen game, the one the rest of the page is about: turning to other games
+// chooses the first of them.
+export function GameShelf({ games, selectedId, activeGameId, states, pageSize, onSelect, onAhead }: GameShelfProps) {
   if (games.length === 0) return null
 
-  const totalPages = Math.max(1, Math.ceil(games.length / pageSize))
-  const safePage = Math.min(page, totalPages - 1)
-  const start = games.length > pageSize ? Math.min(safePage * pageSize, games.length - pageSize) : safePage * pageSize
+  const chosen = Math.max(
+    0,
+    games.findIndex((game) => game.id === selectedId),
+  )
+  const start = chosen - (chosen % pageSize)
   const slice = games.slice(start, start + pageSize)
-  const canPrev = safePage > 0
-  const canNext = safePage < totalPages - 1
+  const before = games[start - pageSize]
+  const after = games[start + pageSize]
 
   return (
-    <section className="home-shelf" aria-label={TITLES[kind]}>
+    <section className="home-shelf" aria-label={TITLE}>
       <div className="home-shelf-head">
-        <h2>{TITLES[kind]}</h2>
-        {totalPages > 1 && (
+        <h2>{TITLE}</h2>
+        {(before || after) && (
           <div className="home-shelf-nav">
             <button
               type="button"
               data-pad-item
               className="home-page-btn tap-44"
               aria-label="Previous games"
-              disabled={!canPrev}
-              onClick={() => onPage(safePage - 1)}
+              disabled={!before}
+              onClick={() => before && onSelect(before.id)}
             >
-              <ChevronLeft size={16} aria-hidden />
+              <ChevronLeft aria-hidden />
             </button>
             <button
               type="button"
               data-pad-item
               className="home-page-btn tap-44"
               aria-label="Next games"
-              disabled={!canNext}
-              onClick={() => onPage(safePage + 1)}
+              disabled={!after}
+              onClick={() => after && onSelect(after.id)}
             >
-              <ChevronRight size={16} aria-hidden />
+              <ChevronRight aria-hidden />
             </button>
           </div>
         )}
       </div>
 
-      <div ref={coversRef} className="home-covers" role="group" aria-label={TITLES[kind]}>
+      <div className="home-covers" role="group" aria-label={TITLE}>
         {slice.map((game) => {
           const live = activeGameId === game.id
           const locked = !canPlay(states.get(game.id) ?? 'open') && !live
@@ -146,10 +134,10 @@ export function GameShelf({
               key={game.id}
               game={game}
               selected={game.id === selectedId}
-              pinned={pinnedIds.has(game.id)}
               live={live}
               locked={locked}
               onSelect={() => onSelect(game.id)}
+              onAhead={() => onAhead(game)}
             />
           )
         })}

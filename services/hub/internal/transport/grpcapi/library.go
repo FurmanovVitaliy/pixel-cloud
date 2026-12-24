@@ -119,8 +119,16 @@ func (a *hubGameAPI) Game(ctx context.Context, req *pb.GameRequest) (*pb.GameRes
 	if req.GetIncludeAchievements() {
 		if stats := a.play.PlayerAchievements(ctx, *player, game, steam.GetOwnedGameIds()); stats != nil {
 			out.Achievements = &pb.SteamAchievements{Total: stats.Total, Unlocked: stats.Unlocked}
-			for _, item := range stats.Recent {
-				out.Achievements.Recent = append(out.Achievements.Recent, &pb.RecentAchievement{Name: item.Name, UnlockedAt: item.UnlockedAt})
+			for _, item := range stats.Items {
+				out.Achievements.Items = append(out.Achievements.Items, &pb.SteamAchievement{
+					Name:        item.Name,
+					Description: item.Description,
+					Unlocked:    item.Unlocked,
+					UnlockedAt:  item.UnlockedAt,
+					Icon:        item.Icon,
+					IconLocked:  item.IconLocked,
+					Rarity:      item.Rarity,
+				})
 			}
 		}
 	}

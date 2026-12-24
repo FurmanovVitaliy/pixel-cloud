@@ -4,11 +4,14 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/domain/steam"
 )
 
 func api(t *testing.T, body string) *Client {
@@ -66,20 +69,45 @@ func TestOwnedGames_ErrorHasNoKey(t *testing.T) {
 func TestAchievements(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		assert.Equal(t, "/ISteamUserStats/GetPlayerAchievements/v1/", r.URL.Path)
-		assert.Equal(t, "the-key", r.URL.Query().Get("key"))
-		assert.Equal(t, "76561197960287930", r.URL.Query().Get("steamid"))
-		assert.Equal(t, "english", r.URL.Query().Get("l"))
+	var gameCalls atomic.Int32
 
-		switch r.URL.Query().Get("appid") {
-		case "620":
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		assert.Equal(t, "the-key", q.Get("key"))
+
+		switch r.URL.Path {
+		case "/ISteamUserStats/GetSchemaForGame/v2/":
+			assert.Empty(t, q.Get("steamid"))
+			gameCalls.Add(1)
+
+			_, _ = w.Write([]byte(`{"game":{"availableGameStats":{"achievements":[
+        {"name":"A","icon":"http://s/a.jpg","icongray":"https://s/a0.jpg"}]}}}`))
+
+			return
+		case "/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/":
+			assert.Empty(t, q.Get("steamid"))
+			gameCalls.Add(1)
+
+			if q.Get("gameid") == "5" {
+				w.WriteHeader(http.StatusForbidden)
+				return
+			}
+
+			_, _ = w.Write([]byte(`{"achievementpercentages":{"achievements":[{"name":"A","percent":"13.3"},{"name":"B","percent":40}]}}`))
+
+			return
+		}
+
+		assert.Equal(t, "/ISteamUserStats/GetPlayerAchievements/v1/", r.URL.Path)
+		assert.Equal(t, "76561197960287930", q.Get("steamid"))
+		assert.Equal(t, "english", q.Get("l"))
+
+		switch q.Get("appid") {
+		case "620", "5":
 			_, _ = w.Write([]byte(`{"playerstats":{"success":true,"achievements":[
-        {"name":"Locked","achieved":0},
-        {"name":"First","achieved":1,"unlocktime":5},
-        {"name":"Newest","achieved":1,"unlocktime":31},
-        {"name":"Third","achieved":1,"unlocktime":18},
-        {"apiname":"Second","achieved":1,"unlocktime":19}
+        {"apiname":"A","name":"First","description":"Do it","achieved":1,"unlocktime":5},
+        {"apiname":"B","achieved":0},
+        {"apiname":"C","name":"Third","achieved":0}
       ]}}`))
 		case "1":
 			_, _ = w.Write([]byte(`{"playerstats":{"success":true}}`))
@@ -97,17 +125,37 @@ func TestAchievements(t *testing.T) {
 
 	const account = 76561197960287930
 
-	got, err := c.Achievements(t.Context(), account, 620)
-	require.NoError(t, err)
-	assert.EqualValues(t, 5, got.Total)
-	assert.EqualValues(t, 4, got.Unlocked)
-	require.Len(t, got.Recent, 3)
-	assert.Equal(t, "Newest", got.Recent[0].Name)
-	assert.EqualValues(t, 31, got.Recent[0].UnlockedAt)
-	assert.Equal(t, "Second", got.Recent[1].Name)
-	assert.Equal(t, "Third", got.Recent[2].Name)
+	share := func(v float32) *float32 { return &v }
+	want := &steam.Achievements{Total: 3, Unlocked: 1, Items: []steam.Achievement{
+		{
+			Name: "First", Description: "Do it", Unlocked: true, UnlockedAt: 5,
+			Icon: "https://s/a.jpg", IconLocked: "https://s/a0.jpg", Rarity: share(13.3),
+		},
+		{Name: "B", Rarity: share(40)},
+		{Name: "Third"},
+	}}
 
-	got, err = c.Achievements(t.Context(), account, 1)
+	// What is the same for all players is asked once.
+	for range 2 {
+		got, err := c.Achievements(t.Context(), account, 620)
+		require.NoError(t, err)
+		assert.Equal(t, want, got)
+	}
+
+	assert.EqualValues(t, 2, gameCalls.Load())
+
+	// Without the shares the list is still whole, and they are asked for again.
+	for range 2 {
+		got, err := c.Achievements(t.Context(), account, 5)
+		require.NoError(t, err)
+		require.Len(t, got.Items, 3)
+		assert.Equal(t, "https://s/a.jpg", got.Items[0].Icon)
+		assert.Nil(t, got.Items[0].Rarity)
+	}
+
+	assert.EqualValues(t, 6, gameCalls.Load())
+
+	got, err := c.Achievements(t.Context(), account, 1)
 	require.NoError(t, err)
 	assert.Zero(t, got.Total)
 

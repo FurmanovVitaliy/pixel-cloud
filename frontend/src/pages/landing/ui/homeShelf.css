@@ -1,46 +1,48 @@
-/* 3. Pinned & recent covers shelf */
+/* Pinned & recent covers */
 .home-shelf {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(8px, 1.3dvh, 14px);
+  display: grid;
+  gap: var(--s-1);
   min-width: 0;
+}
+[data-layout='side'] .home-shelf {
+  align-self: end;
+  margin-top: 0;
 }
 .home-shelf-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--s-2);
+  min-height: calc(1.6 * var(--t-h));
 }
-.home-shelf-head h2 {
-  font-size: clamp(16px, 1.25vw, 19px);
+.home-shelf-head h2,
+.home-block > h2 {
+  font-size: var(--t-h);
   font-weight: 720;
+  line-height: 1.4;
   letter-spacing: -0.03em;
-  color: var(--color-ink);
+  text-shadow: 0 1px 8px rgb(4 8 20 / 0.7);
 }
 .home-shelf-nav {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  gap: var(--s-1);
 }
 .home-page-btn {
+  /* tap-44 adds the rest of a finger's height. */
+  --size: max(var(--tap) - 8px, 34 * var(--u));
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: calc(34px * var(--home-curve));
-  background: var(--color-surface);
-  border: 1px solid var(--color-line);
-  color: var(--color-ink);
+  width: var(--size);
+  height: var(--size);
+  /* The row is as high as its words, with the buttons or without them. */
+  margin-block: -4px;
+  border-radius: calc(var(--size) * var(--home-curve));
+  font-size: var(--t-m);
   cursor: pointer;
   transition:
-    background-color var(--dur-2) var(--ease-out-expo),
     border-color var(--dur-2) var(--ease-out-expo),
     opacity var(--dur-2) var(--ease-out-expo),
     transform var(--dur-1) var(--ease-out-expo);
-}
-.home-page-btn:hover:not(:disabled) {
-  background: var(--color-raised);
-  border-color: var(--color-line-hover);
 }
 .home-page-btn:disabled {
   opacity: 0.35;
@@ -51,16 +53,27 @@
 }
 
 .home-covers {
+  --radius: min(var(--home-frame), 12%);
   display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: calc(12 * var(--u));
+  /* The chosen cover's outline. */
+  padding-block: 4px;
+}
+[data-layout='tall'] .home-covers {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+[data-layout^='phone'] .home-covers {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(10px, 1vw, 15px);
-  padding: 4px 0;
+}
+[data-layout='side'] .home-covers {
+  grid-template-columns: repeat(4, calc(84 * var(--u)));
+  gap: calc(9 * var(--u));
 }
 .home-cover {
   display: block;
   width: 100%;
-  padding: 0;
-  border-radius: min(var(--home-frame), 12%);
+  border-radius: var(--radius);
   cursor: pointer;
   transition: transform var(--dur-2) var(--ease-out-expo);
 }
@@ -70,7 +83,7 @@
   width: 100%;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  border-radius: min(var(--home-frame), 12%);
+  border-radius: var(--radius);
   background: var(--color-raised);
   box-shadow: 0 14px 28px -18px rgb(0 0 0 / 0.85);
 }
@@ -95,11 +108,11 @@
   filter: grayscale(0.65);
 }
 .home-cover[aria-pressed='true'] .home-cover-art {
-  outline: 2px solid var(--color-focus);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .home-cover[aria-pressed='true'] .home-cover-art::after {
-  border-color: color-mix(in srgb, var(--color-focus) 55%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 @media (hover: hover) {
   .home-cover:hover {
@@ -113,33 +126,207 @@
   transform: scale(0.98);
 }
 
-.home-cover-badge {
+.home-cover-lock {
+  --size: max(22px, 24 * var(--u));
   position: absolute;
+  top: 6%;
+  left: 7%;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 28%;
+  font-size: calc(var(--size) * 0.46);
+  color: var(--color-muted);
   background: rgb(10 16 32 / 0.84);
   backdrop-filter: blur(6px);
 }
-.home-cover-pin {
-  top: 6px;
-  right: 6px;
-  color: var(--color-ember);
-}
-.home-cover-lock {
-  top: 6px;
-  left: 6px;
-  color: var(--color-muted);
-}
 .home-cover-live {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
+  top: 7%;
+  left: 9%;
+  width: max(8px, 8 * var(--u));
+  aspect-ratio: 1;
+  border-radius: 50%;
   background: var(--color-ok);
   box-shadow: 0 0 0 3px rgb(10 16 32 / 0.8);
+}
+
+/* The two wires from the logo to the blocks beside the game */
+.home-wires {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.home-wire-run {
+  position: absolute;
+  inset: 0;
+}
+.home-wire-run[data-leaving] {
+  animation: fade-out var(--dur-2) linear forwards;
+}
+.home-wires-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.home-wire-path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-ember) 46%, transparent);
+  stroke-width: max(1.25px, 1.25 * var(--u));
+  stroke-dasharray: 1;
+  /* The last run is gone when this one starts. */
+  animation: draw-in var(--run) var(--pace) calc(var(--dur-1) + var(--delay)) both;
+}
+.home-wire-node {
+  position: absolute;
+  width: max(6px, 7 * var(--u));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-ember);
+  box-shadow:
+    0 0 0 0.25em var(--color-ground),
+    0 0 0 0.35em color-mix(in srgb, var(--color-ember) 34%, transparent);
+  transform: translate(-50%, -50%);
+}
+.home-wire-target {
+  left: 100%;
+  animation: wire-reached var(--dur-4) var(--ease-out-expo) calc(var(--dur-1) + var(--delay) + var(--run) - 20ms)
+    backwards;
+}
+@keyframes wire-reached {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+  40% {
+    scale: 1.45;
+  }
+}
+
+/* Where the blocks have no place, the journal and the achievements open over the page: from two words
+   beside the label, or from two tiles where the screen has the height. */
+.home-openers {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-3);
+}
+.home-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  height: var(--tap);
+  /* A finger's height in the row of the label, which keeps its own. */
+  margin-block: calc((1.5 * var(--t-xs) - var(--tap)) / 2);
+  font-weight: 650;
+  text-shadow: 0 1px 8px rgb(4 8 20 / 0.7);
+  cursor: pointer;
+}
+.home-open b {
+  font-weight: inherit;
+}
+.home-open .home-swap {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-openers > .ach-told {
+  display: grid;
+}
+.home-open:not([data-layout='phone'] *) :is(.home-open-more, .ach-progress) {
+  display: none;
+}
+[data-layout='phone'] .home-openers {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+[data-layout='phone'] .home-open {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 0.2em 0.6em;
+  height: calc(4.6 * var(--t-m));
+  margin: 0;
+  padding-inline: 1em;
+  font-size: var(--t-s);
+  text-align: left;
+  text-shadow: none;
+  border-radius: var(--home-frame);
+}
+[data-layout='phone'] .home-open svg {
+  color: var(--color-ember);
+}
+[data-layout='phone'] .home-open b {
+  grid-column: 2 / -1;
+}
+/* The words under the name, or the count at the end of the bar. */
+[data-layout='phone'] .home-open > span {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+[data-layout='phone'] .home-open:has(.ach-progress) > span {
+  grid-column: 3;
+}
+[data-layout='phone'] .home-open .ach-progress {
+  grid-row: 2;
+  grid-column: 1 / 3;
+  align-self: center;
+}
+@container home (width < 22.5rem) {
+  .home-eyebrow-rule {
+    display: none;
+  }
+}
+@container home (width < 19rem) {
+  [data-layout='phone-low'] .home-open b {
+    display: none;
+  }
+  .home-openers {
+    gap: 0;
+  }
+  .home-open {
+    justify-content: flex-end;
+    min-width: var(--tap);
+  }
+}
+
+/* While the games load */
+.home-bone {
+  display: block;
+  border-radius: 0.6em;
+}
+.home-eyebrow > .home-bone {
+  width: 11em;
+  height: 1.5em;
+}
+.home-logo-box > .home-bone {
+  width: min(100cqw, 230cqh);
+  height: 84cqh;
+}
+.home-meta > .home-bone {
+  width: 16em;
+  height: 1.4em;
+}
+.game-scale > .home-bone {
+  height: 5.2em;
+}
+.home-shelf-head > .home-bone {
+  width: 9em;
+  height: 1.6em;
+}
+.home-play-bone {
+  height: var(--ctl);
+  border-radius: calc(var(--ctl) * var(--home-curve));
+}
+.home-card-bone {
+  flex: 1 1 0;
 }

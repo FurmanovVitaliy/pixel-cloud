@@ -35,13 +35,17 @@ type Playtime struct {
 // Achievements is the on-demand response for one player and game. It is not cached with Library.
 type Achievements struct {
 	Total, Unlocked uint32
-	Recent          []Unlock
+	Items           []Achievement
 }
 
-// Unlock identifies a recently earned achievement.
-type Unlock struct {
-	Name       string
-	UnlockedAt uint32 // Unix seconds
+// Achievement is one achievement of a game as the player has it. The icons and Rarity are of the
+// game, not of the player, and are missing when Steam did not tell them.
+type Achievement struct {
+	Name, Description string
+	Unlocked          bool
+	UnlockedAt        uint32 // Unix seconds
+	Icon, IconLocked  string
+	Rarity            *float32 // percent of the game's players
 }
 
 // Owns tells whether the library has the app.

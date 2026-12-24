@@ -45,6 +45,19 @@
   padding: 18px var(--padding) 0;
   overflow-wrap: anywhere;
 }
+/* A window with a long list leaves the page seen around it; on a phone it is a sheet like the others. */
+.account-panel.auth-content[data-wide] {
+  width: min(100%, clamp(560px, 46vw, 860px));
+  max-height: min(100%, max(74dvh, 440px));
+}
+/* On a screen with a fractional scale the scrolled list shows for a pixel above its own top edge and
+   the bar stuck there: the header covers both. */
+.account-panel[data-wide] > :first-child {
+  position: relative;
+  z-index: 1;
+  background: var(--color-ground);
+  box-shadow: 0 2px 0 var(--color-ground);
+}
 .account-panel h2 {
   font-weight: 700;
   letter-spacing: -0.04em;
@@ -88,6 +101,10 @@
     border-bottom: 0;
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
+  }
+  .account-panel.auth-content[data-wide] {
+    width: 100%;
+    max-height: min(100%, max(86dvh, 440px));
   }
 }
 @media (prefers-reduced-motion: no-preference) {

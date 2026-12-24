@@ -2,7 +2,7 @@
 @import './reel.css';
 
 .library {
-  /* In the reel the page's accent follows the cover (posterAccent.ts), and all that is amber here
+  /* In the reel the page's accent follows the cover (entities/game/model/accent.ts), and all that is amber here
      follows the accent. */
   --color-ember: var(--accent);
   --control: 50px;

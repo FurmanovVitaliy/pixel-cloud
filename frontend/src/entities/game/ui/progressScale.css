@@ -1,4 +1,6 @@
+/* --bar is how thick the track is; a page may draw it thicker. */
 .game-scale {
+  --bar: 4px;
   display: grid;
   gap: 7px;
   min-width: 0;
@@ -38,7 +40,7 @@
 }
 .game-scale .game-track {
   position: relative;
-  height: 12px;
+  height: calc(3 * var(--bar));
   align-items: center;
 }
 .game-scale dl div,
@@ -47,9 +49,9 @@
   min-width: 0;
 }
 .game-track span {
-  height: 4px;
+  height: var(--bar);
   background: color-mix(in srgb, var(--tier) 36%, var(--color-ground));
-  border-radius: 2px;
+  border-radius: 1em;
 }
 .game-track i {
   display: block;
@@ -57,12 +59,13 @@
   background: var(--tier);
   border-radius: inherit;
 }
-/* Half the marker and its ring are 5px: ProgressScale keeps it that far from both ends. */
+/* Half the marker and its ring are a bar and a pixel: it stays that far from both ends. */
 .game-track b {
   position: absolute;
-  width: 4px;
-  height: 12px;
-  border-radius: 2px;
+  left: clamp(var(--bar) + 1px, var(--at), 100% - var(--bar) - 1px);
+  width: var(--bar);
+  height: calc(3 * var(--bar));
+  border-radius: 1em;
   background: var(--color-ink);
   box-shadow:
     0 0 0 1.5px var(--color-ground),

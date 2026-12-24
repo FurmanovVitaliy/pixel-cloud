@@ -26,6 +26,7 @@ type Client struct {
 	baseURL string
 	key     string
 	client  *http.Client
+	infos   gameInfos
 }
 
 // New creates a Steam Web API client.
@@ -49,7 +50,7 @@ type ownedGames struct {
 func (c *Client) OwnedGames(ctx context.Context, steamID uint64) (steam.Library, error) {
 	var answer ownedGames
 
-	err := c.get(ctx, "/IPlayerService/GetOwnedGames/v1/", steamID, url.Values{"include_played_free_games": {"1"}}, &answer)
+	err := c.get(ctx, "/IPlayerService/GetOwnedGames/v1/", url.Values{"steamid": {strconv.FormatUint(steamID, 10)}, "include_played_free_games": {"1"}}, &answer)
 	if err != nil {
 		return steam.Library{}, err
 	}
@@ -73,8 +74,7 @@ func (c *Client) OwnedGames(ctx context.Context, steamID uint64) (steam.Library,
 	return lib, nil
 }
 
-func (c *Client) get(ctx context.Context, path string, steamID uint64, q url.Values, out any) error {
-	q.Set("steamid", strconv.FormatUint(steamID, 10))
+func (c *Client) get(ctx context.Context, path string, q url.Values, out any) error {
 	q.Set("format", "json")
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path, http.NoBody)

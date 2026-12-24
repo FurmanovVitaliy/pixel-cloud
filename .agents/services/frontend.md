@@ -110,7 +110,7 @@ The current game offers Resume. [Steam access](../../frontend/src/entities/game/
 determines which other games can be launched. Split shows the last session only for the
 matching game. Playtime is Steam's own total when Steam reports it, otherwise PixelCloud's count.
 
-In Reel the accent colour follows the selected poster: [posterAccent](../../frontend/src/pages/library/model/posterAccent.ts)
+In Reel the accent colour follows the selected poster: [accent](../../frontend/src/entities/game/model/accent.ts)
 picks its hue, keeps the lightness readable and sets `--accent` on the document root until
 Reel unmounts. Split and the player home draw completion estimates with the same
 [ProgressScale](../../frontend/src/entities/game/ui/ProgressScale.tsx).
@@ -124,6 +124,26 @@ and `pixelcloud.ui.light` in local storage. The defaults are Reel, Balanced and 
 The sort preference uses `pixelcloud.library.sort`. [Pins](../../frontend/src/pages/library/model/useCollection.ts)
 are local to the browser and keyed by username under `pixelcloud.library.pins.<username>`.
 The search, active filters, sort and My/All selection can also be supplied in the URL.
+
+### Player home
+
+[PlayerHome](../../frontend/src/pages/landing/ui/PlayerHome.tsx) is `/` for a signed-in player. Its
+shelf holds the running or last played game and the pinned ones; a game unpinned while it is shown
+stays on the shelf until another is chosen. The shelf always shows the chosen game, so turning it
+chooses the first game of the next page. The journal and the achievements belong to the chosen
+game. Their frames stay mounted while it changes: [Swap](../../frontend/src/pages/landing/ui/Swap.tsx)
+replaces only what is written in them.
+
+[layoutFor](../../frontend/src/pages/landing/model/homeLayout.ts) picks one of five layouts from the
+size of the window, and both the markup and the styles follow it. Desktops and upright tablets show
+the journal and the achievements on the page; phones and low windows open them over it. Sizes are
+multiples of `--u` from [homeTokens.css](../../frontend/src/pages/landing/ui/homeTokens.css). The
+layout is held while the software keyboard is open, so a note being written is not unmounted.
+
+The banner behind the page is Steam's library picture of the game, placed so that its main figure is in
+the middle of the screen. [bannerFocus](../../frontend/src/entities/game/model/bannerFocus.ts) finds the
+figure where the colours differ most from the rest of the picture; `TOLD` there names the place for the
+games where this misleads.
 
 ### Navigation shell
 

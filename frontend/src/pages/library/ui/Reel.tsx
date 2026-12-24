@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { usePictureAccent } from '@/entities/game'
+import { sized } from '@/shared/api/games'
 import { useSwipe } from '@/shared/lib/useSwipe'
 import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { AuthTitle } from '@/widgets/auth-scene'
-import { usePosterAccent } from '../model/posterAccent'
 import type { Collection } from '../model/useCollection'
 import { Actions, Artwork, Facts } from './Artwork'
 
@@ -13,7 +14,9 @@ export function Reel({ shelf }: { shelf: Collection }) {
   const length = games.length
   const ticks = Math.min(13, length)
   const at = (step: number) => games[(index + step + length) % length]!
-  usePosterAccent(game.posterUrl, [at(1).posterUrl, at(-1).posterUrl])
+  // The smallest cover: nothing else asks for that size.
+  const small = (step: number) => at(step).posterUrl && sized(at(step).posterUrl, 'cover_small')
+  usePictureAccent(small(0), [small(1), small(-1)])
   // The slot number keeps neighbours in motion across the wrap, even with just three games.
   const [slot, setSlot] = useState(0)
   const move = (step: number) => {

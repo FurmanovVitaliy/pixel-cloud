@@ -67,6 +67,23 @@
 		file_server
 	}
 
+	# The games' title logos. SteamGridDB does not let a page read its pictures, and the site has to,
+	# to cut off their empty margins. Nothing of the player's goes there.
+	@logo {
+		method GET HEAD
+		path_regexp ^/game-logo/([0-9a-f]+\.(png|webp))$
+	}
+	handle @logo {
+		rewrite * /logo/{re.logo.1}
+		reverse_proxy https://cdn2.steamgriddb.com {
+			header_up Host {upstream_hostport}
+			header_up -Cookie
+			header_up -Authorization
+			header_up -X-Forwarded-For
+			header_down -Set-Cookie
+		}
+	}
+
 	handle {
 		# The page is asked for anew each time: after a publish a browser would otherwise go on
 		# with the old one.

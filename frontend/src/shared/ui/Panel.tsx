@@ -14,6 +14,8 @@ export type PanelProps = {
   label?: string
   onDismiss?: () => void
   keep?: boolean
+  // For a long list: as wide as a tablet.
+  wide?: boolean
 }
 
 // Use one focus scope for keyboard and controller. A portal leaves the app's focus ring and
@@ -27,6 +29,7 @@ export function Panel({
   onDismiss,
   keep,
   label,
+  wide,
 }: PanelProps) {
   const [open, setOpen] = useState(initial ?? false)
   const { mounted, leaving } = usePresence(open, 160)
@@ -81,6 +84,7 @@ export function Panel({
               aria-modal={mounted || undefined}
               aria-label={title}
               className="account-panel auth-content"
+              data-wide={wide || undefined}
               inert={!open}
             >
               <div

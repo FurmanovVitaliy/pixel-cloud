@@ -1,0 +1,248 @@
+/* The label, the logo and the line about the player's time */
+.home-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  /* It stands on the banner, which can be of any colour and brightness. */
+  text-shadow: 0 1px 8px rgb(4 8 20 / 0.7);
+}
+/* An unseen letter of the size of the journal's title gives the label the same line to stand on. */
+[data-layout='columns'] .home-eyebrow {
+  align-items: baseline;
+}
+[data-layout='columns'] .home-eyebrow::before {
+  content: '\200b';
+  width: 0;
+  margin-right: calc(-1 * var(--s-2));
+  font-size: var(--t-h);
+  line-height: 1.4;
+}
+[data-layout='columns'] :is(.home-eyebrow-rule, .home-eyebrow-dot) {
+  /* The middle of the capitals. */
+  translate: 0 calc(50% - 0.36em);
+}
+.home-eyebrow-rule {
+  flex: none;
+  width: 1.7em;
+  height: 1.5px;
+  background: var(--color-ember);
+}
+.home-eyebrow-dot {
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  background: var(--color-ember);
+}
+.home-logo-box {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  container-type: size;
+}
+.home-logo {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+  animation: logo-in var(--dur-slow) var(--ease-out-expo) 60ms backwards;
+}
+.home-logo[data-leaving] {
+  animation: logo-out var(--dur-3) var(--ease-in-quick) forwards;
+}
+@keyframes logo-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(18 * var(--u))) scale(0.95);
+  }
+}
+@keyframes logo-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(-12 * var(--u))) scale(1.03);
+  }
+}
+/* What is told of the game beside it changes quieter: the old dissolves into the new, in place. */
+.home-swaps {
+  display: grid;
+  min-width: 0;
+}
+.home-swap {
+  grid-area: 1 / 1;
+  min-width: 0;
+  animation: fade-in var(--dur-slow) var(--ease-move) backwards;
+}
+.home-swap[data-leaving] {
+  animation: fade-out var(--dur-5) var(--ease-move) forwards;
+}
+.home-logo-img {
+  display: block;
+  /* The same area for every shape, so a wide logo and a square one look equally large, as far as
+     the place lets them. */
+  width: min(88cqw, 100cqh * var(--ratio), 150cqh * sqrt(var(--ratio)));
+  height: auto;
+  filter: drop-shadow(0 12px 26px rgb(4 8 20 / 0.55));
+}
+.home-title-fallback {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  /* As wide as a logo may be: the wires start right of it. */
+  max-width: 88cqw;
+  /* The clip leaves room for the tails of the letters. */
+  padding: 0 0.06em 0.12em;
+  font-size: clamp(1.25rem, min(10.5cqw, 40cqh), 5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+  text-align: center;
+}
+.home-title-fallback[data-long] {
+  -webkit-line-clamp: 3;
+  font-size: clamp(1.125rem, min(8cqw, 27cqh), 4rem);
+}
+.home-title-fallback i {
+  display: inline-block;
+  width: 0.155em;
+  height: 0.155em;
+  margin-left: 0.1em;
+  background: var(--color-ember);
+}
+.home-meta {
+  container: meta / inline-size;
+  /* One height for every game, so nothing under the line moves. */
+  height: 1.5em;
+}
+.home-facts {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  line-height: 1.5;
+  font-weight: 560;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--color-muted), var(--color-ink) 35%);
+  text-shadow: 0 1px 8px rgb(4 8 20 / 0.6);
+}
+@container meta (width < 19rem) {
+  .home-facts > svg {
+    display: none;
+  }
+}
+.home-grid > .game-scale {
+  /* The words stand on the banner: lighter than on the solid ground. */
+  --color-muted: color-mix(in srgb, #a7b5cf, var(--color-ink) 35%);
+  --bar: max(4px, 4 * var(--u));
+  font-size: var(--t-xs);
+}
+
+/* What can be done with the game */
+.home-actions {
+  display: flex;
+  gap: var(--s-2);
+  min-width: 0;
+  container: actions / inline-size;
+}
+.home-play,
+.home-secondary,
+.home-pin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--ctl);
+  border-radius: calc(var(--ctl) * var(--home-curve));
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-2) var(--ease-out-expo),
+    border-color var(--dur-2) var(--ease-out-expo),
+    color var(--dur-2) var(--ease-out-expo),
+    transform var(--dur-1) var(--ease-out-expo);
+}
+/* The accent is animated on the root; a transition of its own would trail behind it. */
+.home-play {
+  transition: transform var(--dur-1) var(--ease-out-expo);
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-inline: 1.2em;
+  background: var(--color-ember);
+  color: var(--color-ground);
+  font-size: var(--t-l);
+  font-weight: 780;
+  letter-spacing: -0.02em;
+}
+/* Whole pixels of its own grid at every size. */
+.home-play svg,
+.ach-view svg {
+  flex: none;
+  width: max(16px, round(down, 17 * var(--u), 8px));
+  height: auto;
+}
+.home-actions > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.home-secondary {
+  gap: 0.6em;
+  padding-inline: 1.2em;
+  color: var(--color-ink);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.home-secondary > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-short {
+  display: none;
+}
+@container actions (width < 23rem) {
+  .home-long {
+    display: none;
+  }
+  .home-short {
+    display: inline;
+  }
+}
+@container actions (width < 19rem) {
+  .home-play {
+    justify-content: center;
+  }
+  .home-play svg {
+    display: none;
+  }
+}
+.home-pin-btn {
+  flex: none;
+  width: var(--ctl);
+  font-size: var(--t-l);
+  color: var(--color-muted);
+}
+.home-pin-btn[aria-pressed='true'] {
+  color: var(--color-ember);
+  border-color: color-mix(in srgb, var(--color-ember) 48%, var(--color-line));
+}
+.home-secondary:disabled {
+  color: var(--color-muted);
+  cursor: default;
+}
+@media (hover: hover) {
+  .home-play:hover {
+    background: color-mix(in srgb, var(--color-ember), white 21%);
+  }
+  .home-stage :is(.home-secondary:enabled, a.home-secondary, .home-pin-btn, .home-page-btn:enabled, .home-open):hover {
+    border-color: var(--color-line-hover);
+  }
+  .home-pin-btn[aria-pressed='false']:hover {
+    color: var(--color-ink);
+  }
+}
+.home-stage :is(.home-play, .home-secondary:not(:disabled), .home-pin-btn, .home-open):active {
+  transform: scale(0.985);
+}

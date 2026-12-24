@@ -98,7 +98,7 @@ func (s *stubAchievements) Achievements(_ context.Context, steamID uint64, appID
 	s.calls++
 	s.steamID, s.appID = steamID, appID
 
-	return &steam.Achievements{Total: 10, Unlocked: 2, Recent: []steam.Unlock{{Name: "Explorer", UnlockedAt: 99}}}, s.err
+	return &steam.Achievements{Total: 10, Unlocked: 2, Items: []steam.Achievement{{Name: "Explorer", Unlocked: true, UnlockedAt: 99, Icon: "https://x/i.jpg"}}}, s.err
 }
 
 type stubSessionRouter struct {
@@ -495,9 +495,11 @@ func TestLibraryAPI_GameGamesLibraryAndSteamRefresh(t *testing.T) {
 	assert.EqualValues(t, 42, ach.appID)
 	assert.EqualValues(t, 10, gResp.GetAchievements().GetTotal())
 	assert.EqualValues(t, 2, gResp.GetAchievements().GetUnlocked())
-	require.Len(t, gResp.GetAchievements().GetRecent(), 1)
-	assert.Equal(t, "Explorer", gResp.GetAchievements().GetRecent()[0].GetName())
-	assert.EqualValues(t, 99, gResp.GetAchievements().GetRecent()[0].GetUnlockedAt())
+	require.Len(t, gResp.GetAchievements().GetItems(), 1)
+	assert.Equal(t, "Explorer", gResp.GetAchievements().GetItems()[0].GetName())
+	assert.EqualValues(t, 99, gResp.GetAchievements().GetItems()[0].GetUnlockedAt())
+	assert.Equal(t, "https://x/i.jpg", gResp.GetAchievements().GetItems()[0].GetIcon())
+	assert.Nil(t, gResp.GetAchievements().GetItems()[0].Rarity)
 
 	ach.err = errors.New("private stats")
 	gResp, err = apiSteam.Game(authCtx, req)

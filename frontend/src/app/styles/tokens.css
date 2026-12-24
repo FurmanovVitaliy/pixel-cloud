@@ -41,7 +41,7 @@
   --ease-nav: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* An accent that can change (the library reel sets it on the root from the cover) is a typed colour, so it can
+/* An accent that can change (the library reel sets it on the root from the cover, Home from the banner) is a typed colour, so it can
    be animated. It starts as ember. */
 @property --accent {
   syntax: '<color>';

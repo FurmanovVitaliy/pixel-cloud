@@ -1,13 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowUpRight, Lock, Pin } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { canPlay, playState, ProgressScale, REFRESH_MS, useCurrentPlay, useGameIntent, useStats } from '@/entities/game'
+import {
+  playState,
+  ProgressScale,
+  REFRESH_MS,
+  useAchievements,
+  useAchievementsAhead,
+  useBanner,
+  useCurrentPlay,
+  usePictureAccent,
+  useStats,
+} from '@/entities/game'
 import { useMe } from '@/entities/viewer'
-import { PLAY_ASK } from '@/features/play'
 import { AHEAD_MS } from '@/shared/api/cache'
-import { gamesApi, steamStoreUrl } from '@/shared/api/games'
+import { gamesApi, sized } from '@/shared/api/games'
 import type { Game } from '@/shared/api/types'
+import { FadeImage } from '@/shared/ui/FadeImage'
 import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { ReticleGrid } from '@/shared/ui/ReticleGrid'
 import { StateScreen } from '@/shared/ui/StateScreen'
@@ -19,111 +28,17 @@ import {
   useRecentGames,
   type HomeShelfData,
 } from '../model/homeCatalog'
+import { loadTrimmedLogo } from '../model/logoTrim'
+import { hasBlocks, shelfSize, useHomeLayout } from '../model/homeLayout'
 import { GameLogo } from './GameLogo'
 import { GameShelf } from './GameShelf'
+import { HomeAchievements } from './HomeAchievements'
+import { HomeActions } from './HomeActions'
+import { HomeJournal } from './HomeJournal'
+import { HomeOpeners } from './HomeOpeners'
+import { HomeSkeleton } from './HomeSkeleton'
 import { HomeWires } from './HomeWires'
 import './home.css'
-
-const PAGE_SIZE = 4
-
-function HomeActions({
-  game,
-  resume,
-  state,
-  pinned,
-  onTogglePin,
-  onLaunch,
-}: {
-  game: Game
-  resume: boolean
-  state: ReturnType<typeof playState>
-  pinned: boolean
-  onTogglePin: () => void
-  onLaunch: () => void
-}) {
-  const intent = useGameIntent(game)
-  const playable = resume || canPlay(state)
-
-  return (
-    <div className="home-actions">
-      {playable ? (
-        <Link to={'/session/' + game.id} state={PLAY_ASK} data-pad-landing onClick={onLaunch} className="home-play">
-          <span>{resume ? 'Resume' : 'Play now'}</span>
-          <PixelArrow compact />
-        </Link>
-      ) : state === 'unlinked' ? (
-        <Link to="/account?steam=1" data-pad-landing className="home-play">
-          <span>Link Steam</span>
-          <PixelArrow compact />
-        </Link>
-      ) : state === 'not-owned' && game.steamAppId ? (
-        <a
-          href={steamStoreUrl(game.steamAppId)}
-          target="_blank"
-          rel="noreferrer"
-          data-pad-landing
-          className="home-secondary"
-        >
-          <span>Steam store</span>
-          <ArrowUpRight size={16} aria-hidden />
-        </a>
-      ) : (
-        <button type="button" className="home-secondary" disabled>
-          <Lock size={15} aria-hidden />
-          <span>{state === 'hidden' ? 'Hidden in Steam' : 'Not owned'}</span>
-        </button>
-      )}
-
-      <Link to={'/game/' + game.id} {...intent} className="home-secondary">
-        <span>Game details</span>
-        <ArrowUpRight size={16} aria-hidden />
-      </Link>
-
-      <button
-        type="button"
-        className="home-pin-btn"
-        aria-label={(pinned ? 'Unpin ' : 'Pin ') + game.name}
-        title={(pinned ? 'Unpin ' : 'Pin ') + game.name}
-        aria-pressed={pinned}
-        onClick={onTogglePin}
-      >
-        <Pin size={18} fill={pinned ? 'currentColor' : 'none'} aria-hidden />
-      </button>
-    </div>
-  )
-}
-
-function HomeSkeleton() {
-  return (
-    <div className="home-grid" aria-busy="true" aria-label="Loading home">
-      <div className="home-left">
-        <div className="home-hero">
-          <div className="home-spotlight">
-            <div className="skeleton h-4 w-36 rounded" />
-            <div className="skeleton mt-4 h-20 w-72 max-w-full rounded-xl" />
-            <div className="skeleton mt-3 h-4 w-52 rounded" />
-          </div>
-          <div className="skeleton h-14 w-full max-w-[430px] rounded-xl" />
-          <div className="flex gap-3">
-            <div className="skeleton h-12 w-44 rounded-xl" />
-            <div className="skeleton h-12 w-36 rounded-xl" />
-            <div className="skeleton h-12 w-12 rounded-xl" />
-          </div>
-        </div>
-        <div className="home-shelf">
-          <div className="skeleton mb-3 h-5 w-36 rounded" />
-          <div className="home-covers">
-            {[0, 1].map((i) => (
-              <div key={i} className="home-cover-art skeleton" />
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="home-wires" aria-hidden />
-      <div className="home-right" aria-hidden />
-    </div>
-  )
-}
 
 function eyebrowFor(
   game: Game,
@@ -154,9 +69,8 @@ export function PlayerHome() {
   const pins = useHomePins(user?.username)
   const recent = useRecentGames(user?.username)
 
+  const { stage, layout } = useHomeLayout()
   const [selectedId, setSelectedId] = useState('')
-  const [page, setPage] = useState(0)
-  const coversRef = useRef<HTMLDivElement>(null)
 
   const games = useMemo(() => catalog.data?.games ?? [], [catalog.data])
   const mode = catalog.data?.mode ?? 'MODE_CIRCLE'
@@ -175,6 +89,11 @@ export function PlayerHome() {
     [games, states, play?.gameId, stats.data, steam, pins.ids, recent.ids],
   )
 
+  // Ready before they are asked for, so the logo changes at the press.
+  useEffect(() => {
+    for (const { logoUrl, steamAppId } of shelfData.shelf.slice(0, 12)) void loadTrimmedLogo({ logoUrl, steamAppId })
+  }, [shelfData.shelf])
+
   const featured = useMemo(() => {
     if (selectedId) {
       const picked = games.find((g) => g.id === selectedId)
@@ -183,21 +102,46 @@ export function PlayerHome() {
     return shelfData.defaultGame
   }, [games, selectedId, shelfData.defaultGame])
 
+  // A game unpinned while it is shown keeps its place at the end of the shelf until another is chosen:
+  // the page always has a cover it is about, and the pin can be put back.
+  const shelf = useMemo(() => {
+    const kept = selectedId && featured && !shelfData.shelf.includes(featured)
+    return kept ? [...shelfData.shelf, featured] : shelfData.shelf
+  }, [selectedId, featured, shelfData.shelf])
+
   const activity = useMemo(
     () => (featured ? activityFor(featured, stats.data, steam) : null),
     [featured, stats.data, steam],
   )
   const progress = useMemo(() => (featured && activity ? progressFor(featured, activity) : null), [featured, activity])
+  const banner = useBanner(featured?.steamAppId)
+  // A game without a banner gives its cover's colour.
+  usePictureAccent(banner === null && featured?.posterUrl ? sized(featured.posterUrl, 'cover_small') : banner?.url)
+  // While the next banner loads, the last one stays.
+  const [shown, setShown] = useState(banner)
+  if (banner !== undefined && banner !== shown) setShown(banner)
+  const ownsIt = (game: Game) => !!game.steamAppId && !!steam?.ownedGameIds?.includes(game.id)
+  const owned = !!featured && ownsIt(featured)
+  const askAhead = useAchievementsAhead()
+  const achievements = useAchievements(featured?.id ?? '', owned && !!steam?.achievementsSupported)
+  const journal = featured && user && (
+    <HomeJournal gameId={featured.id} username={user.username} playedMs={activity?.playedMs ?? 0} />
+  )
 
   return (
-    <div className="home-stage">
+    <div ref={stage} className="home-stage" data-layout={layout}>
       <div className="home-bg" aria-hidden>
         <ReticleGrid className="home-grid-bg" />
+        {shown && (
+          <div className="home-banner">
+            <FadeImage cors src={shown.url} focus={shown.focus} />
+          </div>
+        )}
       </div>
 
       <main className="home-shell">
         {catalog.isPending ? (
-          <HomeSkeleton />
+          <HomeSkeleton layout={layout} />
         ) : catalog.isError ? (
           <div className="grid h-full place-items-center">
             <StateScreen
@@ -228,52 +172,52 @@ export function PlayerHome() {
           </div>
         ) : (
           <div className="home-grid">
-            <div className="home-left">
-              <div className="home-hero">
-                <GameLogo
-                  game={featured}
-                  eyebrow={eyebrowFor(
-                    featured,
-                    shelfData,
-                    pins.set,
-                    play?.gameId,
-                    play?.label,
-                    stats.data?.last?.gameId,
-                  )}
-                  liveLabel={play?.gameId === featured.id ? play.label : undefined}
-                  activity={activity}
-                />
+            <GameLogo
+              game={featured}
+              eyebrow={eyebrowFor(featured, shelfData, pins.set, play?.gameId, play?.label, stats.data?.last?.gameId)}
+              liveLabel={play?.gameId === featured.id ? play.label : undefined}
+              activity={activity}
+            />
+            <ProgressScale gameName={featured.name} progress={progress} />
+            <HomeActions
+              game={featured}
+              resume={play?.gameId === featured.id}
+              state={states.get(featured.id) ?? 'open'}
+              pinned={pins.set.has(featured.id)}
+              onTogglePin={() => pins.toggle(featured.id)}
+              onLaunch={() => recent.record(featured.id)}
+            />
 
-                <ProgressScale gameName={featured.name} progress={progress} />
-
-                <HomeActions
-                  game={featured}
-                  resume={play?.gameId === featured.id}
-                  state={states.get(featured.id) ?? 'open'}
-                  pinned={pins.set.has(featured.id)}
-                  onTogglePin={() => pins.toggle(featured.id)}
-                  onLaunch={() => recent.record(featured.id)}
-                />
-              </div>
-
-              <GameShelf
-                games={shelfData.shelf}
-                kind={shelfData.kind}
-                selectedId={featured.id}
-                activeGameId={play?.gameId}
-                pinnedIds={pins.set}
-                states={states}
-                page={page}
-                pageSize={PAGE_SIZE}
-                onPage={setPage}
-                onSelect={setSelectedId}
-                coversRef={coversRef}
+            {user && !hasBlocks(layout) && (
+              <HomeOpeners
+                gameId={featured.id}
+                gameName={featured.name}
+                username={user.username}
+                achievements={achievements}
+                journal={journal}
               />
-            </div>
+            )}
 
-            <HomeWires coversRef={coversRef} pulseKey={`${featured.id}-${page}-${shelfData.shelf.length}`} />
+            <GameShelf
+              games={shelf}
+              selectedId={featured.id}
+              activeGameId={play?.gameId}
+              states={states}
+              pageSize={shelfSize(layout)}
+              onSelect={setSelectedId}
+              onAhead={(game) => ownsIt(game) && steam?.achievementsSupported && askAhead(game.id)}
+            />
 
-            <div className="home-right" aria-hidden />
+            {layout === 'columns' && <HomeWires gameId={featured.id} />}
+            {hasBlocks(layout) && (
+              <div className="home-right">
+                <section className="home-block" aria-label="Journal">
+                  <h2>Journal</h2>
+                  <div className="home-card">{journal}</div>
+                </section>
+                <HomeAchievements game={featured} owned={owned} query={achievements} />
+              </div>
+            )}
           </div>
         )}
       </main>

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { useCounting } from '@/shared/lib/useCounting'
 import { timeScale } from '../model/completion'
 import './progressScale.css'
 
@@ -7,42 +8,18 @@ type Props = {
   progress: { hours: readonly number[]; playedMs: number }
 }
 
-const COUNT_MS = 600
-
 const clock = (hours: number) => {
   const minutes = Math.round(hours * 60)
-  return { h: Math.floor(minutes / 60), m: minutes % 60 }
+  return [Math.floor(minutes / 60), minutes % 60] as const
 }
 
 // The time counts over to the next game's. Hours and minutes each go straight to their own new
 // number: minutes that ran round the clock for every hour passed would only flicker. Minutes only
 // one of the two times has fade in or out while they count.
 function Hours({ value }: { value: number }) {
-  const [shown, setShown] = useState(() => clock(value))
-  const [counting, setCounting] = useState(false)
-  const at = useRef(shown)
-  useEffect(() => {
-    const from = at.current
-    const to = clock(value)
-    if (from.h === to.h && from.m === to.m) return
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const start = performance.now()
-    let frame = requestAnimationFrame(function step(now) {
-      const t = still ? 1 : Math.min(1, Math.max(0, (now - start) / COUNT_MS))
-      const eased = 1 - (1 - t) ** 3
-      at.current = {
-        h: Math.round(from.h + (to.h - from.h) * eased),
-        m: Math.round(from.m + (to.m - from.m) * eased),
-      }
-      setShown(at.current)
-      setCounting(t < 1)
-      if (t < 1) frame = requestAnimationFrame(step)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [value])
-
-  const { h, m } = shown
-  const stays = clock(value).m > 0
+  const { shown, counting } = useCounting(clock(value))
+  const [h = 0, m = 0] = shown
+  const stays = clock(value)[1] > 0
   if (!counting && !stays) return <>{h}h</>
   return (
     <>
@@ -80,9 +57,7 @@ export function ProgressScale({ gameName, progress: { hours, playedMs } }: Props
             <i style={{ width: Math.min(100, Math.max(0, percent * tiers.length - i * 100)) + '%' }} />
           </span>
         ))}
-        {playedMs > 0 && (
-          <b data-tier={tiers[active]!.label} style={{ left: 'clamp(5px, ' + percent + '%, 100% - 5px)' }} />
-        )}
+        {playedMs > 0 && <b data-tier={tiers[active]!.label} style={{ '--at': percent + '%' } as CSSProperties} />}
       </div>
       <dl>
         {tiers.map(({ end, label }, i) => (

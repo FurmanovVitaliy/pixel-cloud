@@ -87,7 +87,20 @@ export interface SteamLibrary {
 export interface SteamAchievements {
   total: number
   unlocked?: number
-  recent?: { name: string; unlockedAt?: number }[]
+  items?: SteamAchievement[]
+}
+
+export interface SteamAchievement {
+  name: string
+  // Missing when Steam keeps it secret.
+  description?: string
+  unlocked?: boolean
+  // Unix seconds.
+  unlockedAt?: number
+  icon?: string
+  iconLocked?: string
+  // Percent of the game's players who have it.
+  rarity?: number
 }
 
 export interface Catalog {

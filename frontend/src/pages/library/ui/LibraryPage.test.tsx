@@ -381,7 +381,11 @@ const ownedB = (): Catalog => ({
 it('shows details, one time scale and the achievements of the chosen owned game', async () => {
   giveRoom(200)
   localStorage.setItem('pixelcloud.ui.view', 'Split')
-  vi.mocked(gamesApi.achievements).mockResolvedValue({ total: 77, unlocked: 21, recent: [{ name: 'Explorer' }] })
+  vi.mocked(gamesApi.achievements).mockResolvedValue({
+    total: 77,
+    unlocked: 21,
+    items: [{ name: 'Explorer', unlocked: true }],
+  })
   await openWith(ownedB())
   expect(await screen.findByText('Campo Santo')).toBeTruthy()
   expect(screen.getByText('Panic')).toBeTruthy()

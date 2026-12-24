@@ -1,9 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
 import { Trophy } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ago } from '@/entities/game'
-import { useMe } from '@/entities/viewer'
-import { gamesApi } from '@/shared/api/games'
+import { ago, listAchievements, useAchievements } from '@/entities/game'
 
 // The heights the block needs: the count with its bar, and the latest unlocks under them.
 const COUNT_PX = 56
@@ -15,7 +12,6 @@ const SETTLE_MS = 350
 // block is not there and Steam is not asked. The same goes for a game without achievements and for
 // a profile that hides them: the pane is whole without this row.
 export function Achievements({ gameId }: { gameId: string }) {
-  const { user } = useMe()
   const box = useRef<HTMLDivElement>(null)
   const [room, setRoom] = useState(0)
   const [settled, setSettled] = useState('')
@@ -29,15 +25,10 @@ export function Achievements({ gameId }: { gameId: string }) {
     const timer = window.setTimeout(() => setSettled(gameId), SETTLE_MS)
     return () => window.clearTimeout(timer)
   }, [gameId])
-  const { data } = useQuery({
-    queryKey: ['achievements', gameId, user?.steamId],
-    queryFn: ({ signal }) => gamesApi.achievements(gameId, signal),
-    enabled: fits && settled === gameId,
-    staleTime: 300000,
-    retry: false,
-  })
+  const { data } = useAchievements(gameId, fits && settled === gameId)
   const total = data?.total ?? 0
   const unlocked = data?.unlocked ?? 0
+  const latest = listAchievements(data?.items ?? [], 'Unlocked').slice(0, 3)
   return (
     <div ref={box} className="lib-room">
       {fits && total > 0 && (
@@ -50,9 +41,9 @@ export function Achievements({ gameId }: { gameId: string }) {
             </span>
           </div>
           <progress aria-label="Achievements unlocked" max={total} value={unlocked} />
-          {room >= LATEST_PX && !!data?.recent?.length && (
+          {room >= LATEST_PX && latest.length > 0 && (
             <ul aria-label="Latest unlocked">
-              {data.recent.map(({ name, unlockedAt }, i) => (
+              {latest.map(({ name, unlockedAt }, i) => (
                 <li key={i} title={name}>
                   <b>{name}</b>
                   {!!unlockedAt && <span>{ago(new Date(unlockedAt * 1000))}</span>}

@@ -101,12 +101,9 @@ export function useRecentGames(username?: string) {
 
 export { activityFor, formatPlaytime, type GameActivity } from '@/entities/game'
 
-export type ShelfKind = 'pinned-recent' | 'pinned' | 'recent'
-
 export interface HomeShelfData {
   defaultGame: Game | null
   shelf: Game[]
-  kind: ShelfKind
   recentIds: Set<string>
 }
 
@@ -155,8 +152,6 @@ export function buildHomeShelf(
   const recentSet = new Set(recentOrder)
 
   const pinnedGames = options.pinnedIds.map((id) => byId.get(id)).filter((g): g is Game => Boolean(g))
-  const recentGames = [...recentSet].map((id) => byId.get(id)).filter((g): g is Game => Boolean(g))
-
   const orderedCatalog = [...games].sort((a, b) => {
     const pa = playable(a) ? 0 : 1
     const pb = playable(b) ? 0 : 1
@@ -165,35 +160,13 @@ export function buildHomeShelf(
     return a.name.localeCompare(b.name)
   })
 
-  // Spotlight priority: active session -> last played -> most recent Steam -> first pinned -> favorite -> top playable.
-  const defaultGame =
-    (options.activeGameId ? byId.get(options.activeGameId) : undefined) ??
-    (options.stats?.last?.gameId ? byId.get(options.stats.last.gameId) : undefined) ??
-    (steamRecent[0] ? byId.get(steamRecent[0]) : undefined) ??
-    pinnedGames[0] ??
-    (options.stats?.favoriteGameId ? byId.get(options.stats.favoriteGameId) : undefined) ??
-    orderedCatalog[0] ??
-    null
-
-  const seen = new Set<string>()
-  const shelf: Game[] = []
-  const push = (list: Game[]) => {
-    for (const g of list) {
-      if (seen.has(g.id)) continue
-      seen.add(g.id)
-      shelf.push(g)
-    }
-  }
-
-  // Only pinned and genuinely played/recent games belong in the bottom shelf — never random
-  // unplayed catalog filler.
-  push(pinnedGames)
-  push(recentGames)
-
-  const hasPinned = pinnedGames.length > 0
-  const hasOtherRecent = recentGames.some((g) => !options.pinnedIds.includes(g.id))
-  const kind: ShelfKind = hasPinned && hasOtherRecent ? 'pinned-recent' : hasPinned ? 'pinned' : 'recent'
-  return { defaultGame, shelf, kind, recentIds: recentSet }
+  // The shelf holds the game played last (or running now) and the pinned ones, nothing else: the rest
+  // is in the library.
+  const last = recentOrder[0] ? byId.get(recentOrder[0]) : undefined
+  const pinnedOnly = pinnedGames.filter((g) => g !== last)
+  const shelf = last ? [last, ...pinnedOnly] : pinnedOnly
+  const defaultGame = shelf[0] ?? orderedCatalog[0] ?? null
+  return { defaultGame, shelf, recentIds: recentSet }
 }
 
 function estimateHours(game: Game): readonly [number, number, number] {

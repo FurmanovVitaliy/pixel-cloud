@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { sized } from '@/shared/api/games'
 
-// The reel's accent comes from the cover in the middle. The hue is the cover's; the lightness is
+// The page's accent comes from a picture: the cover in the middle of the library reel, the banner on
+// Home. The hue is the picture's; the lightness is
 // ours, so dark text on the button and the marks on the cover's own light stay readable.
 
 const BINS = 24
@@ -17,9 +17,9 @@ const SPILL = 0.15
 // Less colour than this is a grey cover: it has no hue to give.
 const GREY = 0.00008
 
-const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+export const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
 
-function toOklab(r: number, g: number, b: number) {
+export function toOklab(r: number, g: number, b: number) {
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
@@ -89,13 +89,13 @@ export function accentFrom(pixels: ArrayLike<number>): string | null {
 const known = new Map<string, string | null>()
 const asked = new Map<string, Promise<void>>()
 
-function read(posterUrl: string) {
-  let answer = asked.get(posterUrl)
+function read(url: string) {
+  let answer = asked.get(url)
   if (answer) return answer
   answer = new Promise((done) => {
     const img = new Image()
-    // The smallest cover has its own URL. The larger ones are cached from plain <img> requests,
-    // whose answers do not allow reading the pixels.
+    // An answer cached from a plain <img> request does not allow reading the pixels: the URL is one
+    // the page asks for only this way.
     img.crossOrigin = 'anonymous'
     img.onload = () => {
       try {
@@ -104,39 +104,41 @@ function read(posterUrl: string) {
         canvas.height = 32
         const ctx = canvas.getContext('2d', { willReadFrequently: true })!
         ctx.drawImage(img, 0, 0, 24, 32)
-        known.set(posterUrl, accentFrom(ctx.getImageData(0, 0, 24, 32).data))
+        known.set(url, accentFrom(ctx.getImageData(0, 0, 24, 32).data))
       } catch {
-        known.set(posterUrl, null)
+        known.set(url, null)
       }
       done()
     }
     img.onerror = () => {
       // Ask again the next time the cover comes to the middle.
-      asked.delete(posterUrl)
+      asked.delete(url)
       done()
     }
-    img.src = sized(posterUrl, 'cover_small')
+    img.src = url
   })
-  asked.set(posterUrl, answer)
+  asked.set(url, answer)
   return answer
 }
 
-// usePosterAccent sets the cover's accent on the page while the reel is open, for the reel, the
-// toolbar and the navigation alike; the root's transition carries it from colour to colour. Until a
-// new cover is read the last accent stays; the neighbours are read ahead, so a step starts at once.
-export function usePosterAccent(posterUrl: string, neighbours: string[]) {
-  const [accent, setAccent] = useState(() => known.get(posterUrl))
+// usePictureAccent sets the picture's accent on the page while its caller is shown, for the page and
+// the navigation alike; the root's transition carries it from colour to colour. Until a new picture is
+// read, or while its URL is not known yet (undefined), the last accent stays; the pictures ahead are
+// read early, so a step starts at once.
+export function usePictureAccent(url: string | undefined, neighbours: string[] = []) {
+  const [accent, setAccent] = useState(() => known.get(url ?? ''))
   const ahead = neighbours.join('\n')
   useEffect(() => {
+    if (url === undefined) return
     let live = true
-    const show = () => live && setAccent(known.get(posterUrl))
-    if (!posterUrl || known.has(posterUrl)) show()
-    else void read(posterUrl).then(show)
-    for (const url of ahead.split('\n')) if (url) void read(url)
+    const show = () => live && setAccent(known.get(url))
+    if (!url || known.has(url)) show()
+    else void read(url).then(show)
+    for (const next of ahead.split('\n')) if (next) void read(next)
     return () => {
       live = false
     }
-  }, [posterUrl, ahead])
+  }, [url, ahead])
   useLayoutEffect(() => {
     const root = document.documentElement
     if (accent) root.style.setProperty('--accent', accent)

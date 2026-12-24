@@ -18,4 +18,16 @@ export { playDuration, useStats } from './model/useStats'
 export { GameCard } from './ui/GameCard'
 export { useGameIntent } from './model/gameIntent'
 export { activityFor, completionHours, formatPlaytime, type GameActivity } from './model/completion'
+export {
+  isRare,
+  listAchievements,
+  percentOf,
+  rarityOf,
+  useAchievements,
+  useAchievementsAhead,
+  type AchievementOrder,
+  type AchievementShow,
+} from './model/achievements'
+export { usePictureAccent } from './model/accent'
+export { useBanner } from './model/banner'
 export { ProgressScale } from './ui/ProgressScale'

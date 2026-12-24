@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { accentFrom } from './posterAccent'
+import { accentFrom } from './accent'
 
 const fill = (...parts: [count: number, r: number, g: number, b: number][]) =>
   parts.flatMap(([count, r, g, b]) => Array.from({ length: count }, () => [r, g, b, 255]).flat())

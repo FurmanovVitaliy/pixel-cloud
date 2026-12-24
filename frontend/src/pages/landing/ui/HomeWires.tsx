@@ -1,96 +1,83 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
-
-interface HomeWiresProps {
-  coversRef: RefObject<HTMLDivElement | null>
-  pulseKey?: string
-}
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { race } from '../model/race'
+import { Swap } from './Swap'
 
 interface Geometry {
   w: number
   h: number
-  originX: number
-  originY: number
-  upperY: number
-  lowerY: number
+  startY: number
+  ends: number[]
 }
 
-// Two decorative curved connectors leaving the right midpoint of the last visible cover in the
-// pinned/recent shelf toward the upper and lower right-hand stage anchors.
-export function HomeWires({ coversRef, pulseKey }: HomeWiresProps) {
+// One run of the two wires. Each has its own pace, and the point it runs to appears as it gets there.
+function Run({ geo: { w, h, startY, ends } }: { geo: Geometry }) {
+  const [runners] = useState(race)
+  const pace = (i: number) => {
+    const { delay, duration, easing } = runners[i % runners.length]!
+    return { '--delay': delay + 'ms', '--run': duration + 'ms', '--pace': easing } as CSSProperties
+  }
+  return (
+    <>
+      <svg className="home-wires-svg" viewBox={`0 0 ${w} ${h}`}>
+        {ends.map((endY, i) => (
+          <path
+            key={i}
+            // A short way together, then the bend.
+            d={`M 0 ${startY} H ${w * 0.16} C ${w * 0.68} ${startY}, ${w * 0.44} ${endY}, ${w} ${endY}`}
+            pathLength={1}
+            className="home-wire-path"
+            style={pace(i)}
+          />
+        ))}
+      </svg>
+      {ends.map((endY, i) => (
+        <span key={i} className="home-wire-node home-wire-target" style={{ top: endY, ...pace(i) }} />
+      ))}
+    </>
+  )
+}
+
+// Two decorative connectors from the logo of the chosen game: the upper one to its journal, the lower
+// one to its achievements. They start at the edge of the game's column, where no logo reaches, at the
+// middle of the logo's height: the point stays where it is whatever the logo. A new game sends them anew.
+export function HomeWires({ gameId }: { gameId: string }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const [geo, setGeo] = useState<Geometry | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const host = hostRef.current
-    if (!host) return
-
+    const logoBox = host?.parentElement?.querySelector('.home-logo-box')
+    if (!host || !logoBox) return
+    const cards = host.parentElement!.querySelectorAll('.home-card')
     const measure = () => {
       const box = host.getBoundingClientRect()
-      const covers = coversRef.current
-      if (box.width <= 0 || box.height <= 0 || !covers) {
-        setGeo(null)
-        return
+      const middle = (part: Element) => {
+        const rect = part.getBoundingClientRect()
+        return Math.round(rect.top + rect.height / 2 - box.top)
       }
-      const items = covers.querySelectorAll<HTMLElement>('.home-cover')
-      const last = items[items.length - 1]
-      if (!last) {
-        setGeo(null)
-        return
-      }
-      const lastRect = last.getBoundingClientRect()
-      const originX = Math.round(lastRect.right - box.left)
-      const originY = Math.round(Math.max(24, Math.min(box.height - 24, lastRect.top + lastRect.height / 2 - box.top)))
-      const upperY = Math.round(box.height * 0.27)
-      const drop = Math.max(44, lastRect.height * 0.36)
-      const lowerY = Math.round(Math.min(box.height - 10, originY + drop))
-      setGeo({
-        w: Math.round(box.width),
-        h: Math.round(box.height),
-        originX,
-        originY,
-        upperY,
-        lowerY,
-      })
+      setGeo(
+        box.width
+          ? {
+              w: Math.round(box.width),
+              h: Math.round(box.height),
+              startY: middle(logoBox),
+              ends: [...cards].map(middle),
+            }
+          : null,
+      )
     }
-
     measure()
     const observer = new ResizeObserver(measure)
-    observer.observe(host)
-    if (coversRef.current) observer.observe(coversRef.current)
-    window.addEventListener('resize', measure, { passive: true })
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', measure)
-    }
-  }, [coversRef, pulseKey])
-
-  const span = geo ? Math.max(36, geo.w - geo.originX) : 0
-  const paths = geo
-    ? {
-        upper: `M ${geo.originX} ${geo.originY} C ${geo.originX + span * 0.62} ${geo.originY}, ${geo.originX + span * 0.34} ${geo.upperY}, ${geo.w} ${geo.upperY}`,
-        lower: `M ${geo.originX} ${geo.originY} C ${geo.originX + span * 0.62} ${geo.originY}, ${geo.originX + span * 0.34} ${geo.lowerY}, ${geo.w} ${geo.lowerY}`,
-      }
-    : null
+    for (const part of [host, logoBox, ...cards]) observer.observe(part)
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <div ref={hostRef} className="home-wires" aria-hidden>
-      {geo && paths && (
-        <>
-          <svg
-            className="home-wires-svg"
-            viewBox={`0 0 ${geo.w} ${geo.h}`}
-            width={geo.w}
-            height={geo.h}
-            preserveAspectRatio="none"
-          >
-            <path d={paths.upper} pathLength={1} className="home-wire-path" />
-            <path d={paths.lower} pathLength={1} className="home-wire-path" />
-          </svg>
-          <span className="home-wire-node" style={{ left: geo.originX, top: geo.originY }} />
-          <span className="home-wire-node home-wire-target" style={{ top: geo.upperY }} />
-          <span className="home-wire-node home-wire-target" style={{ top: geo.lowerY }} />
-        </>
-      )}
+      <Swap id={geo ? gameId : undefined} className="home-wire-run">
+        {geo && <Run geo={geo} />}
+      </Swap>
+      {geo && <span className="home-wire-node" style={{ left: 0, top: geo.startY }} />}
     </div>
   )
 }
