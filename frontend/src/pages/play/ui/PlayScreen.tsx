@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { ShieldAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { shelfOf } from '@/entities/journal'
 import { useMe } from '@/entities/viewer'
 import {
   GameCursor,
+  StreamHud,
   demoSessionStore,
+  firstStatsLevel,
   isPlayAsk,
   largeScreen,
   loadFrameRate,
@@ -14,38 +15,61 @@ import {
   micAsked,
   nextFrameRate,
   nextResolution,
+  nextStatsLevel,
   saveFrameRate,
   saveResolution,
   screenPixels,
-  statsAsked,
-  Stats,
   useChrome,
   useMicrophone,
   usePlaySession,
+  useStreamStatus,
   type FrameRate,
   type Resolution,
 } from '@/features/play'
 import { LayoutEditor, TouchGamepad, useTouchGamepad, useTouchProfile } from '@/features/touch-gamepad'
 import { demoApi } from '@/shared/api/demo'
 import { STATS_FOR_ALL } from '@/shared/config'
+import { hasBlocks, useStageLayout } from '@/shared/lib/stageLayout'
 import { onTvApp } from '@/shared/lib/tvApp'
-import { GamepadStatus } from '@/shared/pad/GamepadStatus'
+import { usePresence } from '@/shared/lib/usePresence'
+import { Swap } from '@/shared/ui/Swap'
+import { useSessionClock } from '../model/clock'
+import { sessionView, stepsOf, type Ending, type Gate } from '../model/sessionView'
 import { useDemoCountdown } from '../model/useDemoCountdown'
-import { toggleFullscreen, useFullscreen } from '../model/useFullscreen'
+import { canFullscreen, toggleFullscreen, useFullscreen } from '../model/useFullscreen'
 import { useKeyboardMouse } from '../model/useKeyboardMouse'
-import { usePadMenu, usePadMenuPhase } from '../model/usePadMenu'
+import { useMenuKeys } from '../model/useMenuKeys'
+import { usePlayedGame } from '../model/usePlayedGame'
+import { useMenuPad, useSessionMenu } from '../model/useSessionMenu'
 import { useSessionShots } from '../model/useSessionShots'
 import { useTapToPlay } from '../model/useTapToPlay'
-import { PhaseOverlay, StartOverlay, TapToPlayOverlay } from './SessionOverlays'
-import { StreamBar } from './StreamBar'
+import { PadNotice, TrustNotice } from './Notices'
+import { PlayBack } from './PlayBack'
+import { PlayChrome } from './PlayChrome'
+import { PlayMenu } from './PlayMenu'
+import { SessionStage } from './SessionStage'
 import { TextPanel } from './TextPanel'
+import '@/shared/ui/stage.css'
+import './play.css'
 
-// How long a failed check of the home PC stays over the game before it waits for the controls.
-const TRUST_WARNING_MS = 10_000
+// How long the picture behind the screens stays under the game that comes in over it, and the menu
+// takes to go (play.css, playMenu.css).
+const BACK_OUT_MS = 900
+const MENU_OUT_MS = 200
 
-// PlayScreen is the stream of one game with everything over it: the controls, the panels and the
-// screens of the session's steps.
-export function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: boolean }) {
+// PlayScreen is the stream of one game with everything over it: the screens of the session's steps, the
+// menu, the stream's numbers and the notices. gate: the player's saved games are not open yet.
+export function PlayScreen({
+  gameId,
+  gate,
+  saves,
+  demo = false,
+}: {
+  gameId: string
+  gate: Gate | null
+  saves: boolean
+  demo?: boolean
+}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [attempt, setAttempt] = useState(0)
@@ -63,31 +87,39 @@ export function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: bo
   // The stats and the measuring they send to the station are everyone's unless STATS_FOR_ALL is
   // off; then a player without the admin role neither sees them nor sends anything of the kind.
   const me = useMe().user
-  const admin = me?.role === 'ADMIN'
-  const statsAllowed = STATS_FOR_ALL || admin
-  const [statsOpen, setShowStats] = useState(() => statsAsked(location.search))
-  const showStats = statsAllowed && statsOpen
-  const padMenu = usePadMenu()
-  const {
-    state,
-    stream,
-    peer,
-    pad,
-    trust,
-    start,
-    older,
-    untrusted,
-    busy,
-    saving,
-    inputStatus,
-    streamStatus,
-    sendText,
-    sendInput,
-    cursor,
-  } = usePlaySession(gameId, attempt, frameRate, video, showStats, padMenu.handoff, asked || attempt > 0, demo)
+  const statsAllowed = STATS_FOR_ALL || me?.role === 'ADMIN'
+  const [statsAsked, setStats] = useState(() => firstStatsLevel(location.search))
+  const stats = statsAllowed ? statsAsked : 'off'
+  const nextStats = useCallback(() => setStats(nextStatsLevel), [])
+  const menu = useSessionMenu()
+  const { open: menuOpen, setOpen: setMenuOpen } = menu
+  const session = usePlaySession(
+    gameId,
+    attempt,
+    frameRate,
+    video,
+    stats !== 'off',
+    menu.handoff,
+    asked || attempt > 0,
+    demo,
+    !gate,
+  )
+  const { state, stream, peer, pad, trust, start, streamStatus } = session
   const streaming = state.phase === 'streaming'
-  useSessionShots(video, streaming && start === 'running' && !demo, me ? shelfOf(me.username, gameId) : null)
+  const running = streaming && start === 'running'
+  const { ran, played } = useSessionClock(running, attempt)
+  const { tapToPlay, playByTap } = useTapToPlay(video, state.phase, stream)
+  const [ending, setEnding] = useState<Ending>(null)
+  const [declined, setDeclined] = useState(false)
+
+  const view = sessionView({ ...session, gate, tapToPlay, demo, saves, ran, ending, declined })
+  // The game alone is on the screen; the menu and the panels may stand over it.
+  const inGame = view === null
+  useMenuPad(menu, !inGame)
+  useSessionShots(video, running && !demo, me ? shelfOf(me.username, gameId) : null)
   const demoLeftMs = useDemoCountdown(demo, state.phase)
+  const { game, picture } = usePlayedGame(gameId, demo)
+  const { stage, layout } = useStageLayout()
 
   const leaveSession = () => {
     if (demo) {
@@ -101,11 +133,23 @@ export function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: bo
     }
     navigate(`/game/${gameId}`)
   }
-  // An ended session starts on Library: a pad's A then leaves rather than starting the game anew.
-  const library = useRef<HTMLAnchorElement>(null)
-  useEffect(() => {
-    if (state.phase === 'ended') library.current?.focus({ preventScroll: true })
-  }, [state.phase])
+  const endSession = () => {
+    setMenuOpen(false)
+    setEnding('asked')
+    session.endSession().then(
+      () => {
+        setEnding('done')
+        queryClient.setQueryData(['currentPlay'], null)
+        void queryClient.invalidateQueries({ queryKey: ['stats'] })
+      },
+      () => setEnding('stuck'),
+    )
+  }
+  const restart = () => {
+    setEnding(null)
+    setDeclined(false)
+    setAttempt((n) => n + 1)
+  }
   const toggleFrameRate = () => {
     const next = nextFrameRate(frameRate)
     saveFrameRate(next)
@@ -119,24 +163,12 @@ export function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: bo
   }
   const [typing, setTyping] = useState(false)
   // The controls fade out while playing and come back on a move of the mouse or a touch.
-  const chrome = useChrome(streaming)
+  const chrome = useChrome(inGame)
   const fullscreen = useFullscreen()
-  // A failed check of the home PC shows over the game for a while, then with the controls.
-  const [quietTrust, setQuietTrust] = useState<typeof trust>(null)
-  const trustFresh = trust !== quietTrust
-
-  useEffect(() => {
-    if (!trust || trust.ok || state.phase !== 'streaming') return
-    const timer = window.setTimeout(() => setQuietTrust(trust), TRUST_WARNING_MS)
-    return () => window.clearTimeout(timer)
-  }, [trust, state.phase])
 
   useEffect(() => {
     if (video.current && video.current.srcObject !== stream) video.current.srcObject = stream
   }, [stream])
-
-  const { tapToPlay, playByTap } = useTapToPlay(video, state.phase, stream)
-  const resume = usePadMenuPhase(padMenu, state.phase)
 
   // An expired login shows its own screen; the site forgets the player as they leave it, so either
   // way on goes through the login.
@@ -147,114 +179,170 @@ export function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: bo
     }
   }, [state, queryClient])
 
-  // Outside play, and while the player types or the pad is on them, the controls always show.
-  const controls = chrome || typing || padMenu.open || !streaming
   // The TV app has no keyboard, keeps 30 fps and is always full screen.
   const tv = onTvApp()
   // A screen with a mouse has a keyboard: its keys go to the game, the text panel is for the rest.
   const [keyboard] = useState(() => !tv && window.matchMedia?.('(pointer: fine)').matches === true)
   // The touch gamepad's layout editor, over the game while it streams.
   const [editingTouch, setEditingTouch] = useState(false)
-  const touch = useTouchGamepad({
-    tv,
-    pad,
-    streaming,
-    running: start === 'running',
-    covered: typing || padMenu.open || editingTouch,
-  })
+  const typingNow = typing && inGame
+  const panel = typingNow || editingTouch
+  const touch = useTouchGamepad({ tv, pad, streaming, running, covered: !inGame || panel || menuOpen })
   const touchProfile = useTouchProfile(!demo && !!me)
   // The keys and the mouse are the game's while it streams and no panel is open over it.
   const keysToGame = useKeyboardMouse({
     video,
     tv,
-    send: sendInput,
-    active: streaming && !typing && !padMenu.open && !tv,
-    typing,
-    menu: padMenu.open,
+    send: session.sendInput,
+    active: inGame && !panel && !menuOpen && !tv,
+    typing: typingNow,
+    menu: menuOpen,
   })
+  useMenuKeys(inGame && !editingTouch, menu.toggle, statsAllowed ? nextStats : undefined)
   // The microphone, while it is tried out by ?mic=1 (features/play/input/microphone.ts).
   const [micOffered] = useState(() => !tv && micAsked(location.search))
   const mic = useMicrophone(peer)
 
+  const menuShown = usePresence(menuOpen && inGame, MENU_OUT_MS)
+  const back = usePresence(!inGame, BACK_OUT_MS)
+  const streamNow = useStreamStatus(streamStatus, menuShown.mounted)
+  // Outside the menu and the panels the controls come and go with the player's hand.
+  const controls = inGame && !panel && !menuOpen && chrome
+  const steps = stepsOf(saves)
+  const screenful = !tv && canFullscreen() ? { on: fullscreen, toggle: toggleFullscreen } : undefined
+
   return (
-    <div className={`absolute inset-0 bg-black ${controls ? '' : 'cursor-none'}`}>
-      <video ref={video} autoPlay playsInline className="absolute inset-0 size-full object-contain" />
+    <div className="play" data-idle={(inGame && !controls && !panel && !menuOpen) || undefined}>
+      {back.mounted && (
+        <PlayBack
+          picture={picture}
+          lit={view?.step ? (steps.indexOf(view.step) + 1) / steps.length : view?.kind === 'ended' ? 0.3 : 0.6}
+          leaving={back.leaving}
+        />
+      )}
+      <video
+        ref={video}
+        autoPlay
+        playsInline
+        className="play-video"
+        data-on={(ran && view?.kind !== 'ended' && view?.kind !== 'tap') || undefined}
+      />
       {!tv && (
         <GameCursor
-          cursor={cursor}
+          cursor={session.cursor}
           video={video}
           visible={() => keysToGame.current && document.pointerLockElement === video.current}
         />
       )}
-
-      <StreamBar
-        shown={controls}
-        streaming={streaming}
-        tv={tv}
-        onLeave={leaveSession}
-        demoLeftMs={demo ? demoLeftMs : null}
-        padMenu={padMenu.open}
-        resume={resume}
-        onResume={() => padMenu.setOpen(false)}
-        realPad={touch.realPad}
-        micOffered={micOffered}
-        mic={mic}
-        touch={touch}
-        onEditTouch={() => setEditingTouch(true)}
-        keyboard={keyboard}
-        onType={() => setTyping((v) => !v)}
-        frameRate={frameRate}
-        onFrameRate={toggleFrameRate}
-        bigScreen={bigScreen}
-        resolution={resolution}
-        onResolution={toggleResolution}
-        statsAllowed={statsAllowed}
-        showStats={showStats}
-        onStats={() => setShowStats((v) => !v)}
-        fullscreen={fullscreen}
-        onFullscreen={toggleFullscreen}
-      />
-
-      {/* The home PC did not pass the owner's check: the game goes on, the player is told. */}
-      {streaming && trust && !trust.ok && (controls || trustFresh) && (
-        <div className="absolute inset-x-0 top-16 flex justify-center px-4">
-          <div
-            role="alert"
-            className="flex max-w-[560px] items-start gap-2.5 rounded-2xl bg-black/80 px-4 py-2.5 text-sm text-ink backdrop-blur-md"
-          >
-            <ShieldAlert className="mt-0.5 size-4 shrink-0 text-ember" aria-hidden />
-            <p>
-              <span className="font-semibold">This server could not be verified</span>
-              <span className="text-muted">
-                {' '}
-                — {trust.reason}. Your saved games stay off it: this game starts afresh. Do not enter passwords in it.
-              </span>
-            </p>
-          </div>
-        </div>
-      )}
-
-      {typing && streaming && (
-        <TextPanel
-          onSend={(text) => {
-            const sent = sendText(text)
-            if (sent) setTyping(false)
-            return sent
-          }}
-          onClose={() => setTyping(false)}
-        />
-      )}
-
-      {showStats && streaming && (
-        // A phone on its side has less height than the lines: the panel scrolls rather than run off it.
-        <div className="absolute top-16 right-4 max-h-[calc(100%-5rem)] overflow-y-auto rounded-xl">
-          <Stats stream={streamStatus} input={inputStatus} />
-        </div>
-      )}
-
       {touch.on && <TouchGamepad layout={touchProfile.layout} />}
 
-      {editingTouch && touch.offered && (
+      <div ref={stage} className="play-over stage" data-layout={layout}>
+        <Swap id={view ? 'around' : undefined} className="play-cover">
+          {view && (
+            <SessionStage
+              {...session}
+              view={view}
+              gameId={gameId}
+              game={game}
+              account={me?.email ?? ''}
+              demo={demo}
+              saves={saves}
+              played={played}
+              roomy={hasBlocks(layout)}
+              onLeave={leaveSession}
+              onRestart={restart}
+              onTap={playByTap}
+              onDecline={() => setDeclined(true)}
+              onEnd={endSession}
+              onKeep={() => setEnding(null)}
+            />
+          )}
+        </Swap>
+
+        {inGame && (
+          <PlayChrome
+            shown={controls}
+            onMenu={() => setMenuOpen(true)}
+            fullscreen={screenful}
+            realPad={touch.realPad}
+            demoLeftMs={demoLeftMs}
+          />
+        )}
+        {inGame && (
+          <div className="play-hud">
+            <StreamHud
+              level={stats}
+              stream={streamStatus}
+              input={session.inputStatus}
+              shortcut={keyboard ? 'Ctrl H' : undefined}
+              onClose={controls ? () => setStats('off') : undefined}
+            />
+          </div>
+        )}
+        {inGame && !menuOpen && !typingNow && trust && !trust.ok && (
+          <TrustNotice key={trust.reason} reason={trust.reason} controls={controls} />
+        )}
+        {controls && !pad && <PadNotice />}
+
+        {typingNow && (
+          <TextPanel
+            onSend={(text) => {
+              const sent = session.sendText(text)
+              if (sent) setTyping(false)
+              return sent
+            }}
+            onClose={() => setTyping(false)}
+          />
+        )}
+
+        {menuShown.mounted && (
+          <PlayMenu
+            game={game}
+            leaving={menuShown.leaving}
+            played={played}
+            saves={saves}
+            demoLeftMs={demo ? demoLeftMs : null}
+            controls={{
+              stats: statsAllowed ? { level: stats, next: nextStats } : undefined,
+              fullscreen: screenful,
+              frameRate: tv ? undefined : { value: frameRate, next: toggleFrameRate },
+              resolution: !tv && bigScreen ? { value: resolution, next: toggleResolution } : undefined,
+              type:
+                tv || keyboard
+                  ? undefined
+                  : () => {
+                      setMenuOpen(false)
+                      setTyping(true)
+                    },
+              mic: micOffered ? mic : undefined,
+              touch: touch.offered
+                ? {
+                    shown: touch.shown,
+                    toggle: touch.toggle,
+                    edit: () => {
+                      setMenuOpen(false)
+                      setEditingTouch(true)
+                    },
+                  }
+                : undefined,
+            }}
+            facts={{
+              pad,
+              touch: !touch.realPad && touch.offered && touch.shown,
+              keyboard,
+              tv,
+              statsKey: statsAllowed,
+              trusted: trust?.ok,
+              status: streamNow,
+            }}
+            onResume={() => setMenuOpen(false)}
+            onLeave={leaveSession}
+            onEnd={demo ? undefined : endSession}
+          />
+        )}
+      </div>
+
+      {editingTouch && touch.offered && inGame && (
         <LayoutEditor
           profile={touchProfile.profile}
           onSave={(next) => {
@@ -262,33 +350,6 @@ export function PlayScreen({ gameId, demo = false }: { gameId: string; demo?: bo
             setEditingTouch(false)
           }}
           onCancel={() => setEditingTouch(false)}
-        />
-      )}
-
-      {streaming && !pad && controls && (
-        <div className="absolute inset-x-0 bottom-6 flex justify-center px-4">
-          <div className="rounded-full bg-black/75 px-5 py-2.5 backdrop-blur-md">
-            <GamepadStatus centered />
-          </div>
-        </div>
-      )}
-
-      {/* The station starts the game once it has the keys of the player's saved games. */}
-      {streaming && start !== 'running' && (
-        <StartOverlay untrusted={untrusted} older={older} saving={saving} start={start} demo={demo} />
-      )}
-
-      {streaming && start === 'running' && tapToPlay && <TapToPlayOverlay onTap={playByTap} />}
-
-      {!streaming && (
-        <PhaseOverlay
-          state={state}
-          busy={busy}
-          saving={saving}
-          gameId={gameId}
-          demo={demo}
-          library={library}
-          onRestart={() => setAttempt((n) => n + 1)}
         />
       )}
     </div>

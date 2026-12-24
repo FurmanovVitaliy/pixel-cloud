@@ -1,0 +1,44 @@
+/* The editor's panels in the look of the session's menu; its controls are the site's own. */
+.layout-editor {
+  --color-line: rgb(255 255 255 / 0.15);
+  --color-line-hover: rgb(255 255 255 / 0.32);
+  --color-muted: #cad5e8;
+  --color-surface: rgb(255 255 255 / 0.08);
+  --editor-curve: 0.27;
+}
+.layout-panel {
+  background: rgb(11 18 37 / 0.88);
+  border: 1px solid var(--color-line);
+  border-radius: 19px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 18px 50px -16px rgb(0 0 0 / 0.7);
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+.layout-panel :is(.press, input:not([type='range'])) {
+  border-radius: calc(44px * var(--editor-curve));
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none;
+}
+.layout-panel .press.bg-ground {
+  background: rgb(255 255 255 / 0.06);
+}
+.layout-panel .bg-ink {
+  background: var(--color-ember);
+}
+.layout-panel .bg-ink::after {
+  display: none;
+}
+@supports (corner-shape: superellipse(1.5)) {
+  .layout-editor {
+    --editor-curve: 0.36;
+  }
+  .layout-panel {
+    border-radius: 25px;
+  }
+  .layout-panel,
+  .layout-panel :is(.press, input:not([type='range'])) {
+    corner-shape: superellipse(1.5);
+  }
+}

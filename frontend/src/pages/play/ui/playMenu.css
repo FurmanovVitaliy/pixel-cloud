@@ -1,0 +1,384 @@
+/* The menu over the game: a drawer beside it, a card on a low screen, a sheet under the thumb of a phone.
+   The game goes on beside it, a little darker. */
+.menu-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(6 10 22 / 0.74), rgb(6 10 22 / 0.34) 55%, rgb(6 10 22 / 0.24));
+  animation: fade-in var(--dur-4) var(--ease-out-expo);
+}
+.menu-shade[data-leaving] {
+  animation: fade-out var(--dur-3) linear forwards;
+}
+.play-over > .play-menu {
+  --color-line: rgb(255 255 255 / 0.13);
+  --color-line-hover: rgb(255 255 255 / 0.3);
+  --color-muted: #cad5e8;
+  --color-faint: #b4c1d8;
+  --m: max(10px, 14 * var(--u));
+  --in: max(14px, 20 * var(--u));
+  position: absolute;
+  /* A page taller than the screen lets it scrolls inside. */
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+  background: rgb(11 18 37 / 0.88);
+  border: 1px solid var(--color-line);
+  border-radius: max(18px, var(--stage-frame));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 24px 70px -20px rgb(0 0 0 / 0.7);
+  backdrop-filter: blur(16px) saturate(1.3);
+  animation: menu-slide var(--dur-5) var(--ease-out-expo);
+}
+.play-over > .play-menu[data-leaving] {
+  animation: menu-slide-out var(--dur-3) var(--ease-in-quick) forwards;
+}
+@keyframes menu-slide {
+  from {
+    opacity: 0;
+    transform: var(--from);
+  }
+}
+@keyframes menu-slide-out {
+  to {
+    opacity: 0;
+    transform: var(--from);
+  }
+}
+[data-layout='columns'] > .play-menu {
+  --from: translateX(-36px);
+  top: max(var(--m), env(safe-area-inset-top));
+  bottom: max(var(--m), env(safe-area-inset-bottom));
+  left: max(var(--m), env(safe-area-inset-left));
+  width: max(340px, 392 * var(--u));
+}
+[data-layout='side'] > .play-menu {
+  --from: translateX(-36px);
+  top: max(10px, env(safe-area-inset-top));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: max(10px, env(safe-area-inset-left));
+  width: min(700px, 100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));
+}
+:is([data-layout='tall'], [data-layout^='phone']) > .play-menu {
+  --from: translateY(40px);
+  right: 0;
+  bottom: max(var(--m), env(safe-area-inset-bottom));
+  left: 0;
+  width: min(680 * var(--u), 100% - 2 * var(--m));
+  /* The sheet keeps the height of its first page while another one shows in it. */
+  min-height: var(--kept, 0);
+  max-height: calc(100% - 2 * var(--m));
+  margin-inline: auto;
+}
+
+.menu-page {
+  display: flex;
+  flex-direction: column;
+  gap: max(10px, 14 * var(--u));
+  min-height: 0;
+  max-height: 100%;
+  padding: var(--in);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:is([data-layout='side'], [data-layout='tall']) .menu-main {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 6fr);
+  gap: max(10px, 14 * var(--u)) max(14px, 20 * var(--u));
+}
+:is([data-layout='side'], [data-layout='tall']) .menu-main > :is(.menu-game, .stage-play, .menu-foot) {
+  grid-column: 1;
+}
+:is([data-layout='side'], [data-layout='tall']) .menu-main > .menu-foot {
+  grid-row: 3;
+  align-self: end;
+}
+:is([data-layout='side'], [data-layout='tall']) .menu-main > .menu-tiles {
+  grid-area: 1 / 2 / 3;
+}
+:is([data-layout='side'], [data-layout='tall']) .menu-main > .menu-rows {
+  grid-area: 3 / 2;
+  align-self: end;
+}
+[data-layout='side'] .menu-main {
+  --tile: 54px;
+}
+/* A small phone held upright: the whole menu still fits its height. */
+@media (max-height: 660px) {
+  [data-layout^='phone'] > .play-menu {
+    --m: 8px;
+    --in: 12px;
+    --tile: 56px;
+  }
+  [data-layout^='phone'] .menu-page {
+    gap: 8px;
+  }
+  [data-layout^='phone'] .menu-tiles svg {
+    width: 18px;
+    height: 18px;
+    margin-bottom: 0;
+  }
+}
+
+.menu-game {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.menu-game > img {
+  flex: none;
+  width: max(36px, 42 * var(--u));
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: max(7px, 8 * var(--u));
+}
+.menu-game > div {
+  flex: 1;
+  min-width: 0;
+}
+.menu-game h2 {
+  overflow: hidden;
+  font-size: var(--t-h);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-game p {
+  overflow: hidden;
+  margin-top: 0.2em;
+  font-size: var(--t-xs);
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+.menu-game > b {
+  flex: none;
+  align-self: flex-start;
+  font-size: var(--t-h);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--color-ember);
+}
+.play-menu .stage-play {
+  flex: none;
+  width: 100%;
+}
+.play-menu .stage-play > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.menu-tiles {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(var(--tile, max(66px, 78 * var(--u))), auto);
+  gap: max(6px, 8 * var(--u));
+}
+.menu-tiles button {
+  display: grid;
+  grid-template: 1fr auto auto / minmax(0, 1fr);
+  justify-items: start;
+  align-items: start;
+  padding: max(8px, 10 * var(--u)) max(8px, 11 * var(--u));
+  text-align: left;
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid var(--color-line);
+  border-radius: max(12px, 14 * var(--u));
+  cursor: pointer;
+  transition:
+    background-color var(--dur-2) var(--ease-out-expo),
+    border-color var(--dur-2) var(--ease-out-expo),
+    transform var(--dur-1) var(--ease-out-expo);
+}
+.menu-tiles :is(span, b) {
+  overflow: hidden;
+  max-width: 100%;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-tiles span {
+  font-size: var(--t-xs);
+  font-weight: 540;
+  letter-spacing: -0.02em;
+  color: var(--color-muted);
+}
+.menu-tiles b {
+  font-size: var(--t-s);
+  font-weight: 700;
+}
+.menu-tiles svg {
+  margin-bottom: 4px;
+  color: var(--color-muted);
+  transition: color var(--dur-2);
+}
+[data-layout='side'] .menu-tiles button {
+  grid-template: auto auto / auto minmax(0, 1fr);
+  align-content: center;
+  column-gap: 9px;
+}
+[data-layout='side'] .menu-tiles svg {
+  grid-row: span 2;
+  align-self: center;
+  margin: 0;
+}
+/* No room for a sign beside the words. */
+@container (width < 380px) {
+  [data-layout='side'] .menu-tiles button {
+    grid-template: auto auto / minmax(0, 1fr);
+  }
+  [data-layout='side'] .menu-tiles svg {
+    display: none;
+  }
+}
+.menu-tiles button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--color-ember) 13%, transparent);
+  border-color: color-mix(in srgb, var(--color-ember) 46%, transparent);
+}
+.menu-tiles button[aria-pressed='true'] svg {
+  color: var(--color-ember);
+}
+
+.menu-rows button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: max(var(--tap), 48 * var(--u));
+  font-weight: 640;
+  border-top: 1px solid var(--color-line);
+  cursor: pointer;
+}
+.menu-rows svg {
+  color: var(--color-faint);
+}
+
+.menu-foot {
+  margin-top: auto;
+}
+.menu-foot > .swap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: end;
+  gap: max(8px, 8 * var(--u));
+}
+.menu-foot p {
+  grid-column: 1 / -1;
+  align-self: end;
+  /* Two lines whichever is shown, so the buttons keep their place. */
+  display: flex;
+  align-items: flex-end;
+  min-height: 2.8em;
+  font-size: var(--t-xs);
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+.menu-foot .stage-btn {
+  --ctl: max(var(--tap), 46 * var(--u));
+  padding-inline: 0.6em;
+  background: rgb(255 255 255 / 0.06);
+  backdrop-filter: none;
+}
+.menu-foot .stage-btn:only-of-type {
+  grid-column: 1 / -1;
+}
+[data-layout='side'] .menu-end svg {
+  display: none;
+}
+.play-menu .menu-end {
+  color: var(--color-danger);
+  border-color: color-mix(in srgb, var(--color-danger) 38%, transparent);
+}
+
+/* A page of the menu */
+.menu-back {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5em;
+  min-height: max(var(--tap), 44 * var(--u));
+  font-size: var(--t-h);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-back svg {
+  color: var(--color-ember);
+}
+.menu-page-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+[data-layout='side'] .menu-page-body {
+  columns: 2;
+  column-gap: 28px;
+}
+.menu-facts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: max(36px, 42 * var(--u));
+  break-inside: avoid;
+  border-top: 1px solid var(--color-line);
+}
+.menu-facts + .menu-facts {
+  margin-top: max(12px, 18 * var(--u));
+}
+.menu-facts:empty {
+  display: none;
+}
+.menu-facts dt {
+  flex: none;
+  color: var(--color-muted);
+}
+.menu-facts dd {
+  overflow: hidden;
+  font-weight: 640;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-facts dd[data-on] {
+  color: var(--color-ok);
+}
+.menu-facts kbd {
+  display: inline-block;
+  padding: 0.15em 0.6em;
+  font: inherit;
+  font-size: var(--t-xs);
+  font-weight: 640;
+  background: rgb(255 255 255 / 0.09);
+  border: 1px solid var(--color-line);
+  border-radius: 7px;
+}
+.menu-note {
+  margin-top: max(10px, 14 * var(--u));
+  font-size: var(--t-s);
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+@media (hover: hover) {
+  .menu-tiles button:hover {
+    border-color: var(--color-line-hover);
+  }
+  .menu-rows button:hover svg {
+    color: var(--color-ink);
+  }
+  .play-menu .menu-end:hover {
+    border-color: var(--color-danger);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play-over > .play-menu,
+  .play-over > .play-menu[data-leaving],
+  .menu-shade {
+    animation-duration: 1ms;
+  }
+}

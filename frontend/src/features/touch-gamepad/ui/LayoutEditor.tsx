@@ -19,6 +19,7 @@ import {
   type TouchProfile,
 } from '../lib/layout'
 import { ControlView } from './TouchGamepad'
+import './layoutEditor.css'
 
 type Drag = { id: ControlId; pointer: number; ox: number; oy: number }
 type Pinch = { id: ControlId; from: number; scale: number }
@@ -87,7 +88,7 @@ export function LayoutEditor({
       role="dialog"
       aria-modal
       aria-label="Edit the touch gamepad"
-      className="absolute inset-0 z-20 touch-none bg-black/55 select-none [-webkit-touch-callout:none]"
+      className="layout-editor absolute inset-0 z-20 touch-none bg-black/55 select-none [-webkit-touch-callout:none]"
       onContextMenu={(e) => e.preventDefault()}
     >
       <div
@@ -145,7 +146,7 @@ export function LayoutEditor({
         ))}
 
         <div className="pointer-events-none absolute inset-x-0 top-2 flex justify-center px-4">
-          <div className="pointer-events-auto flex items-center gap-2 rounded-[12px] bg-ground/90 p-1.5 backdrop-blur-md">
+          <div className="layout-panel pointer-events-auto flex items-center gap-2 p-1.5">
             <Button variant="quiet" onClick={onCancel}>
               Cancel
             </Button>
@@ -160,7 +161,7 @@ export function LayoutEditor({
 
         <div
           style={{ top: band.top }}
-          className={`absolute left-1/2 w-[min(360px,calc(100%-32px))] -translate-x-1/2 rounded-[14px] bg-ground/92 text-ink shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-md transition-opacity duration-(--dur-2) ${
+          className={`absolute left-1/2 w-[min(360px,calc(100%-32px))] -translate-x-1/2 layout-panel text-ink transition-opacity duration-(--dur-2) ${
             dragging ? 'pointer-events-none opacity-0' : 'opacity-100'
           }`}
           onPointerDown={(e) => e.stopPropagation()}
@@ -219,7 +220,7 @@ export function LayoutEditor({
                       value={layout.name}
                       maxLength={MAX_NAME}
                       onChange={(e) => setDraft((d) => rename(d, d.active, e.target.value))}
-                      className="mt-1 block h-10 w-full rounded-[8px] border border-line bg-surface px-3 text-[15px] text-ink"
+                      className="mt-1 block h-11 w-full border border-line bg-surface px-3 text-[16px] text-ink"
                     />
                   </label>
                   <Slider
@@ -318,7 +319,7 @@ function Slider({
         step={0.05}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-2 block h-6 w-full accent-ink"
+        className="mt-2 block h-6 w-full accent-ember"
       />
     </label>
   )

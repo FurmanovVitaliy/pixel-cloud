@@ -20,7 +20,7 @@ import { demoSessionStore, sessionStore } from '../session/resume'
 import { PlaySession, type PeerLike, type SessionState, type SocketLike, type StartState } from '../session/session'
 import { siteIsStale } from '../session/siteVersion'
 import type { TrustResult } from '../session/stationTrust'
-import { bindError, bindOnce, bindOrEnd } from './bind'
+import { bindError, bindOnce, bindOrEnd, endGame } from './bind'
 import {
   ask,
   BusyKept,
@@ -35,7 +35,8 @@ import { useStreamRate, type StreamStatus } from './useStreamRate'
 // session state, and the gamepad feeding the station's input channel.
 // statsToStation: the second of the stream also goes to the station's log, for measuring; only
 // while the player has the stats open, so a game without it sends nothing of the kind.
-// handoff: the page may take the pad from the game (a held Start opens the stream's controls).
+// handoff: the page may take the pad from the game (a held Start opens the session's menu).
+// ready: the player's saved games are open in this tab; the session waits for them.
 export function usePlaySession(
   gameId: string,
   attempt: number,
@@ -45,6 +46,7 @@ export function usePlaySession(
   handoff?: PadHandoff,
   mayBind = true,
   demo = false,
+  ready = true,
 ) {
   const [state, setState] = useState<SessionState>({ phase: 'binding' })
   const [stream] = useState(() => new MediaStream())
@@ -59,6 +61,13 @@ export function usePlaySession(
   const [saving, setSaving] = useState(false)
   const [untrusted, setUntrusted] = useState<UntrustedQuestion | null>(null)
   const [busy, setBusy] = useState<BusyQuestion | null>(null)
+  // "Start again": the end of the session before does not stay on the screen until the first answer.
+  const [stateOf, setStateOf] = useState(attempt)
+  if (stateOf !== attempt) {
+    setStateOf(attempt)
+    setState({ phase: 'binding' })
+    setStart(null)
+  }
   const channel = useRef<RTCDataChannel | null>(null)
   // The station's last brake, in kbit/s, not yet taken by the regulator.
   const stationBrake = useRef<number | undefined>(undefined)
@@ -86,6 +95,7 @@ export function usePlaySession(
   useStreamRate({ peer, video, channel, stationBrake, streamInfo, statsRef, frameRateRef, codec, session })
 
   useEffect(() => {
+    if (!ready) return
     const loop = startGamepadLoop(
       (data) => {
         const pad = padChannel.current
@@ -226,7 +236,7 @@ export function usePlaySession(
       play.leave()
       if (session.current === play) session.current = null
     }
-  }, [gameId, attempt, stream, handoff, mayBind, demo])
+  }, [gameId, attempt, stream, handoff, mayBind, demo, ready])
 
   // For the stats overlay: whether the station's input channel is open and how many gamepad
   // states went through it.
@@ -252,6 +262,12 @@ export function usePlaySession(
     return true
   }, [])
 
+  // endSession closes the player's game on the server for good; it fails when the server still has it.
+  const endSession = useCallback(async () => {
+    await endGame(gameId)
+    session.current?.finish()
+  }, [gameId])
+
   return {
     state,
     stream,
@@ -267,6 +283,7 @@ export function usePlaySession(
     streamStatus,
     sendText,
     sendInput,
+    endSession,
     cursor,
   }
 }

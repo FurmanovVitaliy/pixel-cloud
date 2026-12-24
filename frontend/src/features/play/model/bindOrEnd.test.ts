@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/shared/api/client'
 import { gamesApi } from '@/shared/api/games'
-import { bindOrEnd } from './bind'
+import { bindOrEnd, endGame } from './bind'
 import { BusyKept, type BusyQuestion } from './questions'
 
 vi.mock('@/shared/api/games', () => ({
@@ -118,5 +118,25 @@ describe('bindOrEnd', () => {
     expect((err as Error).message).toBe('You are still playing Project Zomboid.')
     expect((err as Error).message).not.toContain('could not be started')
     expect(asked[0]?.current).toEqual({ gameId: 'zomboid', name: 'Project Zomboid' })
+  })
+})
+
+// The menu ends the player's own game the same way.
+describe('endGame', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('does not look again when the server answered', async () => {
+    api.endPlay.mockResolvedValue({})
+    await endGame('g1')
+    expect(api.endPlay).toHaveBeenCalledWith('g1')
+    expect(api.current).not.toHaveBeenCalled()
+  })
+
+  it('takes a game the server no longer has as ended when the answer is lost', async () => {
+    api.endPlay.mockRejectedValue(new TypeError('Failed to fetch'))
+    api.current.mockResolvedValue(null)
+    await expect(endGame('g1')).resolves.toBeUndefined()
   })
 })

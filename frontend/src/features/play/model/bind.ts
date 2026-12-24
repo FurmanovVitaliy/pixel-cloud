@@ -72,10 +72,15 @@ export async function bindOrEnd(bind: () => Promise<string>, show: (q: BusyQuest
     .then((a) => a.game.name)
     .catch(() => '')
   if (!(await ask<BusyQuestion>(show, { current: { gameId: current.gameId, name } }))) throw new BusyKept(name)
-  // The answer may not come back (the connection dropped while the station stopped the game): the
-  // game is bound once the server no longer has the other one.
-  await gamesApi.endPlay(current.gameId).catch((err: unknown) => untilEnded(current.gameId, err))
+  await endGame(current.gameId)
   return bind()
+}
+
+// endGame ends the player's own game on the station, its progress saved first. The answer may not come
+// back (the connection dropped while the station stopped the game): it has ended once the server no
+// longer has it.
+export async function endGame(gameId: string): Promise<void> {
+  await gamesApi.endPlay(gameId).catch((err: unknown) => untilEnded(gameId, err))
 }
 
 // How long and how often the page looks whether the other game has ended; a station stops a game

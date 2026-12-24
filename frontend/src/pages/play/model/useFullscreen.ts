@@ -20,5 +20,8 @@ export function useFullscreen(): boolean {
   return fullscreen
 }
 
+// An iPhone has no full screen for a page.
+export const canFullscreen = () => document.fullscreenEnabled === true
+
 export const toggleFullscreen = () =>
   document.fullscreenElement ? void document.exitFullscreen() : void document.documentElement.requestFullscreen()

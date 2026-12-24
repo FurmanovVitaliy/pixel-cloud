@@ -56,3 +56,14 @@ it('keeps them while the game does not stream', () => {
   })
   expect(view.result.current).toBe(true)
 })
+
+it('leaves the mouse to the game that holds it', () => {
+  const view = faded()
+  Object.defineProperty(document, 'pointerLockElement', { value: document.body, configurable: true })
+  try {
+    pointer('pointermove', 'mouse')
+    expect(view.result.current).toBe(false)
+  } finally {
+    Reflect.deleteProperty(document, 'pointerLockElement')
+  }
+})

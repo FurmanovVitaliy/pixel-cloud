@@ -101,6 +101,13 @@ export class PlaySession {
     this.closeConnection()
   }
 
+  // finish ends a session whose game the player closed: there is nothing left to come back to.
+  finish(): void {
+    if (this.state.phase === 'ended') return
+    this.deps.store.clear()
+    this.end('restart')
+  }
+
   // restartStream drops the connection and connects again, as after a drop: the station keeps the
   // game, the new connection brings a new decoder.
   restartStream(): void {

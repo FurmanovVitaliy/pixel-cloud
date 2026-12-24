@@ -497,6 +497,17 @@ describe('PlaySession', () => {
     expect(t.states.at(-1)).toMatchObject({ phase: 'ended', reason: 'restart' })
   })
 
+  it('forgets the session of a game the player ended, once', async () => {
+    const t = setup()
+    const session = new PlaySession('game-1', t.deps)
+    await session.start()
+    expect(t.stored()).not.toBeNull()
+    session.finish()
+    session.finish()
+    expect(t.stored()).toBeNull()
+    expect(t.states.filter((s) => s.phase === 'ended')).toEqual([{ phase: 'ended', reason: 'restart' }])
+  })
+
   it('keeps the session when the player leaves', async () => {
     const t = setup()
     const session = new PlaySession('game-1', t.deps)

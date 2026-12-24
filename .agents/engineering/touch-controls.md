@@ -3,7 +3,7 @@
 > Purpose: explain how the browser's on-screen gamepad decides when it shows, how a touch becomes a gamepad input, how the player's layouts are built, edited and kept.
 > Scope: `frontend/src/features/touch-gamepad/` and the hub's touch layout store; the gamepad loop and the input data channel belong in `../flows/webrtc-signaling.md` and `streaming.md`.
 > Status: CURRENT
-> Verified against: `a5dfbff` (2026-12-16)
+> Verified against: `a5dfbff` (2026-12-16), the session's menu — based on `6e0ea5e` (2026-12-24)
 > Primary code paths:
 >   - `frontend/src/features/touch-gamepad/**`
 >   - `frontend/src/shared/api/touch.ts`
@@ -59,9 +59,9 @@ flowchart LR
 - A key press (outside a text field) or a mouse move or click hides it until the next touch; a
   real gamepad hides it while connected.
 - It also waits for the game to run (`start === 'running'`) and steps aside while the text panel,
-  the stream controls a held Start opened, or the layout editor is over the game.
-- The bar's gamepad button puts it away for good (`localStorage` `pixelcloud.touch-gamepad`); the
-  button beside it opens the editor.
+  the session's menu or the layout editor is over the game.
+- The menu's Touch gamepad tile puts it away for good (`localStorage` `pixelcloud.touch-gamepad`); the
+  Touch layout tile beside it opens the editor.
 
 ### From a touch to a pad input (`engine.ts`)
 

@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23)
+> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -96,6 +96,30 @@ and the shared background grid mode under `pixelcloud.ui.sounds`, `pixelcloud.ui
 and `pixelcloud.ui.grid` in local storage. In-game rumble and touch controls keep their
 own behavior. The grid supports Reactive, Calm and Off. Touch and reduced motion keep
 the visible grid still.
+
+### Game session
+
+[PlayPage](../../frontend/src/pages/play/ui/PlayPage.tsx) opens the player's saved games and hands the
+session to [PlayScreen](../../frontend/src/pages/play/ui/PlayScreen.tsx), which stacks the picture behind
+the start, the video, the touch gamepad and one stage with everything of the page. The start, its
+questions, a lost connection and the end are one screen,
+[SessionStage](../../frontend/src/pages/play/ui/SessionStage.tsx): the pure function
+[sessionView](../../frontend/src/pages/play/model/sessionView.ts) picks which of them it is from the
+state of the session, so a new state gets its words and actions there. A game that has already run shows
+one wait whatever phase its connection is in.
+
+[PlayMenu](../../frontend/src/pages/play/ui/PlayMenu.tsx) opens over the running game with Ctrl+M, the
+Menu button or a held Start. Its tiles are the switches this device has; its pages open in the same
+frame. Leave keeps the game on the server for the five minutes of a lost player, End session closes it
+after a question and waits until the server has it no more. While the menu or any screen of the page is
+up, the gamepad drives the page and not the game.
+
+[StreamHud](../../frontend/src/features/play/ui/StreamHud.tsx) has three levels, short, full and
+diagnostics, switched with Ctrl+H or the menu; `?stats=1` starts with diagnostics. Ctrl+N is not used:
+browsers keep it for a new window.
+
+[StateScreen](../../frontend/src/shared/ui/StateScreen.tsx) is the one screen of an empty, failed or
+missing page.
 
 ### Player library
 

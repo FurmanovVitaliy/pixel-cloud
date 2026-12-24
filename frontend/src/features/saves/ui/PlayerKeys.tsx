@@ -20,11 +20,14 @@ export function OpenSaves({
   onWithoutSaves,
   className = '',
   afterReset = false,
+  titled = true,
 }: {
   account: string
   onWithoutSaves?: () => void
   className?: string
   afterReset?: boolean
+  // The screen around it says what is locked and why.
+  titled?: boolean
 }) {
   const keys = usePlayerKeys(account)
   const [code, setCode] = useState('')
@@ -56,7 +59,7 @@ export function OpenSaves({
 
   return (
     <section className={`w-full shrink-0 text-left ${className}`}>
-      {!afterReset && (
+      {titled && !afterReset && (
         <>
           <h2 className="text-h2 font-bold tracking-[-0.01em]">Your saves are locked</h2>
           <p className="mt-1 text-[14px] text-muted">
@@ -65,7 +68,7 @@ export function OpenSaves({
           </p>
         </>
       )}
-      <form onSubmit={submit} className="mt-4 space-y-3" noValidate>
+      <form onSubmit={submit} className={`space-y-3 ${titled ? 'mt-4' : ''}`} noValidate>
         <div className="flex items-end gap-3">
           <div className="min-w-0 flex-1">
             <Field
