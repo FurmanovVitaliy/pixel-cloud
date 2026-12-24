@@ -52,6 +52,12 @@ func (c *Client) Achievements(ctx context.Context, steamID uint64, appID uint32)
 		"l":       {"english"},
 	}
 	if err := c.get(ctx, "/ISteamUserStats/GetPlayerAchievements/v1/", q, &response); err != nil {
+		// A game that has none is refused too, in these words; a hidden profile in others.
+		refused := &refusal{}
+		if errors.As(err, &refused) && strings.Contains(refused.why, "no stats") {
+			return &steam.Achievements{}, nil
+		}
+
 		return nil, err
 	}
 

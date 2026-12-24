@@ -115,6 +115,14 @@ func TestAchievements(t *testing.T) {
 			_, _ = w.Write([]byte(`{"playerstats":{"success":false}}`))
 		case "3":
 			_, _ = w.Write([]byte("bad json"))
+		case "6":
+			w.WriteHeader(http.StatusBadRequest)
+
+			_, _ = w.Write([]byte(`{"playerstats":{"error":"Requested app has no stats","success":false}}`))
+		case "7":
+			w.WriteHeader(http.StatusForbidden)
+
+			_, _ = w.Write([]byte(`{"playerstats":{"error":"Profile is not public","success":false}}`))
 		default:
 			w.WriteHeader(http.StatusBadGateway)
 		}
@@ -155,18 +163,21 @@ func TestAchievements(t *testing.T) {
 
 	assert.EqualValues(t, 6, gameCalls.Load())
 
-	got, err := c.Achievements(t.Context(), account, 1)
-	require.NoError(t, err)
-	assert.Zero(t, got.Total)
+	// A game with none is told apart from a profile that hides them.
+	for _, id := range []uint32{1, 6} {
+		got, err := c.Achievements(t.Context(), account, id)
+		require.NoError(t, err)
+		assert.Zero(t, got.Total)
+	}
 
-	for _, id := range []uint32{2, 3, 4} {
-		got, err = c.Achievements(t.Context(), account, id)
+	for _, id := range []uint32{2, 3, 4, 7} {
+		got, err := c.Achievements(t.Context(), account, id)
 		require.Error(t, err)
 		assert.Nil(t, got)
 		assert.NotContains(t, err.Error(), "the-key")
 	}
 
-	_, err = New("::", "the-key", time.Second).Achievements(t.Context(), account, 620)
+	_, err := New("::", "the-key", time.Second).Achievements(t.Context(), account, 620)
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "the-key")
 }

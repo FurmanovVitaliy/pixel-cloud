@@ -74,6 +74,14 @@ func (c *Client) OwnedGames(ctx context.Context, steamID uint64) (steam.Library,
 	return lib, nil
 }
 
+// maxRefusalBytes caps what is read of an answer that is not 200.
+const maxRefusalBytes = 1 << 10
+
+// refusal is an answer that is not 200, with what Steam says in it.
+type refusal struct{ status, why string }
+
+func (r *refusal) Error() string { return "steam web api answered " + r.status }
+
 func (c *Client) get(ctx context.Context, path string, q url.Values, out any) error {
 	q.Set("format", "json")
 
@@ -98,7 +106,8 @@ func (c *Client) get(ctx context.Context, path string, q url.Values, out any) er
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("steam web api answered %s", resp.Status)
+		why, _ := io.ReadAll(io.LimitReader(resp.Body, maxRefusalBytes))
+		return &refusal{status: resp.Status, why: string(why)}
 	}
 
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxResponseBytes)).Decode(out); err != nil {
