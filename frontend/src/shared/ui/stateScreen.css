@@ -1,0 +1,203 @@
+/* One outcome in the middle of its place (StateScreen). */
+.state {
+  --size: clamp(44px, 8.4vmin, 76px);
+  --gap: clamp(8px, 2.6vmin, 24px);
+  --ctl-state: clamp(44px, 5.8vmin, 54px);
+  --state-curve: 0.27;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding-inline: 16px;
+  text-align: center;
+}
+@supports (corner-shape: superellipse(1.5)) {
+  .state {
+    --state-curve: 0.36;
+  }
+  .state :is(.state-sign span, .state-go, .state-other) {
+    corner-shape: superellipse(1.5);
+  }
+}
+.state-field {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  mask-image: radial-gradient(ellipse 70% 74% at 50% 46%, #000 20%, transparent 100%);
+}
+
+/* The wire, its sign, and what is left of the wire */
+.state-sign {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  width: min(100%, 560px);
+}
+.state-sign span {
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  aspect-ratio: 1;
+  color: var(--color-ember);
+  background: color-mix(in srgb, var(--color-raised) 52%, transparent);
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: calc(var(--size) * var(--state-curve));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09);
+}
+.state-sign svg {
+  /* Whole pixels of its own grid at every size. */
+  width: round(down, 0.44 * var(--size), 8px);
+}
+.state[data-kind='error'] .state-sign span {
+  color: var(--color-danger);
+}
+.state[data-kind='missing'] .state-sign span {
+  width: auto;
+  aspect-ratio: auto;
+  color: var(--color-ink);
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.state[data-kind='missing'] .state-sign svg {
+  width: round(down, clamp(132px, 34vmin, 264px), 22px);
+}
+.state-zero {
+  color: var(--color-ember);
+}
+.state-sign b {
+  position: relative;
+  height: 1.5px;
+  margin-inline: 12px;
+  background: linear-gradient(90deg, transparent, var(--color-ember) 70%);
+  transform-origin: left;
+}
+.state-sign b::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -4px;
+  width: 7px;
+  aspect-ratio: 1;
+  background: var(--color-ember);
+  border-radius: 50%;
+  translate: 0 -50%;
+}
+.state-sign b:last-child {
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.26), transparent);
+}
+.state-sign b:last-child::after {
+  right: auto;
+  left: -4px;
+  background: var(--color-ground);
+  border: 1.5px solid rgb(255 255 255 / 0.4);
+}
+/* Broken: the rest of the wire hangs lower and a pixel of the spark is left between the ends. */
+.state:is([data-kind='error'], [data-kind='missing']) .state-sign b:last-child {
+  margin-left: 40px;
+  rotate: 5deg;
+}
+.state:is([data-kind='error'], [data-kind='missing']) .state-sign b:last-child::after {
+  left: -18px;
+  width: 5px;
+  background: var(--color-danger);
+  border: 0;
+  border-radius: 0;
+  animation: pixel-wait 1.6s ease-in-out infinite;
+}
+
+.state > :is(h1, h2) {
+  margin-top: var(--gap);
+  font-size: clamp(1.375rem, 4.1vmin, 2.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.state > p {
+  max-width: 36em;
+  margin-top: clamp(4px, 1vmin, 10px);
+  font-size: clamp(0.9375rem, 1.9vmin, 1.0625rem);
+  line-height: 1.5;
+  color: var(--color-muted);
+  text-wrap: balance;
+}
+.state-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: var(--gap);
+}
+.state-go,
+.state-other {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  min-width: 9em;
+  height: var(--ctl-state);
+  padding-inline: 1.3em;
+  font-size: 1rem;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  border-radius: calc(var(--ctl-state) * var(--state-curve));
+  cursor: pointer;
+  transition:
+    background-color var(--dur-2) var(--ease-out-expo),
+    border-color var(--dur-2) var(--ease-out-expo),
+    transform var(--dur-1) var(--ease-out-expo);
+}
+.state-go {
+  color: var(--color-ground);
+  background: var(--color-ember);
+}
+.state-other {
+  font-weight: 650;
+  background: color-mix(in srgb, var(--color-raised) 52%, transparent);
+  border: 1px solid rgb(255 255 255 / 0.15);
+}
+:is(.state-go, .state-other):active {
+  transform: scale(0.985);
+}
+@media (hover: hover) {
+  .state-go:hover {
+    background: color-mix(in srgb, var(--color-ember), white 21%);
+  }
+  .state-other:hover {
+    border-color: rgb(255 255 255 / 0.32);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .state-sign b:first-child {
+    animation: state-wire 0.55s var(--ease-move) backwards;
+  }
+  .state-sign span {
+    animation: state-sign 0.4s var(--ease-out-expo) 0.42s backwards;
+  }
+  .state-sign b:last-child {
+    animation: fade-in 0.4s linear 0.6s backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .state :is(b::after, a, button) {
+    animation: none;
+    transition: none;
+  }
+}
+@keyframes state-wire {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes state-sign {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}

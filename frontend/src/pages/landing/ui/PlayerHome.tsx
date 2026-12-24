@@ -21,7 +21,6 @@ import { gamesApi, sized } from '@/shared/api/games'
 import type { Game } from '@/shared/api/types'
 import { hasBlocks, useStageLayout } from '@/shared/lib/stageLayout'
 import { FadeImage } from '@/shared/ui/FadeImage'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { ReticleGrid } from '@/shared/ui/ReticleGrid'
 import { StateScreen } from '@/shared/ui/StateScreen'
 import { activityFor, buildHomeShelf, progressFor, type HomeShelfData } from '../model/homeCatalog'
@@ -147,9 +146,8 @@ export function PlayerHome() {
               title="Library unavailable"
               text="Could not load your games right now."
               action={
-                <button type="button" className="stage-play" onClick={() => void catalog.refetch()}>
-                  <span>Try again</span>
-                  <PixelArrow compact />
+                <button type="button" className="state-go" onClick={() => void catalog.refetch()}>
+                  Try again
                 </button>
               }
             />
@@ -161,9 +159,8 @@ export function PlayerHome() {
               title="No games installed yet"
               text="Add games to a station or open the library to inspect availability."
               action={
-                <Link to="/library" className="stage-play">
-                  <span>Open library</span>
-                  <PixelArrow compact />
+                <Link to="/library" className="state-go">
+                  Open the library
                 </Link>
               }
             />

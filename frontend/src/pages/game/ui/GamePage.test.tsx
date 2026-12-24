@@ -52,16 +52,16 @@ function open() {
 it('says a game the hub does not know is gone from the library', async () => {
   get.mockRejectedValue(new ApiError(404, { message: 'not found' }))
   open()
-  expect(await screen.findByText('This game is not in the library any more.')).toBeTruthy()
+  expect(await screen.findByText('This game is gone')).toBeTruthy()
 })
 
 // A hub that is down does not mean the game was removed: the player is asked to try again.
 it('offers another try when the hub fails', async () => {
   get.mockRejectedValue(new ApiError(500, { message: 'internal' }))
   open()
-  expect(await screen.findByText('The game did not load. The hub may be down — try again.')).toBeTruthy()
+  expect(await screen.findByText('The game did not load')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
-  expect(screen.queryByText('This game is not in the library any more.')).toBeNull()
+  expect(screen.queryByText('This game is gone')).toBeNull()
 })
 
 const game = {

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ExternalLink, Play, Star } from 'lucide-react'
 import { useRef } from 'react'
-import { Navigate, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { demoApi } from '@/shared/api/demo'
 import { absoluteUrl } from '@/shared/api/games'
 import { useMe } from '@/entities/viewer'
@@ -9,7 +9,7 @@ import { GameCard, ageTag, releaseYear, REFRESH_MS } from '@/entities/game'
 import { GamepadStatus } from '@/shared/pad/GamepadStatus'
 import { PixelField } from '@/shared/ui/PixelField'
 import { ScreenshotCarousel } from '@/widgets/screenshot-carousel'
-import { Spinner, Button, ButtonLink } from '@/shared/ui'
+import { ButtonLink, Spinner } from '@/shared/ui'
 import { StateScreen } from '@/shared/ui/StateScreen'
 import { coverName } from '@/shared/lib/pageMotion'
 import { PLAY_ASK } from '@/features/play'
@@ -34,7 +34,11 @@ export function DemoPage() {
         kind="error"
         title="Demo unavailable"
         text="The demo showcase could not be loaded right now."
-        action={<Button onClick={() => void catalog.refetch()}>Try again</Button>}
+        action={
+          <button type="button" className="state-go" onClick={() => void catalog.refetch()}>
+            Try again
+          </button>
+        }
       />
     )
   }
@@ -48,7 +52,11 @@ export function DemoPage() {
         kind="empty"
         title="Demo server offline"
         text="The demo station is restarting or offline. Try again in a moment."
-        action={<Button onClick={() => void catalog.refetch()}>Check again</Button>}
+        action={
+          <button type="button" className="state-go" onClick={() => void catalog.refetch()}>
+            Check again
+          </button>
+        }
       />
     )
   }
@@ -104,7 +112,11 @@ export function DemoGamePage() {
         kind="error"
         title="Demo unavailable"
         text="This demo game is not available right now."
-        action={<ButtonLink to="/demo">Back to demo</ButtonLink>}
+        action={
+          <Link to="/demo" className="state-go">
+            Back to the demo
+          </Link>
+        }
       />
     )
   }

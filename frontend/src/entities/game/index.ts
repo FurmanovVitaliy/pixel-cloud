@@ -17,6 +17,7 @@ export { ago, canPlay, playState, refreshedAt } from './model/steam'
 export type { PlayState } from './model/steam'
 export { playDuration, useStats } from './model/useStats'
 export { GameCard } from './ui/GameCard'
+export { useGameAccess } from './model/gameAccess'
 export { useGameIntent } from './model/gameIntent'
 export { activityFor, completionHours, formatPlaytime, formatRelativeDate, type GameActivity } from './model/completion'
 export {

@@ -47,11 +47,11 @@ export function LibraryStates({
           title="Library unavailable"
           text={
             navigator.onLine
-              ? 'The library did not load. Check the connection to your hub.'
-              : 'You are offline. The library will reload when you reconnect.'
+              ? 'It did not load: the server may be down.'
+              : 'You are offline. It loads again when you reconnect.'
           }
           action={
-            <button className="lib-tool" onClick={retry}>
+            <button type="button" className="state-go" onClick={retry}>
               Try again
             </button>
           }
@@ -68,7 +68,7 @@ export function LibraryStates({
           title="None of your games yet"
           text="The stations have none of the games your Steam account owns."
           action={
-            <button className="lib-tool" onClick={showAll}>
+            <button type="button" className="state-go" onClick={showAll}>
               Show all games
             </button>
           }
@@ -79,7 +79,7 @@ export function LibraryStates({
           title="No results found"
           text="Try another search or clear the filters."
           action={
-            <button className="lib-tool" onClick={clear}>
+            <button type="button" className="state-go" onClick={clear}>
               Clear filters
             </button>
           }

@@ -1,26 +1,25 @@
-import { RotateCw } from 'lucide-react'
 import { StateScreen } from '@/shared/ui/StateScreen'
-import { Button, ButtonLink } from '@/shared/ui'
 
 // What a page shows when it fails to draw: the screen stays the site's, with a way on, instead of
 // the router's bare error text. A reload usually helps (a new release, a lost connection); the
-// home page is the way out when it does not.
+// home page is the way out when it does not: a plain link, so the site starts anew.
 export function ErrorPage() {
   return (
-    <div className="h-dvh bg-ground">
+    <div className="app-canvas isolate h-dvh">
       <StateScreen
+        page
         kind="error"
         title="Something went wrong"
         text="This page could not be shown. Reload it, or go back to the home page."
         action={
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <Button onClick={() => window.location.reload()}>
-              <RotateCw className="size-4" aria-hidden /> Reload
-            </Button>
-            <ButtonLink to="/" variant="ghost" reloadDocument>
+          <>
+            <button type="button" className="state-go" onClick={() => window.location.reload()}>
+              Reload
+            </button>
+            <a href="/" className="state-other">
               Home page
-            </ButtonLink>
-          </div>
+            </a>
+          </>
         }
       />
     </div>
