@@ -46,9 +46,10 @@ export function HomeWires({ gameId }: { gameId: string }) {
 
   useLayoutEffect(() => {
     const host = hostRef.current
-    const logoBox = host?.parentElement?.querySelector('.home-logo-box')
-    if (!host || !logoBox) return
-    const cards = host.parentElement!.querySelectorAll('.home-card')
+    const grid = host?.parentElement
+    const logoBox = grid?.querySelector('.home-logo-box')
+    if (!host || !grid || !logoBox) return
+    const cards = grid.querySelectorAll('.home-card')
     const measure = () => {
       const box = host.getBoundingClientRect()
       const middle = (part: Element) => {
@@ -66,10 +67,19 @@ export function HomeWires({ gameId }: { gameId: string }) {
           : null,
       )
     }
-    measure()
+    // The logo keeps its size and moves when a row under it grows, comes or goes, so every row is watched.
     const observer = new ResizeObserver(measure)
-    for (const part of [host, logoBox, ...cards]) observer.observe(part)
-    return () => observer.disconnect()
+    const watch = () => {
+      measure()
+      for (const part of [...grid.children, ...cards]) observer.observe(part)
+    }
+    watch()
+    const rows = new MutationObserver(watch)
+    rows.observe(grid, { childList: true })
+    return () => {
+      observer.disconnect()
+      rows.disconnect()
+    }
   }, [])
 
   return (

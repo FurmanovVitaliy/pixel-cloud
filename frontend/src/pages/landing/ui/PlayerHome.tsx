@@ -65,6 +65,8 @@ export function PlayerHome() {
     refetchOnWindowFocus: true,
   })
   const stats = useStats()
+  // The last game and the shelf come from the stats: shown before them, the page would change at once.
+  const loading = catalog.isPending || (stats.isPending && !stats.failureCount)
   const play = useCurrentPlay()
   const pins = useHomePins(user?.username)
   const recent = useRecentGames(user?.username)
@@ -140,7 +142,7 @@ export function PlayerHome() {
       </div>
 
       <main className="home-shell">
-        {catalog.isPending ? (
+        {loading ? (
           <HomeSkeleton layout={layout} />
         ) : catalog.isError ? (
           <div className="grid h-full place-items-center">
