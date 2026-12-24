@@ -12,6 +12,7 @@ import type { SteamAchievements } from '@/shared/api/types'
 import { useCounting } from '@/shared/lib/useCounting'
 import { Panel } from '@/shared/ui/Panel'
 import { AchievementRow } from './AchievementRow'
+import './achievements.css'
 
 type Query = ReturnType<typeof useAchievements>
 

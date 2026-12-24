@@ -15,8 +15,12 @@ import type {
 // IGDB returns protocol-relative image URLs.
 export const absoluteUrl = (url: string) => (url.startsWith('//') ? `https:${url}` : url)
 
-// IGDB image URLs name their size; t_screenshot_huge is 1280×720.
-export const sized = (url: string, size: string) => absoluteUrl(url).replace(/\/t_[a-z0-9_]+\//, `/t_${size}/`)
+// IGDB image URLs name their size; t_screenshot_huge is 1280×720. Steam keeps each screenshot in two
+// sizes, and the small one stands for t_screenshot_med: a tenth of the bytes.
+export const sized = (url: string, size: string) => {
+  const full = absoluteUrl(url).replace(/\/t_[a-z0-9_]+\//, `/t_${size}/`)
+  return size === 'screenshot_med' ? full.replace(/(\/ss_[0-9a-z]+)\.1920x1080\./, '$1.600x338.') : full
+}
 
 // grpc-gateway leaves out an enum at its zero value: no mode is the circle mode.
 const modeOf = (mode?: Mode): Mode => mode ?? 'MODE_CIRCLE'

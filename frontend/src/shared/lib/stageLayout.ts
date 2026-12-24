@@ -1,31 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 
-// How Home is laid out on a screen. The page and its styles both read this one answer, so what is
-// mounted and where it stands never disagree.
-//   columns    the game, the wires, the journal over the achievements
-//   tall       a tablet held upright: the game, the shelf, then the two blocks side by side
-//   phone      one column; the two blocks are tiles that open over the page
-//   phone-low  the same on a short screen: the tiles shrink to two words beside the label
-//   side       a phone on its side or a low window: the game beside the shelf
-export type HomeLayout = 'columns' | 'tall' | 'phone' | 'phone-low' | 'side'
+// How a stage (shared/ui/stage.css: Home, the game's page) is laid out on a screen. The page and its
+// styles both read this one answer, so what is mounted and where it stands never disagree.
+//   columns    a desk, a tablet on its side: the player's blocks beside the game
+//   tall       a tablet held upright: the blocks under the game
+//   phone      one column; the blocks are tiles that open over the page
+//   phone-low  the same on a short screen
+//   side       a phone on its side or a low window
+export type StageLayout = 'columns' | 'tall' | 'phone' | 'phone-low' | 'side'
 
-export function layoutFor(width: number, height: number): HomeLayout {
+export function layoutFor(width: number, height: number): StageLayout {
   if (width > height) return width >= 900 && height > 560 ? 'columns' : 'side'
   if (width >= 700 && height >= 900) return 'tall'
   return height >= 1.8 * Math.min(width, 420) ? 'phone' : 'phone-low'
 }
 
-// Two blocks stand on the page itself; elsewhere they open over it.
-export const hasBlocks = (layout: HomeLayout) => layout === 'columns' || layout === 'tall'
-
-// How many covers the shelf shows at once.
-export const shelfSize = (layout: HomeLayout) => (layout === 'tall' ? 7 : layout === 'columns' ? 5 : 4)
+// The player's own blocks stand on the page itself; elsewhere they open over it.
+export const hasBlocks = (layout: StageLayout) => layout === 'columns' || layout === 'tall'
 
 const screenLayout = () => layoutFor(window.innerWidth, window.innerHeight)
 
 // The on-screen keyboard takes its height from the page. The layout of the moment before stays while
 // it is up: another one would unmount the note being written.
-export function useHomeLayout() {
+export function useStageLayout() {
   const stage = useRef<HTMLDivElement>(null)
   const [layout, setLayout] = useState(screenLayout)
   useEffect(() => {

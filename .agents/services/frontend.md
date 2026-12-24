@@ -125,6 +125,25 @@ The sort preference uses `pixelcloud.library.sort`. [Pins](../../frontend/src/pa
 are local to the browser and keyed by username under `pixelcloud.library.pins.<username>`.
 The search, active filters, sort and My/All selection can also be supplied in the URL.
 
+### The game page
+
+[Scene](../../frontend/src/pages/game/ui/Scene.tsx) is `/game/:id`: the words and the one main action beside
+the [carousel](../../frontend/src/widgets/screenshot-carousel/ui/ScreenshotCarousel.tsx), and the player's
+progress in one line at the foot. On a screen held upright the carousel stands over the words. The game's
+first art is the still picture behind the page, and the carousel shows screenshots only, since art often has a
+logo on it ([gamePictures](../../frontend/src/entities/game/model/shots.ts)); the Split gallery of the library
+chooses the same way; the light around the carousel is that of
+the shown screenshot ([Backdrop](../../frontend/src/pages/game/ui/Backdrop.tsx)). The trailer plays in the
+place of the carousel, which then comes back to the same screenshot.
+
+The page has the layouts and the sizes of the player home: both are a stage
+([stage.css](../../frontend/src/shared/ui/stage.css), [layoutFor](../../frontend/src/shared/lib/stageLayout.ts)).
+The accent colour comes from the same banner as on the player home. The main action follows Steam access:
+Play now, Resume, Link Steam, the Steam store or Steam's privacy settings. A game that cannot be launched
+shows no progress. The journal and the achievements open over the page through
+[Openers](../../frontend/src/widgets/game-log/ui/Openers.tsx), and the trailer is loaded only when it is asked
+for. Estimates are shown only for a game that has them.
+
 ### Details
 
 [InfoPage](../../frontend/src/pages/info/ui/InfoPage.tsx) is `/details`, open to visitors without an
@@ -144,10 +163,10 @@ chooses the first game of the next page. The journal and the achievements belong
 game. Their frames stay mounted while it changes: [Swap](../../frontend/src/shared/ui/Swap.tsx)
 replaces only what is written in them.
 
-[layoutFor](../../frontend/src/pages/landing/model/homeLayout.ts) picks one of five layouts from the
+[layoutFor](../../frontend/src/shared/lib/stageLayout.ts) picks one of five layouts from the
 size of the window, and both the markup and the styles follow it. Desktops and upright tablets show
 the journal and the achievements on the page; phones and low windows open them over it. Sizes are
-multiples of `--u` from [homeTokens.css](../../frontend/src/pages/landing/ui/homeTokens.css). The
+multiples of `--u` from [stage.css](../../frontend/src/shared/ui/stage.css). The
 layout is held while the software keyboard is open, so a note being written is not unmounted.
 
 The banner behind the page is Steam's library picture of the game, placed so that its main figure is in
@@ -196,7 +215,7 @@ inside a slice, code is split by purpose (`ui/`, `model/`, `lib/`, or named segm
 |---|---|---|
 | `app/` | entry point, router, lazy page chunks, first-page prefetch, global styles, design guards | `main.tsx`, `router.tsx`, `lazyPages.tsx`, `styles/` |
 | `pages/` | one slice per route group; a page and the parts only it uses | `pages/play/`, `pages/library/`, `pages/account/` |
-| `widgets/` | composite blocks used by several pages | `app-shell/` (bar, layout), `auth-scene/`, `hero/`, `screenshot-carousel/` |
+| `widgets/` | composite blocks used by several pages | `app-shell/` (bar, layout), `auth-scene/`, `hero/`, `screenshot-carousel/`, `game-log/` (journal, achievements) |
 | `features/` | user scenarios with their logic | `auth/`, `saves/`, `steam-link/`, `play/` (WebRTC session), `touch-gamepad/` |
 | `entities/` | domain objects and their state | `viewer/` (who is logged in), `keys/` (device and save keys), `game/` (catalog, Steam state, current play) |
 | `shared/` | no domain knowledge: API client, config, UI kit, utilities, gamepad input | `api/`, `config/`, `ui/`, `lib/`, `pad/`, `test/` |

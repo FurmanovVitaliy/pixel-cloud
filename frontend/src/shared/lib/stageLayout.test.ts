@@ -1,8 +1,8 @@
 import { act, fireEvent, renderHook } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { layoutFor, useHomeLayout } from './homeLayout'
+import { layoutFor, useStageLayout } from './stageLayout'
 
-it('lays Home out by the screen and the way it is held', () => {
+it('lays a page out by the screen and the way it is held', () => {
   expect(layoutFor(1440, 900)).toBe('columns')
   expect(layoutFor(1024, 698)).toBe('columns')
   expect(layoutFor(3440, 1440)).toBe('columns')
@@ -24,7 +24,7 @@ it('keeps the layout while the on-screen keyboard is up', () => {
       vi.stubGlobal('innerHeight', height)
       fireEvent(window, new Event('resize'))
     })
-  const { result } = renderHook(() => useHomeLayout())
+  const { result } = renderHook(() => useStageLayout())
   resize(768, 954)
   expect(result.current.layout).toBe('tall')
 

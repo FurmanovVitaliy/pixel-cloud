@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, it } from 'vitest'
 import { Button, ButtonLink } from './Button'
-import { chipClass, fileLinkClass, outLinkClass, textLinkClass } from './classes'
+import { chipClass, fileLinkClass, textLinkClass } from './classes'
 import css from '@/app/styles/utilities.css?raw'
 
 afterEach(cleanup)
@@ -28,9 +28,7 @@ it('never breaks the label of a button', () => {
   render(<RouterProvider router={router} />)
   for (const el of [...screen.getAllByRole('button'), screen.getByRole('link')])
     expect(el.className.split(' ')).toContain('whitespace-nowrap')
-  for (const c of [fileLinkClass, outLinkClass]) expect(c.split(' ')).toContain('whitespace-nowrap')
-  // A link set as a button answers the press like one.
-  expect(outLinkClass.split(' ')).toContain('press')
+  expect(fileLinkClass.split(' ')).toContain('whitespace-nowrap')
 })
 
 // A text link under a form was 18px tall on a phone and changed its colour at once: it keeps a

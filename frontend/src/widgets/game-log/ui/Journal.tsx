@@ -5,7 +5,7 @@ import { byDay, matching, shelfOf, useJournal, type Entry } from '@/entities/jou
 import { Panel } from '@/shared/ui/Panel'
 import { JournalComposer } from './JournalComposer'
 import { Swap } from '@/shared/ui/Swap'
-import './homeJournal.css'
+import './journal.css'
 import './journalComposer.css'
 
 function dayName(at: number) {
@@ -69,7 +69,7 @@ function JournalEntry({ entry, onEdit, onRemove }: { entry: Entry; onEdit: () =>
 
 // Stays while the game changes: the frames and the buttons stand still, and what was written about
 // one game gives its place to what was written about the next.
-export function HomeJournal({ gameId, username, playedMs }: { gameId: string; username: string; playedMs: number }) {
+export function Journal({ gameId, username, playedMs }: { gameId: string; username: string; playedMs: number }) {
   const shelf = shelfOf(username, gameId)
   const { entries, ready, failed, save, remove } = useJournal(shelf)
   const [search, setSearch] = useState('')

@@ -11,9 +11,9 @@ export function HomeWires({ gameId }: { gameId: string }) {
   useLayoutEffect(() => {
     const host = hostRef.current
     const grid = host?.parentElement
-    const logoBox = grid?.querySelector('.home-logo-box')
+    const logoBox = grid?.querySelector('.game-mark')
     if (!host || !grid || !logoBox) return
-    const cards = grid.querySelectorAll('.home-card')
+    const cards = grid.querySelectorAll('.glass')
     const measure = () => {
       const box = host.getBoundingClientRect()
       const middle = (part: Element) => {

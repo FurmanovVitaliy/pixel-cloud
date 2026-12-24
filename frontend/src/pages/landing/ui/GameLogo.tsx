@@ -1,8 +1,6 @@
 import { Clock3, Star } from 'lucide-react'
-import { useEffect, useState, type CSSProperties } from 'react'
+import { formatPlaytime, formatRelativeDate, GameMark, type GameActivity } from '@/entities/game'
 import type { Game } from '@/shared/api/types'
-import { formatPlaytime, formatRelativeDate, type GameActivity } from '../model/homeCatalog'
-import { cachedLogo, loadTrimmedLogo, type TrimmedLogo } from '../model/logoTrim'
 import { Swap } from '@/shared/ui/Swap'
 
 interface GameLogoProps {
@@ -10,56 +8,6 @@ interface GameLogoProps {
   eyebrow: string
   liveLabel?: string
   activity: GameActivity
-}
-
-type Face = { key: string; name: string; logo: TrimmedLogo | null }
-
-// What stands for the game: its logo, or its name when there is none. undefined while that is unknown.
-function useFace({ name, logoUrl, steamAppId }: Game): Face | undefined {
-  const key = `${name}|${logoUrl ?? ''}|${steamAppId ?? ''}`
-  const known = cachedLogo({ logoUrl, steamAppId })
-  const [loaded, setLoaded] = useState('')
-  useEffect(() => {
-    if (cachedLogo({ logoUrl, steamAppId }) !== undefined) return
-    let active = true
-    void loadTrimmedLogo({ logoUrl, steamAppId }).then(() => active && setLoaded(key))
-    return () => {
-      active = false
-    }
-  }, [key, logoUrl, steamAppId])
-  return known === undefined && loaded !== key ? undefined : { key, name, logo: known ?? null }
-}
-
-function Mark({ face: { logo, name } }: { face: Face }) {
-  if (logo)
-    return (
-      <img
-        src={logo.src}
-        width={logo.width}
-        height={logo.height}
-        alt=""
-        className="home-logo-img"
-        style={{ '--ratio': logo.width / logo.height } as CSSProperties}
-        draggable={false}
-      />
-    )
-  return (
-    <span className="home-title-fallback" data-long={name.length > 28 || undefined}>
-      {name}
-      <i aria-hidden />
-    </span>
-  )
-}
-
-function Logo({ game }: { game: Game }) {
-  const face = useFace(game)
-  return (
-    <h1 className="home-logo-box" aria-label={game.name}>
-      <Swap as="span" className="home-logo" id={face?.key}>
-        {face && <Mark face={face} />}
-      </Swap>
-    </h1>
-  )
 }
 
 // The label, the logo and the line about the player's time: three places of the page's grid.
@@ -79,7 +27,7 @@ export function GameLogo({ game, eyebrow, liveLabel, activity }: GameLogoProps) 
         <span className="truncate">{eyebrow}</span>
       </p>
 
-      <Logo game={game} />
+      <GameMark game={game} />
 
       <div className="home-meta swaps">
         <Swap id={game.id} className="swap home-facts">

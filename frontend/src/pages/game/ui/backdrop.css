@@ -1,0 +1,56 @@
+.game-back {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse 72% 68% at 50% 0%, var(--color-glow) 0%, transparent 82%), var(--color-ground);
+}
+.game-back-grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Quiet: the carousel is what is looked at. It is darkest under the words and gone by the foot. */
+.game-back-picture {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--picture, 62%);
+  mask-image: linear-gradient(#000 48%, #0009 68%, #0003 86%, #0000);
+}
+.game-back-picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(color-mix(in srgb, var(--color-ground) 80%, transparent), transparent 30%),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-ground) 86%, transparent) 30%,
+      color-mix(in srgb, var(--color-ground) 62%, transparent) 62%,
+      color-mix(in srgb, var(--color-ground) 72%, transparent)
+    );
+}
+/* Beside the words there is room for more of both than over them. */
+:is([data-layout='columns'], [data-layout='side']) > .game-back {
+  --picture: 78%;
+  --light: 0.6;
+}
+/* The light of the shown screenshot: a circle about the carousel, wide enough to reach the words. */
+.game-back-light {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: min(124vmax, 190vh);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: var(--light, 0.36);
+  mask-image: radial-gradient(circle closest-side, #000 22%, #0009 40%, #0003 62%, #0000 92%);
+  animation: game-light var(--dur-slow) var(--ease-out-expo);
+}
+@keyframes game-light {
+  from {
+    opacity: 0;
+  }
+}

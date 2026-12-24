@@ -24,28 +24,6 @@
   }
 }
 @custom-variant wide (@media (min-aspect-ratio: 1/1) and (min-width: 768px));
-/* A screen whose long side is its width, from a small tablet's up, and a phone on its side: the
-   game page stands its words beside the screenshots (stacked, the screenshots of a phone on its
-   side ended under the screen's edge). A portrait tablet, however wide, stacks them like a phone.
-   stacked is exactly not beside. */
-@custom-variant beside {
-  @media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
-    @slot;
-  }
-  @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
-    @slot;
-  }
-}
-@custom-variant stacked {
-  @media not all and (min-aspect-ratio: 1/1) {
-    @slot;
-  }
-  @media (max-width: 1023px) and (min-height: 501px) {
-    @slot;
-  }
-}
-/* A screen taller than wide: the game page centres its words and screenshots in the height. */
-@custom-variant portrait (@media (max-aspect-ratio: 1/1));
 /* A phone on its side: little height, so the vertical gaps shrink. */
 @custom-variant short (@media (max-height: 500px));
 /* The edges of a switch's light marker (segmentMarker.ts): registered, so each edge can travel on

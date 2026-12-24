@@ -1,0 +1,72 @@
+/* The game by its logo, or by its name when there is none. The place around it sets the size. */
+.game-mark {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  container-type: size;
+}
+.game-mark-face {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+  animation: logo-in var(--dur-slow) var(--ease-out-expo) 60ms backwards;
+}
+.game-mark-face[data-leaving] {
+  animation: logo-out var(--dur-3) var(--ease-in-quick) forwards;
+}
+@keyframes logo-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(18 * var(--u, 1px))) scale(0.95);
+  }
+}
+@keyframes logo-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(-12 * var(--u, 1px))) scale(1.03);
+  }
+}
+.game-mark-img {
+  display: block;
+  /* The same area for every shape, so a wide logo and a square one look equally large, as far as
+     the place lets them. */
+  width: min(88cqw, 100cqh * var(--ratio), 150cqh * sqrt(var(--ratio)));
+  height: auto;
+  filter: drop-shadow(0 12px 26px rgb(4 8 20 / 0.55));
+}
+.game-mark-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  /* As wide as a logo may be: the wires start right of it. */
+  max-width: 88cqw;
+  /* The clip leaves room for the tails of the letters. */
+  padding: 0 0.06em 0.12em;
+  font-size: clamp(1.25rem, min(10.5cqw, 40cqh), 5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+  text-align: center;
+}
+.game-mark-name[data-long] {
+  -webkit-line-clamp: 3;
+  font-size: clamp(1.125rem, min(8cqw, 27cqh), 4rem);
+}
+.game-mark-name i {
+  display: inline-block;
+  width: 0.155em;
+  height: 0.155em;
+  margin-left: 0.1em;
+  background: var(--color-ember);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The end of the animation takes the old content away, so it stays, with no length. */
+  .game-mark-face:is(span, div) {
+    animation-duration: 1ms;
+    animation-delay: 0s;
+  }
+}

@@ -27,12 +27,12 @@ export function HomeActions({
   return (
     <div className="home-actions">
       {playable ? (
-        <Link to={'/session/' + game.id} state={PLAY_ASK} data-pad-landing onClick={onLaunch} className="home-play">
+        <Link to={'/session/' + game.id} state={PLAY_ASK} data-pad-landing onClick={onLaunch} className="stage-play">
           <span>{resume ? 'Resume' : 'Play now'}</span>
           <PixelArrow compact />
         </Link>
       ) : state === 'unlinked' ? (
-        <Link to="/account?steam=1" data-pad-landing className="home-play">
+        <Link to="/account?steam=1" data-pad-landing className="stage-play">
           <span>Link Steam</span>
           <PixelArrow compact />
         </Link>
@@ -42,19 +42,19 @@ export function HomeActions({
           target="_blank"
           rel="noreferrer"
           data-pad-landing
-          className="home-secondary"
+          className="stage-btn"
         >
           <span>Steam store</span>
           <ArrowUpRight aria-hidden />
         </a>
       ) : (
-        <button type="button" className="home-secondary" disabled>
+        <button type="button" className="stage-btn" disabled>
           <Lock aria-hidden />
           <span>{state === 'hidden' ? 'Hidden in Steam' : 'Not owned'}</span>
         </button>
       )}
 
-      <Link to={'/game/' + game.id} {...intent} className="home-secondary">
+      <Link to={'/game/' + game.id} {...intent} className="stage-btn">
         <span>
           <span className="home-long">Game details</span>
           <span className="home-short">Info</span>
@@ -64,7 +64,7 @@ export function HomeActions({
 
       <button
         type="button"
-        className="home-pin-btn"
+        className="stage-pin"
         aria-label={(pinned ? 'Unpin ' : 'Pin ') + game.name}
         title={(pinned ? 'Unpin ' : 'Pin ') + game.name}
         aria-pressed={pinned}

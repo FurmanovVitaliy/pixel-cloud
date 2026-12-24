@@ -23,18 +23,21 @@ const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matche
 export function ScreenshotCarousel({
   images,
   title,
+  // The shot it opens on, for a carousel that comes back to its place.
+  start = 0,
   onChange,
   // The library cover flies into this frame. Other cards stay in the page snapshot.
   transitionName,
 }: {
   images: string[]
   title: string
+  start?: number
   onChange?: (index: number) => void
   transitionName?: string
 }) {
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(start)
   // The shot shown before, kept while it fades out.
-  const [last, setLast] = useState(0)
+  const [last, setLast] = useState(start)
   const settled = usePageSettled()
   const [paused, setPaused] = useState(false)
   const [reduced] = useState(still)

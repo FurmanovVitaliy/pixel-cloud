@@ -18,10 +18,6 @@ export function chipClass(on: boolean) {
 // download path as a page. It looks like a quiet outline button.
 export const fileLinkClass = `${buttonBase} tap-44 h-9 shrink-0 rounded-[8px] border border-line bg-ground px-5 text-[13px] text-ink hover:bg-surface active:bg-surface`
 
-// A link out of the site (the Steam store, Steam's privacy settings) set as a button without a
-// frame: it gives under the press and fades its light in like the buttons beside it.
-export const outLinkClass = `${buttonBase} rounded-[8px] text-ink hover:bg-white/8 active:bg-white/8`
-
 // Links inside a sentence or under a form: underlined, the line lights up on hover. A phone gets a
 // finger-sized target around the words (hit-area) without the line growing.
 export const textLinkClass =

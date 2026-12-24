@@ -57,6 +57,24 @@ export function activityFor(game: Game, stats?: PlayerStats, steam?: SteamLibrar
   return { playedMs, lastPlayedAt }
 }
 
+// When the game was last played, as one says it.
+export function formatRelativeDate(date: Date, now: Date = new Date()): string {
+  const diffMs = Math.max(0, now.getTime() - date.getTime())
+  const mins = Math.round(diffMs / 60_000)
+  if (mins < 2) return 'just now'
+  if (mins < 60) return `${mins}m ago`
+  const hours = Math.round(mins / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.round(hours / 24)
+  if (days === 1) return 'yesterday'
+  if (days < 7) return `${days} days ago`
+  const weeks = Math.round(days / 7)
+  if (weeks === 1) return 'last week'
+  if (weeks < 5) return `${weeks} weeks ago`
+  const months = Math.round(days / 30)
+  return months === 1 ? 'last month' : `${months} months ago`
+}
+
 export function formatPlaytime(ms: number): string {
   const totalMinutes = Math.floor(ms / 60_000)
   if (totalMinutes < 1) return ms > 0 ? '< 1m' : '0m'

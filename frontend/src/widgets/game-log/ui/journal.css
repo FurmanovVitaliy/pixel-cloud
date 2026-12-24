@@ -1,67 +1,7 @@
-/* The blocks beside the featured game, or under its shelf on a tablet held upright. Their frames do not
-   depend on what is in them, so they stand still while the game changes. Only a game with nothing to
-   show about its achievements gives their height to the journal, and so does a note being written. */
-.home-right {
-  --low: 55%;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) var(--low);
-  min-width: 0;
-  contain: size;
-  /* The one move here that is not a transform: a stretched frame would stretch its words. */
-  transition: grid-template-rows var(--dur-5) var(--ease-move);
-}
-.home-right:has(.journal-composer) {
-  --low: 36%;
-}
-.home-right:has(.ach[data-quiet]) {
-  --low: calc(var(--s-4) + 1.4 * var(--t-h) + var(--s-2) + 42 * var(--u) + 3 * var(--t-m));
-}
-.home-block {
+.glass:has(> .journal) {
   display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  min-width: 0;
-  min-height: 0;
+  container: journal / size;
 }
-.home-block + .home-block {
-  padding-top: var(--s-4);
-}
-[data-layout='tall'] .home-right {
-  grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
-  column-gap: var(--s-4);
-  margin-top: var(--s-4);
-}
-[data-layout='tall'] .home-block {
-  padding-top: 0;
-}
-.home-block > h2 {
-  display: flex;
-  justify-content: space-between;
-}
-.home-card {
-  --card-pad: calc(20 * var(--u));
-  flex: 1;
-  min-height: 0;
-  padding: var(--card-pad);
-  /* The greys are lighter than on the solid ground, to be read over any banner. */
-  --color-faint: #b4c1d8;
-  --color-muted: #cad5e8;
-  background:
-    linear-gradient(170deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.035) 45%),
-    color-mix(in srgb, var(--color-ground) 40%, transparent);
-  border-radius: var(--home-frame);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09);
-}
-.home-card :is(.journal-search, .journal-composer) {
-  background: rgb(4 8 20 / 0.3);
-}
-.home-card :is(.journal-add, .journal-done button:not([type='submit']), .journal-switch[aria-checked='false'] i) {
-  background: rgb(255 255 255 / 0.1);
-}
-.home-card .journal-left {
-  background: color-mix(in srgb, var(--color-ember) 11%, transparent);
-}
-
 .journal {
   display: flex;
   flex-direction: column;
@@ -87,27 +27,23 @@
   inherits: false;
   initial-value: 0px;
 }
-.home-card:has(> .journal) {
-  display: flex;
-  container: journal / size;
-}
 /* A narrow block keeps the search and leaves the filter out, unless it is on. */
 @container journal (width < 26rem) {
   .journal-switch[aria-checked='false'] {
     display: none;
   }
 }
-.home-card > .journal > .journal-tools {
+.glass > .journal > .journal-tools {
   flex-wrap: nowrap;
 }
-.home-card > .journal {
+.glass > .journal {
   flex: 1;
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
 /* In its block and in the window of a phone the journal dissolves at the head and at the foot while
    there is more. */
-:is(.home-card > .journal, .account-body:has(> .journal)) {
+:is(.glass > .journal, .account-body:has(> .journal)) {
   mask-image: linear-gradient(transparent, #000 var(--head) calc(100% - var(--foot)), transparent);
   animation:
     journal-head linear both,

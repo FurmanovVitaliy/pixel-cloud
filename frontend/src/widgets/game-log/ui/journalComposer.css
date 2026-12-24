@@ -4,10 +4,10 @@
   flex: 1;
   height: 100%;
 }
-.home-card > .journal[data-writing] {
+.glass > .journal[data-writing] {
   overflow: hidden;
 }
-:is(.home-card > .journal[data-writing], .account-body:has(> .journal[data-writing])) {
+:is(.glass > .journal[data-writing], .account-body:has(> .journal[data-writing])) {
   mask-image: none;
 }
 /* In the window of a phone: a height of its own, or all that the keyboard leaves. */

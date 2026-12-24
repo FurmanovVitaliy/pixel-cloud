@@ -1,0 +1,21 @@
+/* The window about the game */
+.scene-details {
+  display: grid;
+  gap: var(--s-4);
+  font-size: max(0.9375rem, 15 * var(--u));
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.scene-details dl:not(.game-scale *) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+  line-height: 1.4;
+}
+.scene-details dl:not(.game-scale *) dt {
+  font-size: var(--t-xs);
+  color: var(--color-faint);
+}
+.scene-details dl:not(.game-scale *) dd {
+  font-weight: 650;
+}

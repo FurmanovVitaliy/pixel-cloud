@@ -1,25 +1,38 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { ApiError } from '@/shared/api/client'
 import { GamePage } from './GamePage'
-import css from '@/app/styles/layout.css?raw'
 
 const get = vi.hoisted(() => vi.fn())
 
 vi.mock('@/shared/api/games', () => ({
-  gamesApi: { get, current: vi.fn(async () => null) },
+  gamesApi: {
+    get,
+    current: vi.fn(async () => null),
+    stats: vi.fn(async () => null),
+    achievements: vi.fn(async () => null),
+  },
   absoluteUrl: (url: string) => url,
   sized: (url: string) => url,
-  steamStoreUrl: () => '',
+  steamStoreUrl: (app: number) => '/store/' + app,
 }))
 
 vi.mock('@/shared/api/auth', () => ({
-  authApi: { me: vi.fn(async () => null) },
+  authApi: { me: vi.fn(async () => ({ username: 'player' })) },
 }))
 
+beforeEach(() => {
+  // The layout of a desk: jsdom knows no media and scrolls nothing.
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }))
+  vi.stubGlobal('innerWidth', 1440)
+  vi.stubGlobal('innerHeight', 900)
+  Element.prototype.scrollTo = () => {}
+})
+
 afterEach(() => {
+  vi.unstubAllGlobals()
   cleanup()
   get.mockReset()
 })
@@ -59,66 +72,60 @@ const game = {
   platform: 'Windows',
   rating: 87.1,
   summary: 'A survival game.',
-  trailers: [],
-  screenshots: [],
+  trailers: ['https://www.youtube.com/watch?v=abcdef12345'],
+  screenshots: ['/one.jpg', '/two.jpg', '/three.jpg'],
   genres: ['Action', 'Adventure', 'Indie'],
   releaseDate: 2026,
   ageRating: '12+',
-  publisher: '',
-  developer: '',
+  publisher: 'Coffee Stain',
+  developer: 'Iron Gate',
 }
+const steam = { linked: true, visible: true, unavailable: false, ownedGameIds: [] }
 
-// The facts under the name wrap on a narrow screen. Their dots are drawn by each fact in the gap
-// before it, inside a row that starts a dot's width left of a clipping box: a wrapped line never
-// starts with a dot, and no dot is a fact of its own. A phone keeps two genres.
-it('lays the facts under the name out so a wrapped line starts with a fact', async () => {
+it('puts the year and the store before the genres, which a narrow line cuts', async () => {
   get.mockResolvedValue({ game, mode: 'MODE_CIRCLE' })
-  // The screenshots' carousel asks whether motion is reduced.
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }),
-  })
   open()
-  const row = (await screen.findByText('Indie')).closest('[data-meta]') as HTMLElement
-  expect(row.parentElement!.className).toContain('overflow-hidden')
-  expect(row.className).toContain('-ml-4')
-  const facts = [...row.children] as HTMLElement[]
-  expect(facts.map((f) => f.textContent)).toEqual(['8.7 out of 10', 'Action', 'Adventure', 'Indie', '12+', '2026'])
-  expect(row.textContent).not.toContain('·')
-  for (const f of facts) expect(f.className).toContain("before:content-['·']")
-  expect(facts.filter((f) => f.className.includes('max-sm:hidden')).map((f) => f.textContent)).toEqual(['Indie'])
+  expect(await screen.findByText('2026 · 12+ · Windows · Action, Adventure, Indie')).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 1, name: 'Valheim' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Play now' }).getAttribute('href')).toBe('/session/g1')
 })
 
-// The page's words stood 32px right of the logo (an inner padding over the page's own); on a
-// tablet or a laptop on its side the screenshot took 5 parts of 11 and was about 420px wide; on a
-// phone on its side the screenshot ended under the screen. The words now start on the page's
-// edge, the screenshot takes 7 parts of 12, and a phone on its side lays the two side by side.
-it('lays the words on the page edge beside a larger screenshot, a phone on its side too', async () => {
+it('shows the first picture behind the page while the carousel turns', async () => {
   get.mockResolvedValue({ game, mode: 'MODE_CIRCLE' })
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    writable: true,
-    value: (query: string) => ({
-      matches: false,
-      media: query,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }),
-  })
   open()
-  const title = await screen.findByRole('heading', { name: 'Valheim' })
-  const grid = title.parentElement!.parentElement!
-  const cls = grid.className.split(' ')
-  expect(cls).toContain('beside:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]')
-  for (const el of [grid, screen.getByRole('link', { name: /Leave/ }).parentElement!])
-    expect(el.className.split(' ').filter((c) => /^(sm:)?px-/.test(c))).toEqual([])
-  expect(css).toMatch(
-    /@custom-variant beside {[^}]*min-width: 1024px[^}]*}[^}]*max-height: 500px\) and \(min-aspect-ratio: 1\/1\)/,
-  )
+  const second = await screen.findByRole('button', { name: 'Screenshot 2' })
+  const behind = () => document.querySelector('.game-back-picture img:last-child')?.getAttribute('src')
+  expect(behind()).toBe('/one.jpg')
+  fireEvent.click(second)
+  expect(second.getAttribute('aria-current')).toBe('true')
+  expect(screen.getByRole('img', { name: 'Valheim, screenshot 2 of 2' }).getAttribute('src')).toBe('/three.jpg')
+  expect(behind()).toBe('/one.jpg')
+})
+
+// A game the player does not own has nothing to tell about their progress, and Play would only fail.
+it('leads to the store from a game that is not owned, and shows no progress', async () => {
+  get.mockResolvedValue({ game: { ...game, steamAppId: 892970 }, mode: 'MODE_STEAM', steam })
+  open()
+  expect((await screen.findByRole('link', { name: 'Steam store' })).getAttribute('href')).toBe('/store/892970')
+  expect(screen.getByText('This game is not in your Steam library.')).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Play now' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Your progress' })).toBeNull()
+})
+
+// The trailer plays where the screenshots are, with nothing laid over the page.
+it('plays the trailer in the place of the carousel and gives the same shot back', async () => {
+  get.mockResolvedValue({ game, mode: 'MODE_CIRCLE' })
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: 'Screenshot 2' }))
+  expect(document.querySelector('iframe')).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Watch the trailer' }))
+  const player = document.querySelector('.scene-shots iframe')
+  expect(player?.getAttribute('src')).toContain('youtube-nocookie.com/embed/abcdef12345')
+  expect(screen.queryByRole('region', { name: 'Valheim screenshots' })).toBeNull()
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Close the trailer' }))
+  expect(document.querySelector('iframe')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Screenshot 2' }).getAttribute('aria-current')).toBe('true')
 })

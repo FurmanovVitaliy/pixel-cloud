@@ -17,7 +17,7 @@ export { ago, canPlay, playState, refreshedAt } from './model/steam'
 export { playDuration, useStats } from './model/useStats'
 export { GameCard } from './ui/GameCard'
 export { useGameIntent } from './model/gameIntent'
-export { activityFor, completionHours, formatPlaytime, type GameActivity } from './model/completion'
+export { activityFor, completionHours, formatPlaytime, formatRelativeDate, type GameActivity } from './model/completion'
 export {
   isRare,
   listAchievements,
@@ -31,3 +31,7 @@ export {
 export { usePictureAccent } from './model/accent'
 export { useBanner } from './model/banner'
 export { ProgressScale } from './ui/ProgressScale'
+export { GameMark } from './ui/GameMark'
+export { loadTrimmedLogo } from './model/logoTrim'
+export { usePins, useRecentGames } from './model/gameLists'
+export { gamePictures, largeShot, screenshotsOf } from './model/shots'

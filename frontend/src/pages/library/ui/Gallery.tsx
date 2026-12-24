@@ -1,3 +1,4 @@
+import { screenshotsOf } from '@/entities/game'
 import { sized } from '@/shared/api/games'
 import type { Game } from '@/shared/api/types'
 import { FadeImage } from '@/shared/ui/FadeImage'
@@ -8,7 +9,7 @@ import { ScreenshotCarousel } from '@/widgets/screenshot-carousel'
 // counts here are the ones that close into a full rectangle: 1, 2, 3 and 5. The frames stay when the
 // game changes; the pictures fade over in them.
 export function Gallery({ game }: { game: Game }) {
-  const shots = game.screenshots?.map((s) => sized(s, 'screenshot_huge')) ?? []
+  const shots = screenshotsOf(game.screenshots).map((s) => sized(s, 'screenshot_huge'))
   if (!shots.length) return null
   const count = shots.length >= 5 ? 5 : Math.min(3, shots.length)
   const more = shots.length - count

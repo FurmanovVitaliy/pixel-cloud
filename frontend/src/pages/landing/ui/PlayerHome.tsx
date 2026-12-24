@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import {
+  loadTrimmedLogo,
   playState,
   ProgressScale,
   REFRESH_MS,
@@ -10,34 +11,29 @@ import {
   useBanner,
   useCurrentPlay,
   usePictureAccent,
+  usePins,
+  useRecentGames,
   useStats,
 } from '@/entities/game'
 import { useMe } from '@/entities/viewer'
 import { AHEAD_MS } from '@/shared/api/cache'
 import { gamesApi, sized } from '@/shared/api/games'
 import type { Game } from '@/shared/api/types'
+import { hasBlocks, useStageLayout } from '@/shared/lib/stageLayout'
 import { FadeImage } from '@/shared/ui/FadeImage'
 import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { ReticleGrid } from '@/shared/ui/ReticleGrid'
 import { StateScreen } from '@/shared/ui/StateScreen'
-import {
-  activityFor,
-  buildHomeShelf,
-  progressFor,
-  useHomePins,
-  useRecentGames,
-  type HomeShelfData,
-} from '../model/homeCatalog'
-import { loadTrimmedLogo } from '../model/logoTrim'
-import { hasBlocks, shelfSize, useHomeLayout } from '../model/homeLayout'
+import { activityFor, buildHomeShelf, progressFor, type HomeShelfData } from '../model/homeCatalog'
+import { shelfSize } from '../model/shelfSize'
+import { Journal, Openers } from '@/widgets/game-log'
 import { GameLogo } from './GameLogo'
 import { GameShelf } from './GameShelf'
 import { HomeAchievements } from './HomeAchievements'
 import { HomeActions } from './HomeActions'
-import { HomeJournal } from './HomeJournal'
-import { HomeOpeners } from './HomeOpeners'
 import { HomeSkeleton } from './HomeSkeleton'
 import { HomeWires } from './HomeWires'
+import '@/shared/ui/stage.css'
 import './home.css'
 
 function eyebrowFor(
@@ -68,10 +64,10 @@ export function PlayerHome() {
   // The last game and the shelf come from the stats: shown before them, the page would change at once.
   const loading = catalog.isPending || (stats.isPending && !stats.failureCount)
   const play = useCurrentPlay()
-  const pins = useHomePins(user?.username)
+  const pins = usePins(user?.username)
   const recent = useRecentGames(user?.username)
 
-  const { stage, layout } = useHomeLayout()
+  const { stage, layout } = useStageLayout()
   const [selectedId, setSelectedId] = useState('')
 
   const games = useMemo(() => catalog.data?.games ?? [], [catalog.data])
@@ -127,11 +123,11 @@ export function PlayerHome() {
   const askAhead = useAchievementsAhead()
   const achievements = useAchievements(featured?.id ?? '', owned && !!steam?.achievementsSupported)
   const journal = featured && user && (
-    <HomeJournal gameId={featured.id} username={user.username} playedMs={activity?.playedMs ?? 0} />
+    <Journal gameId={featured.id} username={user.username} playedMs={activity?.playedMs ?? 0} />
   )
 
   return (
-    <div ref={stage} className="home-stage" data-layout={layout}>
+    <div ref={stage} className="home-stage stage" data-layout={layout}>
       <div className="home-bg" aria-hidden>
         <ReticleGrid className="home-grid-bg" />
         {shown && (
@@ -151,7 +147,7 @@ export function PlayerHome() {
               title="Library unavailable"
               text="Could not load your games right now."
               action={
-                <button type="button" className="home-play" onClick={() => void catalog.refetch()}>
+                <button type="button" className="stage-play" onClick={() => void catalog.refetch()}>
                   <span>Try again</span>
                   <PixelArrow compact />
                 </button>
@@ -165,7 +161,7 @@ export function PlayerHome() {
               title="No games installed yet"
               text="Add games to a station or open the library to inspect availability."
               action={
-                <Link to="/library" className="home-play">
+                <Link to="/library" className="stage-play">
                   <span>Open library</span>
                   <PixelArrow compact />
                 </Link>
@@ -191,7 +187,8 @@ export function PlayerHome() {
             />
 
             {user && !hasBlocks(layout) && (
-              <HomeOpeners
+              <Openers
+                look={layout === 'phone' ? 'tiles' : 'words'}
                 gameId={featured.id}
                 gameName={featured.name}
                 username={user.username}
@@ -215,7 +212,7 @@ export function PlayerHome() {
               <div className="home-right">
                 <section className="home-block" aria-label="Journal">
                   <h2>Journal</h2>
-                  <div className="home-card">{journal}</div>
+                  <div className="glass">{journal}</div>
                 </section>
                 <HomeAchievements game={featured} owned={owned} query={achievements} />
               </div>

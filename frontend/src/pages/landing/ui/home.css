@@ -1,11 +1,7 @@
-@import './homeTokens.css';
+@import './homeBlocks.css';
 @import './homeHero.css';
 @import './homeShelf.css';
 
-/* The focus ring too takes the banner's colour, wherever on the page it stands. */
-body:has(.home-stage) [data-focus-ring] {
-  --color-focus: var(--accent);
-}
 .home-stage {
   --home-top: max(var(--nav-h), env(safe-area-inset-top, 0px));
   position: relative;
@@ -18,7 +14,7 @@ body:has(.home-stage) [data-focus-ring] {
   font-size: var(--t-m);
 }
 @supports (corner-shape: superellipse(1.5)) {
-  .home-stage :is(a, button, .home-cover-art, .home-card, .home-bone) {
+  .home-stage :is(.home-cover-art, .home-bone) {
     corner-shape: superellipse(1.5);
   }
 }
@@ -37,6 +33,21 @@ body:has(.home-stage) [data-focus-ring] {
   width: 100%;
   height: 100%;
   mask-image: radial-gradient(ellipse 84% 88% at 50% 50%, #0005 18%, #000c 62%, transparent 100%);
+}
+
+.home-stage[data-layout='columns'] {
+  /* How much of the screen's height the banner takes. Upright screens show less of it: the higher it
+     is there, the narrower the piece of the picture. */
+  --banner: 86;
+}
+.home-stage[data-layout='tall'] {
+  --banner: 70;
+}
+.home-stage[data-layout^='phone'] {
+  --banner: 66;
+}
+.home-stage[data-layout='side'] {
+  --banner: 100;
 }
 
 /* Steam's banner of the game across the whole screen, dissolving into the ground. The shade keeps the
@@ -85,7 +96,7 @@ body:has(.home-stage) [data-focus-ring] {
 .home-eyebrow {
   grid-area: label;
 }
-.home-logo-box {
+.home-grid > .game-mark {
   grid-area: logo;
 }
 .home-meta {
@@ -99,7 +110,7 @@ body:has(.home-stage) [data-focus-ring] {
   grid-area: actions;
   margin-top: var(--s-3);
 }
-.home-openers {
+.home-grid > .openers {
   grid-area: openers;
 }
 .home-shelf {
@@ -201,25 +212,15 @@ body:has(.home-stage) [data-focus-ring] {
 }
 /* A phone on its side has no height for the estimates; they are on the game's page. */
 @media (max-height: 400px) {
-  [data-layout='side'] .game-scale {
+  [data-layout='side'] .home-grid > .game-scale {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-stage :is(a, button, .home-cover-art::after) {
-    transition: none;
-  }
+  .home-stage .home-cover-art::after,
   .home-right,
   .ach-progress::-webkit-progress-value {
     transition: none;
-  }
-  /* The end of the animation takes the old content away, so it stays, with no length. */
-  .home-logo:is(span, div) {
-    animation-duration: 1ms;
-    animation-delay: 0s;
-  }
-  .home-stage :is(a, button):is(:hover, :active) {
-    transform: none;
   }
 }

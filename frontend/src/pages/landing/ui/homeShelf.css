@@ -36,7 +36,7 @@
   height: var(--size);
   /* The row is as high as its words, with the buttons or without them. */
   margin-block: -4px;
-  border-radius: calc(var(--size) * var(--home-curve));
+  border-radius: calc(var(--size) * var(--stage-curve));
   font-size: var(--t-m);
   cursor: pointer;
   transition:
@@ -53,7 +53,7 @@
 }
 
 .home-covers {
-  --radius: min(var(--home-frame), 12%);
+  --radius: min(var(--stage-frame), 12%);
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: calc(12 * var(--u));
@@ -152,99 +152,6 @@
   box-shadow: 0 0 0 3px rgb(10 16 32 / 0.8);
 }
 
-/* Where the blocks have no place, the journal and the achievements open over the page: from two words
-   beside the label, or from two tiles where the screen has the height. */
-.home-openers {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--s-3);
-}
-.home-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  height: var(--tap);
-  /* A finger's height in the row of the label, which keeps its own. */
-  margin-block: calc((1.5 * var(--t-xs) - var(--tap)) / 2);
-  font-weight: 650;
-  text-shadow: 0 1px 8px rgb(4 8 20 / 0.7);
-  cursor: pointer;
-}
-.home-open b {
-  font-weight: inherit;
-}
-.home-open .swap {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.home-openers > .ach-told {
-  display: grid;
-}
-.home-open:not([data-layout='phone'] *) :is(.home-open-more, .ach-progress) {
-  display: none;
-}
-[data-layout='phone'] .home-openers {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: var(--s-2);
-  margin-top: var(--s-2);
-}
-[data-layout='phone'] .home-open {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-content: center;
-  gap: 0.2em 0.6em;
-  height: calc(4.6 * var(--t-m));
-  margin: 0;
-  padding-inline: 1em;
-  font-size: var(--t-s);
-  text-align: left;
-  text-shadow: none;
-  border-radius: var(--home-frame);
-}
-[data-layout='phone'] .home-open svg {
-  color: var(--color-ember);
-}
-[data-layout='phone'] .home-open b {
-  grid-column: 2 / -1;
-}
-/* The words under the name, or the count at the end of the bar. */
-[data-layout='phone'] .home-open > span {
-  grid-row: 2;
-  grid-column: 1 / -1;
-  overflow: hidden;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--color-muted);
-}
-[data-layout='phone'] .home-open:has(.ach-progress) > span {
-  grid-column: 3;
-}
-[data-layout='phone'] .home-open .ach-progress {
-  grid-row: 2;
-  grid-column: 1 / 3;
-  align-self: center;
-}
-@container home (width < 22.5rem) {
-  .home-eyebrow-rule {
-    display: none;
-  }
-}
-@container home (width < 19rem) {
-  [data-layout='phone-low'] .home-open b {
-    display: none;
-  }
-  .home-openers {
-    gap: 0;
-  }
-  .home-open {
-    justify-content: flex-end;
-    min-width: var(--tap);
-  }
-}
-
 /* While the games load */
 .home-bone {
   display: block;
@@ -254,7 +161,7 @@
   width: 11em;
   height: 1.5em;
 }
-.home-logo-box > .home-bone {
+.game-mark > .home-bone {
   width: min(100cqw, 230cqh);
   height: 84cqh;
 }
@@ -271,7 +178,7 @@
 }
 .home-play-bone {
   height: var(--ctl);
-  border-radius: calc(var(--ctl) * var(--home-curve));
+  border-radius: calc(var(--ctl) * var(--stage-curve));
 }
 .home-card-bone {
   flex: 1 1 0;

@@ -3,9 +3,7 @@ import { isRare, listAchievements, percentOf, type useAchievements } from '@/ent
 import type { Game, SteamAchievement, SteamAchievements } from '@/shared/api/types'
 import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { fitRows } from '../model/fitRows'
-import { useLast } from '../model/useLast'
-import { AchievementRow } from './AchievementRow'
-import { AllAchievements, Progress, Running, Updated } from './AllAchievements'
+import { AchievementRow, AllAchievements, Progress, Running, Updated, useLast } from '@/widgets/game-log'
 import { Swap } from '@/shared/ui/Swap'
 import './homeAchievements.css'
 
@@ -131,7 +129,7 @@ export function HomeAchievements({ game, owned, query }: { game: Game; owned: bo
           </span>
         )}
       </h2>
-      <div className="home-card swaps">
+      <div className="glass swaps">
         <Swap id={quiet ? why : 'told'}>
           {quiet ? <p className="ach-none">{why}</p> : <Told game={game} query={query} data={data} last={last} />}
         </Swap>
