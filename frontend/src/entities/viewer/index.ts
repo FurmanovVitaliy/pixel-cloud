@@ -1,2 +1,2 @@
-export { meQuery, useMe } from './model/useMe'
+export { meQuery, useMe, wasSignedIn } from './model/useMe'
 export { RequireLogin } from './ui/RequireLogin'

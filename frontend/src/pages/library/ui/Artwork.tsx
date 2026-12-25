@@ -27,6 +27,7 @@ export function Artwork({ game, shelf, shared = false, fade = false }: Item & { 
           <img
             src={sized(game.posterUrl, shared ? 'cover_big_2x' : 'cover_big')}
             loading="lazy"
+            fetchPriority={shelf.current === game ? 'high' : undefined}
             alt=""
             draggable={false}
             onError={() => setBroken(game.posterUrl)}

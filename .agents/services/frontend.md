@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24)
+> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -202,6 +202,28 @@ The banner behind the page is Steam's library picture of the game, placed so tha
 the middle of the screen. [bannerFocus](../../frontend/src/entities/game/model/bannerFocus.ts) finds the
 figure where the colours differ most from the rest of the picture; `TOLD` there names the place for the
 games where this misleads.
+
+The title logos come from SteamGridDB through the site's own `/game-logo/` and `/game-logo_thumb/` addresses,
+because SteamGridDB does not let a page read its pictures. The originals run to 8000 px and ten megabytes, so
+[logoWorker](../../frontend/src/entities/game/model/logoWorker.ts) decodes, trims and shrinks them off the
+page's thread, one at a time. [logo](../../frontend/src/entities/game/model/logo.ts) shows the small copy
+first, asks for the original only for the chosen game on a screen sharper than that copy, and keeps the
+finished logo in Cache Storage for the next visit.
+
+### Keeping weak devices smooth
+
+Tablets and old computers are the usual clients, so the cost of an effect is part of its design:
+
+- A soft edge or a tint of a full-screen layer is drawn into its canvas
+  ([canvasMask](../../frontend/src/shared/lib/canvasMask.ts)), not added as a CSS `mask-image` or `filter`:
+  those are blended again in every frame in which anything over the layer moves.
+- A custom property written on every scroll or drag is registered with `inherits: false` and read by the
+  element that carries it. An inherited one restyles everything inside.
+- `--accent` is inherited by the whole page, so its change goes in twelve steps instead of one per frame.
+- A page asks for a picture of the size it shows it at. The game page takes only a colour from the banner
+  and asks for its usual size, not the double one.
+- [prefetchFirst](../../frontend/src/app/prefetchFirst.ts) asks for the first page's data beside the login. The
+  home page does so when the last visit was logged in (`pixelcloud.signed-in` in `localStorage`).
 
 ### Navigation shell
 

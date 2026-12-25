@@ -3,6 +3,7 @@ import { ViewTransition, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { useSwipe } from '@/shared/lib/useSwipe'
 import { PadHint } from '@/shared/pad/PadHint'
 import { usePageSettled } from '@/shared/lib/pageMotion'
+import { reducedMotion } from '@/shared/lib/reducedMotion'
 
 const AUTOPLAY_MS = 5000
 // A swipe past this share of the frame, or a flick this fast, turns the screenshot.
@@ -11,8 +12,6 @@ const FLICK_PX_PER_MS = 0.35
 // The gap between two shots side by side under the finger, and their way to rest once it lifts.
 const GAP_PX = 16
 const SETTLE = 'transform var(--dur-4) var(--ease-nav)'
-
-const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ScreenshotCarousel shows one 16:9 image at a time and moves on by itself. It pauses while
 // the pointer or the keyboard is on it, while the tab is hidden, and for reduced motion.
@@ -40,7 +39,7 @@ export function ScreenshotCarousel({
   const [last, setLast] = useState(start)
   const settled = usePageSettled()
   const [paused, setPaused] = useState(false)
-  const [reduced] = useState(still)
+  const [reduced] = useState(reducedMotion)
   const count = images.length
   // A swipe moves the shots straight under the finger; after it the frame shows the new one at
   // once, without the cross-fade the timer and the dots use.
@@ -163,6 +162,7 @@ export function ScreenshotCarousel({
                 aria-hidden={i !== index}
                 // The neighbours load ahead, so the next shot fades in whole, not as it arrives.
                 decoding="async"
+                fetchPriority={i === index ? 'high' : 'low'}
                 data-shot={i}
                 draggable={false}
                 className={`absolute inset-0 size-full object-cover select-none ${instant ? 'transition-none' : 'transition-[opacity,scale] duration-(--dur-crossfade) ease-in-out'} ${

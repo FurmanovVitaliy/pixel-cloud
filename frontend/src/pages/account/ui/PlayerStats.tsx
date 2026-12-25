@@ -123,7 +123,8 @@ function FeaturedGame({ stats, games }: { stats: PlayerStats; games: Game[] }) {
       {art && (
         <img
           className="game-scene"
-          src={sized(art, 'screenshot_big')}
+          // Behind the words and mostly masked: the small copy looks the same.
+          src={sized(art, 'screenshot_med')}
           alt=""
           onError={(e) => {
             e.currentTarget.hidden = true

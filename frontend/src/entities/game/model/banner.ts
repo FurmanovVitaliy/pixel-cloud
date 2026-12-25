@@ -13,12 +13,14 @@ interface Banner {
 
 const known = new Map<string, Banner | null>()
 
-function load(steamAppId: number, file: string) {
+function load(steamAppId: number, file: string, shown: boolean) {
   const url = BASE + steamAppId + '/' + file
   return new Promise<Banner | null>((done) => {
     const img = new Image()
     // The accent and the focus read its pixels, so the one cached answer has to allow that.
     img.crossOrigin = 'anonymous'
+    // The largest picture of the page: not after the covers, as a picture made in a script would be.
+    if (shown) img.fetchPriority = 'high'
     img.onload = () => done({ url, focus: focusOf(steamAppId, img) })
     img.onerror = () => done(null)
     img.src = url
@@ -26,10 +28,11 @@ function load(steamAppId: number, file: string) {
 }
 
 // useBanner gives the banner once it is loaded: undefined until then, null when Steam has none.
-// A large screen gets the double size, which older games do not have.
-export function useBanner(steamAppId?: number) {
+// A large screen gets the double size, which older games do not have. A page that does not show it and only
+// takes its colour (shown is false) gets the usual size, a third of the bytes, unless the double is here.
+export function useBanner(steamAppId?: number, shown = true) {
   const [, setLoaded] = useState('')
-  const large = window.innerWidth * window.devicePixelRatio > WIDTH
+  const large = (shown && window.innerWidth * window.devicePixelRatio > WIDTH) || known.has(steamAppId + '@2')
   const key = steamAppId ? steamAppId + (large ? '@2' : '') : ''
   useEffect(() => {
     if (!steamAppId || !key || known.has(key)) return
@@ -37,13 +40,13 @@ export function useBanner(steamAppId?: number) {
     void (async () => {
       const sizes = large ? ['library_hero_2x.jpg', 'library_hero.jpg'] : ['library_hero.jpg']
       let found: Banner | null = null
-      for (const file of sizes) found ??= await load(steamAppId, file)
+      for (const file of sizes) found ??= await load(steamAppId, file, shown)
       known.set(key, found)
       if (live) setLoaded(key)
     })()
     return () => {
       live = false
     }
-  }, [key, large, steamAppId])
+  }, [key, large, shown, steamAppId])
   return key ? known.get(key) : null
 }

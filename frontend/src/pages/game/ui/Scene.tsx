@@ -97,10 +97,11 @@ export function Scene({ game, mode, steam }: GameAccess) {
   const hours = completionHours(game)
   const progress = hours && { hours, playedMs }
 
-  const banner = useBanner(game.steamAppId)
+  const { back, shots } = gamePictures(game.screenshots)
+  // Shown only by a game with no picture of its own.
+  const banner = useBanner(game.steamAppId, !back)
   // The colour is the one the game has on Home. A game without a banner gives its cover's.
   usePictureAccent(banner === null && game.posterUrl ? sized(game.posterUrl, 'cover_small') : banner?.url)
-  const { back, shots } = gamePictures(game.screenshots)
   const instead = banner?.url ?? (banner === null && game.posterUrl ? absoluteUrl(game.posterUrl) : undefined)
   const pictures = shots.length ? shots.map(largeShot) : instead ? [instead] : []
 

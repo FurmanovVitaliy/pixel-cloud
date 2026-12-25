@@ -30,6 +30,18 @@ it('takes the double size on a large screen, and the usual one where there is no
   expect(asked).toEqual(['10/library_hero_2x.jpg', '11/library_hero_2x.jpg', '11/library_hero.jpg'])
 })
 
+it('gives a page that only takes its colour the usual size, or the double that is already here', async () => {
+  vi.stubGlobal('innerWidth', 2560)
+  const asked = serve(() => true)
+  const colour = renderHook(({ id }) => useBanner(id, false), { initialProps: { id: 20 } })
+  await waitFor(() => expect(colour.result.current?.url).toContain('/20/library_hero.jpg'))
+  const whole = renderHook(() => useBanner(21))
+  await waitFor(() => expect(whole.result.current?.url).toContain('/21/library_hero_2x.jpg'))
+  colour.rerender({ id: 21 })
+  expect(colour.result.current?.url).toContain('/21/library_hero_2x.jpg')
+  expect(asked).toEqual(['20/library_hero.jpg', '21/library_hero_2x.jpg'])
+})
+
 it('says there is none without a Steam game or a picture', async () => {
   serve(() => false)
   expect(renderHook(() => useBanner()).result.current).toBeNull()
