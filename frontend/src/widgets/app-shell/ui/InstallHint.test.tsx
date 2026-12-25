@@ -35,3 +35,18 @@ it('stays hidden for the rest of the visit once dismissed, even across route rem
   render(<InstallHint />)
   expect(screen.queryByRole('dialog')).toBeNull()
 })
+
+it('keeps the focus in the window and gives the page back when it closes', () => {
+  render(
+    <div data-testid="shell">
+      <div className="app-canvas">
+        <InstallHint />
+      </div>
+    </div>,
+  )
+  const later = screen.getByRole('button', { name: 'Not now' })
+  expect(document.activeElement).toBe(later)
+  expect(screen.getByTestId('shell').inert).toBe(true)
+  fireEvent.click(later)
+  expect(screen.getByTestId('shell').inert).toBe(false)
+})

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { EllipsisVertical, Share } from 'lucide-react'
+import { useModalFocus } from '@/shared/lib/useModalFocus'
 import { Button } from '@/shared/ui'
 
 // Chrome's own install prompt; not in the DOM typings.
@@ -124,6 +125,8 @@ export function InstallHint() {
     () => !wasDismissed() && window.matchMedia('(pointer: coarse)').matches && !installed(),
   )
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null)
+  const later = useRef<HTMLButtonElement>(null)
+  useModalFocus(show, later)
 
   const dismiss = () => {
     markDismissed()
@@ -215,7 +218,13 @@ export function InstallHint() {
               Install
             </Button>
           )}
-          <Button data-pad-close variant="outline" className={`${prompt ? '' : 'flex-1'}`} onClick={dismiss}>
+          <Button
+            ref={later}
+            data-pad-close
+            variant="outline"
+            className={`${prompt ? '' : 'flex-1'}`}
+            onClick={dismiss}
+          >
             Not now
           </Button>
         </div>

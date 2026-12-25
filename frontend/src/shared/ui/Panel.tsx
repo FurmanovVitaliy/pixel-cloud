@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useModalFocus } from '@/shared/lib/useModalFocus'
 import { usePresence } from '@/shared/lib/usePresence'
 import { useVisualViewport } from '@/shared/lib/useVisualViewport'
 import './panel.css'
@@ -41,17 +42,7 @@ export function Panel({
     setOpen(false)
     onDismiss?.()
   }
-  useLayoutEffect(() => {
-    if (!mounted) return
-    const source = opener.current
-    const shell = source?.closest('.app-canvas')?.parentElement
-    if (shell) shell.inert = true
-    close.current?.focus({ preventScroll: true })
-    return () => {
-      if (shell) shell.inert = false
-      source?.focus({ preventScroll: true })
-    }
-  }, [mounted])
+  useModalFocus(mounted, close, opener)
 
   return (
     <>
