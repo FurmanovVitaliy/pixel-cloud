@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { ExternalLink, Play, Star } from 'lucide-react'
 import { useRef } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import { demoApi } from '@/shared/api/demo'
 import { absoluteUrl } from '@/shared/api/games'
+import { demoCatalogQuery } from '@/shared/api/queries'
 import { useMe } from '@/entities/viewer'
 import { GameCard, ageTag, releaseYear, REFRESH_MS } from '@/entities/game'
 import { GamepadStatus } from '@/shared/pad/GamepadStatus'
@@ -20,8 +20,7 @@ const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 xl:g
 export function DemoPage() {
   const { user } = useMe()
   const catalog = useQuery({
-    queryKey: ['demo-catalog'],
-    queryFn: demoApi.list,
+    ...demoCatalogQuery,
     refetchInterval: REFRESH_MS,
     refetchOnWindowFocus: true,
   })
@@ -81,7 +80,7 @@ export function DemoPage() {
         </a>
       </div>
 
-      <div className="scroll-fade-head min-h-0 flex-1 overflow-y-auto pb-8">
+      <div className="scroll-fade min-h-0 flex-1 overflow-y-auto pb-8">
         <div className={GRID} data-pad-grid>
           {games.map((g) => (
             <GameCard key={g.id} game={g} to={`/demo/game/${g.id}`} />
@@ -96,8 +95,7 @@ export function DemoGamePage() {
   const { id = '' } = useParams()
   const { user } = useMe()
   const catalog = useQuery({
-    queryKey: ['demo-catalog'],
-    queryFn: demoApi.list,
+    ...demoCatalogQuery,
     refetchInterval: REFRESH_MS,
   })
   const focusedFor = useRef('')

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { reducedMotion } from '@/shared/lib/reducedMotion'
 
 // The focus ring: one layer over the page draws it
 // around whatever has the keyboard or gamepad focus, so every control gets the same ring and
@@ -45,7 +46,7 @@ const SCROLL_STILL_MS = 150
 
 function moveOf(prev: Ring | null, next: Omit<Ring, 'move' | 'jump'>): string {
   if (!prev || prev.el === next.el) return 'none'
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'none'
+  if (reducedMotion()) return 'none'
   if (wraps(prev.el, next.el)) return 'none'
   const far = Math.hypot(next.x - prev.x, next.y - prev.y) > Math.max(window.innerWidth, window.innerHeight) / 2
   if (far) return 'none'

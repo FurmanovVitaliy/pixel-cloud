@@ -77,25 +77,6 @@
   overflow-x: hidden;
 }
 
-/* The library grid. The foot fades like scroll-fade: the screen always cuts it. The head
-   stays solid at rest, then dissolves over the same 40px once the grid moves. LibraryPage
-   publishes the scroll position as --scroll-top; the mask does not scroll with the covers,
-   so a cover sliding under the toolbar fades out instead of ending on a hard edge. */
-@utility scroll-fade-head {
-  --scroll-top: 0px;
-  --fade-reach: 40px;
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    #000 min(var(--scroll-top), var(--fade-reach)),
-    #000 calc(100% - var(--fade-reach)),
-    transparent
-  );
-  padding-bottom: var(--fade-reach);
-  scroll-padding-top: var(--fade-reach);
-  overflow-x: hidden;
-}
-
 /* While the gamepad moves through the library, the covers it is not on step back. The pad marks
    its control (data-pad-focus): an inactive browser window matches no :focus. */
 @utility dim-unfocused {

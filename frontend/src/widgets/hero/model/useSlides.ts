@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { onTvApp } from '@/shared/lib/tvApp'
 import { SLIDE_MS, SLIDES, nextSlide } from './slides'
+import { reducedMotion } from '@/shared/lib/reducedMotion'
 
 const prefersStill = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+  reducedMotion() ||
   // Save data on phones: a poster instead of several MB of video.
   (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true ||
   // A TV decodes two clips on its CPU: 3 of its 4 cores, and the page stopped answering.

@@ -3,8 +3,8 @@ import { useSyncExternalStore } from 'react'
 import { useCurrentPlay } from '@/entities/game'
 import { PLAY_ASK, resumable } from '@/features/play'
 import { AHEAD_MS } from '@/shared/api/cache'
-import { demoApi } from '@/shared/api/demo'
-import { gamesApi } from '@/shared/api/games'
+import { catalogQuery, demoCatalogQuery } from '@/shared/api/queries'
+import { reducedMotion } from '@/shared/lib/reducedMotion'
 import type { User } from '@/shared/api/types'
 
 const DOCK_QUERY = '(max-width: 639px) and (min-height: 501px)'
@@ -28,8 +28,7 @@ export function useDockMode(): boolean {
 // The guest showcase is a service of its own, shown only when it answers with at least one game.
 export function useShowDemo(user: User | null | undefined): boolean {
   const demo = useQuery({
-    queryKey: ['demo-catalog'],
-    queryFn: demoApi.list,
+    ...demoCatalogQuery,
     enabled: user === null,
     retry: false,
     staleTime: 60_000,
@@ -50,8 +49,7 @@ export function useResumeTarget(user: User | null | undefined): ResumeTarget | n
   const gameId = play?.gameId ?? stored?.gameId
   // Shares the catalog cache with Library/Account so Resume can name the game without extra calls.
   const catalog = useQuery({
-    queryKey: ['catalog'],
-    queryFn: gamesApi.list,
+    ...catalogQuery,
     enabled: !!gameId,
     staleTime: AHEAD_MS,
   })
@@ -72,9 +70,7 @@ export function useResumeTarget(user: User | null | undefined): ResumeTarget | n
 export function scrollActivePaneToTop() {
   const pane = document.querySelector<HTMLElement>('[data-pad-scroll]')
   if (!pane || pane.scrollTop === 0) return
-  const reduced =
-    typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  pane.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+  pane.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })
 }
 
 export { PLAY_ASK }

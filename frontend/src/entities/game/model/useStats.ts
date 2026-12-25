@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { gamesApi } from '@/shared/api/games'
+import { statsQuery } from '@/shared/api/queries'
 import { AHEAD_MS } from '@/shared/api/cache'
 
-export const useStats = () => useQuery({ queryKey: ['stats'], queryFn: gamesApi.stats, staleTime: AHEAD_MS })
+export const useStats = () => useQuery({ ...statsQuery, staleTime: AHEAD_MS })
 
 export function playDuration(ms: number, precise = false) {
   const minutes = Math.floor(ms / 60_000)

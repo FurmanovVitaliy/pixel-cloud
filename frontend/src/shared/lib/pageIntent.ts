@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { FRESH_MS } from '@/shared/api/cache'
-import { gamesApi } from '@/shared/api/games'
+import { catalogQuery } from '@/shared/api/queries'
 import { preloadPage } from './preload'
 
 // A link to a page: its code once the pointer or the focus is on it, and for the library its
@@ -10,8 +10,7 @@ export function usePageIntent() {
   return (path: string) => {
     const go = () => {
       preloadPage(path)
-      if (path.startsWith('/library'))
-        void queryClient.prefetchQuery({ queryKey: ['catalog'], queryFn: gamesApi.list, staleTime: FRESH_MS })
+      if (path.startsWith('/library')) void queryClient.prefetchQuery({ ...catalogQuery, staleTime: FRESH_MS })
     }
     return { onFocus: go, onPointerEnter: go, onPointerDown: go }
   }

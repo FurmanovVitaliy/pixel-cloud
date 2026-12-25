@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import { STAR_COUNTS, storedSort, storeSort, type SortKey } from '@/entities/game'
+import { modalOpen } from '@/shared/lib/overlay'
 
 // The search, the filters, the order and My/All change this page, not the site: they draw at once,
 // outside a transition. In a transition React would snapshot the whole page for a view transition
@@ -77,7 +78,7 @@ export function useLibraryFilters() {
   useEffect(() => {
     if (filterCount === 0) return
     const onButton = (e: Event) => {
-      if ((e as CustomEvent<string>).detail === 'x' && !document.querySelector('[aria-modal="true"]')) clearFilters()
+      if ((e as CustomEvent<string>).detail === 'x' && !modalOpen()) clearFilters()
     }
     window.addEventListener('pad:button', onButton)
     return () => window.removeEventListener('pad:button', onButton)

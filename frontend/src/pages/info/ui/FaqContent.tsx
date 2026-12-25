@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { gamesApi } from '@/shared/api/games'
+import { catalogQuery } from '@/shared/api/queries'
 import { useMe } from '@/entities/viewer'
 import { useRegistration } from '@/features/auth'
 import { AskList, type Asked } from './AskList'
@@ -84,7 +84,7 @@ const STEAM: QA[] = [
 // reads; the library page has usually loaded it already.
 export function FaqContent({ asked }: { asked: Asked }) {
   const { user } = useMe()
-  const catalog = useQuery({ queryKey: ['catalog'], queryFn: gamesApi.list, enabled: !!user })
+  const catalog = useQuery({ ...catalogQuery, enabled: !!user })
   const steam = catalog.data?.mode === 'MODE_STEAM'
   const { inviteRequired } = useRegistration()
   const general = [GENERAL[0]!, inviteRequired ? ACCOUNT_INVITED : ACCOUNT_OPEN, ...GENERAL.slice(1)]

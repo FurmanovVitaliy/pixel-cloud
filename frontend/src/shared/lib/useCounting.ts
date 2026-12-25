@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { reducedMotion } from './reducedMotion'
 
 const COUNT_MS = 600
 
@@ -12,7 +13,7 @@ export function useCounting(next: readonly number[]) {
     const from = at.current
     if (from.join() === target) return
     const to = target.split(',').map(Number)
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const still = reducedMotion()
     const start = performance.now()
     let frame = requestAnimationFrame(function step(now) {
       const t = still ? 1 : Math.min(1, Math.max(0, (now - start) / COUNT_MS))

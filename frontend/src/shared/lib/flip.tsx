@@ -1,4 +1,5 @@
 import { Component, createRef, type ReactNode } from 'react'
+import { reducedMotion } from './reducedMotion'
 
 // A grid that rearranges instead of jumping (the library on My games / All games, a filter, the
 // search, the sort): when its key changes, every card in sight travels from where it stood to
@@ -33,7 +34,7 @@ const inSight = (r: DOMRect) => r.bottom > 0 && r.top < window.innerHeight && r.
 
 function settle(box: HTMLElement, was: Places) {
   if (was.size === 0 || typeof box.animate !== 'function') return
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (reducedMotion()) return
   const items = itemsOf(box)
   for (const el of items) for (const a of el.getAnimations()) a.cancel()
   // Every place is read before anything moves: one layout, not one per card.

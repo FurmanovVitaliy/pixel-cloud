@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-
-const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+import { reducedMotion } from './reducedMotion'
 
 // usePresence keeps a closed layer (a menu, a popover, a sheet) on the page for its exit
 // animation: `mounted` stays true for exitMs after `open` turns false, with `leaving` set, so the
@@ -13,7 +12,7 @@ export function usePresence(open: boolean, exitMs: number): { mounted: boolean; 
 
   useEffect(() => {
     if (!leaving) return
-    const timer = window.setTimeout(() => setMounted(false), still() ? 0 : exitMs)
+    const timer = window.setTimeout(() => setMounted(false), reducedMotion() ? 0 : exitMs)
     return () => window.clearTimeout(timer)
   }, [leaving, exitMs])
 

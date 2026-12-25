@@ -7,6 +7,7 @@ import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { AuthTitle } from '@/widgets/auth-scene'
 import type { Collection } from '../model/useCollection'
 import { Actions, Artwork, Facts } from './Artwork'
+import { overlayOpen } from '@/shared/lib/overlay'
 
 export function Reel({ shelf }: { shelf: Collection }) {
   const { games, index, select } = shelf
@@ -40,7 +41,7 @@ export function Reel({ shelf }: { shelf: Collection }) {
         e.ctrlKey ||
         e.altKey ||
         e.target instanceof HTMLInputElement ||
-        document.querySelector('[aria-modal=true],[role=listbox]')
+        overlayOpen()
       )
         return
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {

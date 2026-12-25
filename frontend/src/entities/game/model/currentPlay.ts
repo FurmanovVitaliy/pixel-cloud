@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { authApi } from '@/shared/api/auth'
-import { gamesApi } from '@/shared/api/games'
+import { currentPlayQuery, sessionsQuery } from '@/shared/api/queries'
 import type { AuthSession, CurrentPlay } from '@/shared/api/types'
 import { thisDevice } from '@/shared/lib/thisDevice'
 import { useMe } from '@/entities/viewer'
@@ -23,14 +22,13 @@ export function playLabel(play: CurrentPlay, sessions: AuthSession[] | undefined
 export function useCurrentPlay() {
   const { user } = useMe()
   const play = useQuery({
-    queryKey: ['currentPlay'],
-    queryFn: gamesApi.current,
+    ...currentPlayQuery,
     staleTime: AHEAD_MS,
     enabled: !!user,
     refetchInterval: REFRESH_MS,
     refetchOnWindowFocus: true,
   })
-  const sessions = useQuery({ queryKey: ['sessions'], queryFn: authApi.sessions, enabled: !!play.data })
+  const sessions = useQuery({ ...sessionsQuery, enabled: !!play.data })
   const data = play.data ?? null
   return data ? { ...data, label: playLabel(data, sessions.data, thisDevice.get()) } : null
 }

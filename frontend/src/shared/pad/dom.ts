@@ -1,3 +1,5 @@
+import { reducedMotion } from '@/shared/lib/reducedMotion'
+
 // The DOM side of the pad's walk: which controls it can reach, where it starts, and how it
 // scrolls. The pad works by focus, so these read the focus and the boxes around it.
 
@@ -54,7 +56,7 @@ export function scrolls(el: HTMLElement): boolean {
 }
 
 export function motion(): ScrollBehavior {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+  return reducedMotion() ? 'auto' : 'smooth'
 }
 
 export function shownBox(el: HTMLElement): boolean {

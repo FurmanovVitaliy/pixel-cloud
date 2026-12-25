@@ -4,6 +4,7 @@ import { findPlayerPad } from './gamepad'
 import { inputAfter } from './inputMode'
 import type { Dir } from './spatial'
 import { exitTvApp, onTvApp } from '@/shared/lib/tvApp'
+import { modalOpen } from '@/shared/lib/overlay'
 
 // The site is walked with the gamepad as well as with a mouse or a finger: the d-pad or the left
 // stick moves the focus, A presses, B closes what is open or follows the page's back control, Y opens the library, the
@@ -89,7 +90,7 @@ export function startPadNavigation(): () => void {
     if (live && b && !prevB) back()
     stick = live ? (pad.axes[3] ?? 0) : 0
     if (Math.abs(stick) >= SCROLL_DEAD && !scrolling) scrolling = requestAnimationFrame(scrollFrame)
-    const typing = !!document.querySelector('[aria-modal="true"]')
+    const typing = modalOpen()
     const shoulderNames = ['lb', 'rb', 'lt', 'rt'] as const
     ;[LB, RB, LT, RT].forEach((button, i) => {
       const on = !!pad.buttons[button]?.pressed

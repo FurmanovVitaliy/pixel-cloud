@@ -8,6 +8,7 @@ import { HeroVideos, useSlides, SLIDE_MS, SLIDES } from '@/widgets/hero'
 import { usePageIntent } from '@/shared/lib/pageIntent'
 import { PLAY_ASK, resumable } from '@/features/play'
 import { PlayerHome } from './PlayerHome'
+import { reducedMotion } from '@/shared/lib/reducedMotion'
 
 export function HomePage() {
   const { user } = useMe()
@@ -24,7 +25,7 @@ function GuestLanding() {
   const { user } = useMe()
   const { inviteRequired } = useRegistration()
   const [active, setActive, still] = useSlides()
-  const [reduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [reduced] = useState(reducedMotion)
   const resume = user ? resumable() : null
   const pageIntent = usePageIntent()
   // The clip in the frame, whose light spills around it.

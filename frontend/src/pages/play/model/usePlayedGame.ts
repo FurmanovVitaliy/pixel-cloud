@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { gamePictures, largeShot, useBanner, useGameAccess, usePictureAccent } from '@/entities/game'
-import { demoApi } from '@/shared/api/demo'
 import { absoluteUrl, sized } from '@/shared/api/games'
+import { demoCatalogQuery } from '@/shared/api/queries'
 import type { Game } from '@/shared/api/types'
 
 // usePlayedGame is the game of the session with the picture behind its screens, and gives the page the
 // game's colour. Nothing waits for it: a session starts and plays without its game being known.
 export function usePlayedGame(id: string, demo: boolean) {
   const own = useGameAccess(id, !demo)
-  const shown = useQuery({ queryKey: ['demo-catalog'], queryFn: demoApi.list, enabled: demo, staleTime: Infinity })
+  const shown = useQuery({ ...demoCatalogQuery, enabled: demo, staleTime: Infinity })
   const game: Game | undefined = demo ? shown.data?.games.find((item) => item.id === id) : own.data?.game
 
   const banner = useBanner(game?.steamAppId)
