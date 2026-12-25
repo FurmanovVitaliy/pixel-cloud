@@ -1,3 +1,14 @@
+/* Written on every scroll and used on the box itself: inherited, each write would restyle all the covers. */
+@property --leading {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --trailing {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 .lib-grid {
   --tile: clamp(164px, 12vw, 210px);
   --gutter: clamp(14px, 1.7vw, 32px);
@@ -7,8 +18,8 @@
   mask-image: linear-gradient(
     var(--direction, to bottom),
     transparent,
-    #000 min(var(--leading, 0px), var(--reach)),
-    #000 calc(100% - min(var(--trailing, 0px), var(--reach))),
+    #000 min(var(--leading), var(--reach)),
+    #000 calc(100% - min(var(--trailing), var(--reach))),
     transparent
   );
 }

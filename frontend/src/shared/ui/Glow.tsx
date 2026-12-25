@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
+import { applyMask, type MaskName } from '@/shared/lib/canvasMask'
 
 // The light a picture spills around itself: the picture shrunk to a few pixels and stretched
 // over the layer. The browser's own smoothing of the stretch does the blurring, so no filter
@@ -13,6 +14,8 @@ const SEED = 6
 // How much of each new sample of a clip shows: its light follows the clip without flicker.
 const CLIP_STEP = 0.25
 const CLIP_MS = 120
+// A masked light is drawn larger, for the soft edge to stay smooth.
+const MASKED_WIDTH = 128
 
 type Source = HTMLImageElement | HTMLVideoElement
 
@@ -42,6 +45,14 @@ function blend(c: HTMLCanvasElement | null, source: Source, alpha: number, satur
   ctx.drawImage(s, 0, 0, c.width, c.height)
 }
 
+// Says whether the canvas had another size: a new one empties it.
+function resize(c: HTMLCanvasElement, width: number, height: number) {
+  if (c.width === width && c.height === height) return false
+  c.width = width
+  c.height = height
+  return true
+}
+
 function copyOf(c: HTMLCanvasElement) {
   const copy = document.createElement('canvas')
   copy.width = c.width
@@ -57,6 +68,8 @@ export function Glow({
   width = WIDTH,
   saturate = 1.4,
   fade = 400,
+  mask,
+  dim = 1,
 }: {
   // The picture the light comes from.
   src?: string
@@ -68,29 +81,47 @@ export function Glow({
   saturate?: number
   // How long a new picture takes to replace the old one, in milliseconds.
   fade?: number
+  // The light's soft edge, and its brightness from 0 to 1: drawn in, so that no mask and no filter
+  // of the whole screen runs on the page.
+  mask?: MaskName
+  dim?: number
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  // Where the light of a masked layer is mixed; without a mask it is mixed in the layer itself.
+  const mixed = useRef<HTMLCanvasElement | null>(null)
   // The picture last drawn, to draw again when the box changes shape.
   const shown = useRef<Source | null>(null)
+  // Puts the mixed light on the layer, with its edge and its brightness.
+  const show = useCallback(() => {
+    const c = canvas.current
+    const ctx = c?.getContext('2d')
+    if (!mask || !c || !ctx || !mixed.current) return
+    ctx.clearRect(0, 0, c.width, c.height)
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(mixed.current, 0, 0, c.width, c.height)
+    ctx.fillStyle = `rgba(0,0,0,${1 - dim})`
+    ctx.fillRect(0, 0, c.width, c.height)
+    applyMask(ctx, mask, c.width, c.height)
+  }, [mask, dim])
 
   // The layer keeps the shape of its box, so the light is not squeezed.
   useEffect(() => {
     const c = canvas.current
     if (!c) return
+    const light = mask ? (mixed.current ??= document.createElement('canvas')) : (mixed.current = c)
     const fit = () => {
       const r = c.getBoundingClientRect()
       if (!r.width || !r.height) return
-      const height = Math.max(4, Math.round((width * r.height) / r.width))
-      if (c.width === width && c.height === height) return
-      c.width = width
-      c.height = height
-      if (shown.current) blend(c, shown.current, 1, saturate)
+      const height = (w: number) => Math.max(4, Math.round((w * r.height) / r.width))
+      if (resize(light, width, height(width)) && shown.current) blend(light, shown.current, 1, saturate)
+      if (light !== c) resize(c, MASKED_WIDTH, height(MASKED_WIDTH))
+      show()
     }
     fit()
     const resized = new ResizeObserver(fit)
     resized.observe(c)
     return () => resized.disconnect()
-  }, [width, saturate])
+  }, [width, saturate, mask, show])
 
   // A new picture fades in over the old one.
   useEffect(() => {
@@ -100,11 +131,14 @@ export function Glow({
     img.decoding = 'async'
     img.src = src
     img.onload = () => {
-      const c = canvas.current
+      const c = mixed.current
       const first = !shown.current
       shown.current = img
       // The first picture shows at once; later ones fade.
-      if (!c || first) return blend(c, img, 1, saturate)
+      if (!c || first) {
+        blend(c, img, 1, saturate)
+        return show()
+      }
       // Both ends are kept, and each frame mixes them by the clock: the fade takes the same time on
       // any display. One cut short by the next picture goes on from the colours it had reached.
       const from = copyOf(c)
@@ -120,6 +154,7 @@ export function Glow({
         ctx.drawImage(from, 0, 0, c.width, c.height)
         ctx.globalAlpha = t * t * (3 - 2 * t)
         ctx.drawImage(to, 0, 0, c.width, c.height)
+        show()
         if (t < 1) frame = requestAnimationFrame(step)
       }
       frame = requestAnimationFrame(step)
@@ -128,7 +163,7 @@ export function Glow({
       img.onload = null
       cancelAnimationFrame(frame)
     }
-  }, [src, saturate, fade])
+  }, [src, saturate, fade, show])
 
   // A playing clip is sampled while the page is in sight.
   useEffect(() => {
@@ -136,10 +171,11 @@ export function Glow({
     const timer = window.setInterval(() => {
       if (document.hidden || video.paused || video.readyState < 2) return
       shown.current = video
-      blend(canvas.current, video, CLIP_STEP, saturate)
+      blend(mixed.current, video, CLIP_STEP, saturate)
+      show()
     }, CLIP_MS)
     return () => window.clearInterval(timer)
-  }, [video, saturate])
+  }, [video, saturate, show])
 
   return <canvas ref={canvas} aria-hidden className={`absolute inset-0 size-full ${className}`} />
 }

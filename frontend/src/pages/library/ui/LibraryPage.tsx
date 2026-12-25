@@ -19,7 +19,8 @@ import {
 } from '@/entities/game'
 import { SteamBar } from '@/features/steam-link'
 import { AHEAD_MS } from '@/shared/api/cache'
-import { gamesApi, sized } from '@/shared/api/games'
+import { sized } from '@/shared/api/games'
+import { catalogQuery } from '@/shared/api/queries'
 import { onTvApp } from '@/shared/lib/tvApp'
 import { LibrarySettings, ViewPicker } from '@/features/library-settings'
 import { ReticleGrid } from '@/shared/ui/ReticleGrid'
@@ -35,6 +36,7 @@ import { ActiveFilters } from './ActiveFilters'
 import { FilterPanel } from './FilterPanel'
 import { LibraryGrid } from './LibraryGrid'
 import './library.css'
+import { modalOpen, overlayOpen } from '@/shared/lib/overlay'
 
 export function LibraryPage() {
   const filters = useLibraryFilters()
@@ -47,8 +49,7 @@ export function LibraryPage() {
   // The catalog follows the hub while the page is open: asked again every REFRESH_MS in sight
   // and when the player comes back to the tab.
   const games = useQuery({
-    queryKey: ['catalog'],
-    queryFn: gamesApi.list,
+    ...catalogQuery,
     staleTime: AHEAD_MS,
     refetchInterval: REFRESH_MS,
     refetchOnWindowFocus: true,
@@ -89,14 +90,14 @@ export function LibraryPage() {
         event.ctrlKey ||
         event.altKey ||
         event.target instanceof HTMLInputElement ||
-        document.querySelector('[aria-modal=true],[role=listbox]')
+        overlayOpen()
       )
         return
       event.preventDefault()
       search.current?.focus()
     }
     const edge = (event: Event) => {
-      if ((event as CustomEvent).detail === 'left' && !document.querySelector('[aria-modal=true]')) {
+      if ((event as CustomEvent).detail === 'left' && !modalOpen()) {
         event.preventDefault()
         document.querySelector<HTMLElement>('.lib-filter')?.click()
       }
@@ -118,10 +119,12 @@ export function LibraryPage() {
             width={6}
             saturate={1.85}
             fade={900}
-            className={light === 'Vivid' ? 'lib-light opacity-60' : 'lib-light opacity-30'}
+            mask="cover"
+            dim={view === 'Split' ? 0.48 : 0.7}
+            className={light === 'Vivid' ? 'mix-blend-screen opacity-60' : 'mix-blend-screen opacity-30'}
           />
         )}
-        <ReticleGrid className="auth-grid" />
+        <ReticleGrid mask="form" className="-z-1" />
       </div>
       {(!current || view === 'Grid') && <h1 className="sr-only">Library</h1>}
       {loaded && (

@@ -4,16 +4,8 @@
   --font-text: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
 
   /* Type scale: each step shrinks with the screen down to its phone size. */
-  --text-display: clamp(2.5rem, 1.6rem + 3.2vw, 4rem);
-  --text-display--line-height: 1.02;
-  --text-h1: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
-  --text-h1--line-height: 1.1;
   --text-h2: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
   --text-h2--line-height: 1.25;
-  --text-body: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
-  --text-body--line-height: 1.55;
-  --text-label: 0.8125rem;
-  --text-label--line-height: 1.2;
 
   --color-ground: #0a1020;
   --color-glow: #142348;
@@ -48,8 +40,10 @@
   inherits: true;
   initial-value: #ffac33;
 }
+/* Every element inherits it, so each new value restyles the whole page: twelve values on the way are as
+   smooth to the eye as one per frame, and a slow tablet keeps its frames for what moves. */
 :root {
-  transition: --accent var(--dur-crossfade) ease-in-out;
+  transition: --accent var(--dur-crossfade) steps(12);
 }
 
 /* The durations, one scale for the whole site (used as duration-(--dur-2)). A response to a press

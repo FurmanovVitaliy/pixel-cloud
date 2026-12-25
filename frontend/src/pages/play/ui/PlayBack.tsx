@@ -20,7 +20,7 @@ export function PlayBack({
       style={{ '--lit': lit } as CSSProperties}
       aria-hidden
     >
-      <ReticleGrid className="play-back-grid" />
+      <ReticleGrid mask="page" />
       {picture && (
         <div className="play-picture" data-banner={picture.focus !== undefined || undefined}>
           <div>

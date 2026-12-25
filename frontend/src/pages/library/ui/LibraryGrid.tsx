@@ -7,6 +7,9 @@ import { FlipList } from '@/shared/lib/flip'
 import type { Collection } from '../model/useCollection'
 import { Artwork, Facts, PinGame } from './Artwork'
 
+// The longest the fade at either end gets (--reach in collection.css).
+const FADE_PX = 76
+
 function Tile({ game, shelf }: { game: Game; shelf: Collection }) {
   const intent = useGameIntent(game)
   const split = shelf.view === 'Split'
@@ -68,8 +71,10 @@ export function LibraryGrid({ shelf, title }: { shelf: Collection; title: string
       const horizontal = box.scrollWidth > box.clientWidth && box.scrollHeight <= box.clientHeight
       const offset = horizontal ? box.scrollLeft : box.scrollTop
       const range = horizontal ? box.scrollWidth - box.clientWidth : box.scrollHeight - box.clientHeight
-      box.style.setProperty('--leading', Math.max(0, offset) + 'px')
-      box.style.setProperty('--trailing', Math.max(0, range - offset) + 'px')
+      // Past the fade nothing changes, so between the ends a scroll writes nothing new.
+      const within = (px: number) => Math.max(0, Math.min(FADE_PX, px)) + 'px'
+      box.style.setProperty('--leading', within(offset))
+      box.style.setProperty('--trailing', within(range - offset))
     }
     update()
     const observer = new ResizeObserver(update)

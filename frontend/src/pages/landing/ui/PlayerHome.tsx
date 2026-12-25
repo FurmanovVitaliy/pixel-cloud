@@ -17,7 +17,8 @@ import {
 } from '@/entities/game'
 import { useMe } from '@/entities/viewer'
 import { AHEAD_MS } from '@/shared/api/cache'
-import { gamesApi, sized } from '@/shared/api/games'
+import { sized } from '@/shared/api/games'
+import { catalogQuery } from '@/shared/api/queries'
 import type { Game } from '@/shared/api/types'
 import { hasBlocks, useStageLayout } from '@/shared/lib/stageLayout'
 import { FadeImage } from '@/shared/ui/FadeImage'
@@ -53,8 +54,7 @@ function eyebrowFor(
 export function PlayerHome() {
   const { user } = useMe()
   const catalog = useQuery({
-    queryKey: ['catalog'],
-    queryFn: gamesApi.list,
+    ...catalogQuery,
     staleTime: AHEAD_MS,
     refetchInterval: REFRESH_MS,
     refetchOnWindowFocus: true,
@@ -128,7 +128,7 @@ export function PlayerHome() {
   return (
     <div ref={stage} className="home-stage stage" data-layout={layout}>
       <div className="home-bg" aria-hidden>
-        <ReticleGrid className="home-grid-bg" />
+        <ReticleGrid mask="page" />
         {shown && (
           <div className="home-banner">
             <FadeImage cors src={shown.url} focus={shown.focus} />

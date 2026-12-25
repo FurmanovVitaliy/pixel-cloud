@@ -41,7 +41,7 @@ export function Backdrop({
   })
   return (
     <div ref={box} className="game-back" aria-hidden>
-      <ReticleGrid className="game-back-grid" />
+      <ReticleGrid />
       {picture && (
         <div className="game-back-picture">
           <FadeImage src={picture} />
@@ -49,7 +49,7 @@ export function Backdrop({
       )}
       {light && settled && (
         <div className="game-back-light">
-          <Glow src={sized(light, 'screenshot_med')} width={12} saturate={1.25} fade={900} />
+          <Glow src={sized(light, 'screenshot_med')} width={12} saturate={1.25} fade={900} mask="shot" />
         </div>
       )}
     </div>

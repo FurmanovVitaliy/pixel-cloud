@@ -13,14 +13,6 @@
   height: 100%;
   padding-top: var(--gap);
 }
-.lib-light {
-  mask-image: radial-gradient(ellipse 58% 64%, black 25%, transparent);
-  mix-blend-mode: screen;
-  filter: brightness(0.7);
-}
-[data-view='Split'] .lib-light {
-  filter: brightness(0.48);
-}
 .lib-bar {
   display: flex;
   align-items: center;

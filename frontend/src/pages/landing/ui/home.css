@@ -27,13 +27,6 @@
   pointer-events: none;
   background: radial-gradient(ellipse 72% 68% at 50% 0%, var(--color-glow) 0%, transparent 82%), var(--color-ground);
 }
-.home-grid-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  mask-image: radial-gradient(ellipse 84% 88% at 50% 50%, #0005 18%, #000c 62%, transparent 100%);
-}
 
 .home-stage[data-layout='columns'] {
   /* How much of the screen's height the banner takes. Upright screens show less of it: the higher it

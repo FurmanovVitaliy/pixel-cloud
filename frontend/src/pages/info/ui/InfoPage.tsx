@@ -72,7 +72,7 @@ export function InfoPage() {
   return (
     <>
       <div aria-hidden className="account-light absolute inset-0 -z-10">
-        <ReticleGrid className="auth-grid" />
+        <ReticleGrid mask="form" className="-z-1" />
       </div>
       {ultra ? <Columns open={asks} /> : <Tabs open={asks} />}
     </>

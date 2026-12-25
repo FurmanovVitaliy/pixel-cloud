@@ -181,11 +181,3 @@
   fill: var(--accent);
   transition: transform 0.28s var(--ease-out-expo);
 }
-.auth-grid {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  mask-image: radial-gradient(ellipse 75% 85% at 50% 50%, #0003 12%, #000a 58%, transparent 98%);
-}

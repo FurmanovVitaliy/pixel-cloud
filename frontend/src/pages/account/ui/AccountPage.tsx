@@ -5,7 +5,7 @@ import { useStats } from '@/entities/game'
 import { useMe } from '@/entities/viewer'
 import { useLogout } from '@/features/auth'
 import { AHEAD_MS } from '@/shared/api/cache'
-import { gamesApi } from '@/shared/api/games'
+import { catalogQuery } from '@/shared/api/queries'
 import { ReticleGrid } from '@/shared/ui/ReticleGrid'
 import { AuthTitle } from '@/widgets/auth-scene'
 import { AccountRow } from './AccountPanel'
@@ -22,14 +22,14 @@ export function AccountPage() {
   const navigate = useNavigate()
   const logout = useLogout()
   const stats = useStats()
-  const catalog = useQuery({ queryKey: ['catalog'], queryFn: gamesApi.list, staleTime: AHEAD_MS })
+  const catalog = useQuery({ ...catalogQuery, staleTime: AHEAD_MS })
   const [params, setParams] = useSearchParams()
   if (!user) return null
   const admin = user.role === 'ADMIN'
   return (
     <>
       <div aria-hidden className="account-light absolute inset-0 -z-10">
-        <ReticleGrid className="auth-grid" />
+        <ReticleGrid mask="form" className="-z-1" />
       </div>
       <div className="account" data-pad-scroll>
         <header className="account-profile">

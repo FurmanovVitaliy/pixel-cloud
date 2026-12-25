@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
+import { applyMask, type MaskName } from '@/shared/lib/canvasMask'
 import { usePreference } from '@/shared/lib/interfacePrefs'
+import { reducedMotion } from '@/shared/lib/reducedMotion'
 
 // A field of faint crosses behind the account forms.
 // Under a mouse the crosses near the pointer give way: they part from it and light up, and settle
@@ -14,7 +16,8 @@ const FOLLOW = 0.14 // share of the way to the pointer covered each frame
 const BASE = [166, 195, 247, 0.15] as const
 const LIT = [145, 185, 255, 0.78] as const
 
-export function ReticleGrid({ className = '' }: { className?: string }) {
+// Fills its positioned parent.
+export function ReticleGrid({ mask, className = '' }: { mask?: MaskName; className?: string }) {
   const [mode] = usePreference('grid')
   const ref = useRef<HTMLCanvasElement>(null)
 
@@ -23,10 +26,7 @@ export function ReticleGrid({ className = '' }: { className?: string }) {
     if (!window.CanvasRenderingContext2D) return
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const live =
-      mode === 'Reactive' &&
-      matchMedia('(hover: hover) and (pointer: fine)').matches &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    const live = mode === 'Reactive' && matchMedia('(hover: hover) and (pointer: fine)').matches && !reducedMotion()
     let w = 0
     let h = 0
     // The pointer as drawn (x, y) chasing the real one (tx, ty); off the canvas at first.
@@ -78,6 +78,7 @@ export function ReticleGrid({ className = '' }: { className?: string }) {
         ctx.lineTo(px, py + ARM)
         ctx.stroke()
       }
+      if (mask) applyMask(ctx, mask, w, h)
     }
 
     const tick = () => {
@@ -136,8 +137,8 @@ export function ReticleGrid({ className = '' }: { className?: string }) {
       window.removeEventListener('pointermove', move)
       document.documentElement.removeEventListener('pointerleave', leave)
     }
-  }, [mode])
+  }, [mode, mask])
 
   if (mode === 'Off') return null
-  return <canvas ref={ref} aria-hidden className={`pointer-events-none ${className}`} />
+  return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 size-full ${className}`} />
 }

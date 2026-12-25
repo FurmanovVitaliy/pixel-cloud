@@ -37,13 +37,6 @@
 .play-back[data-leaving] {
   animation: fade-out var(--dur-crossfade) linear forwards;
 }
-.play-back-grid {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  mask-image: radial-gradient(ellipse 84% 88% at 50% 50%, #0005 18%, #000c 62%, transparent 100%);
-}
 .play-picture {
   --hero: 69cqw;
   position: absolute;

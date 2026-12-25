@@ -31,7 +31,7 @@ export function StateScreen({
   const { box, path } = SIGNS[kind]
   return (
     <div role={kind === 'error' ? 'alert' : 'status'} className="state" data-kind={kind}>
-      {page && <ReticleGrid className="state-field" />}
+      {page && <ReticleGrid mask="state" className="state-field" />}
       <div className="state-sign" aria-hidden>
         <b />
         <span>
