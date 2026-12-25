@@ -1,46 +1,30 @@
+// The pixels of a game's logo: its margins cut off, its ink made readable on a dark page. Runs in a
+// worker (logoWorker.ts), and on the page where a browser has no canvas for workers.
+
 export interface TrimmedLogo {
   src: string
   width: number
   height: number
 }
 
-export interface LogoSource {
-  logoUrl?: string
-  steamAppId?: number
-}
-
-const resolvedCache = new Map<string, TrimmedLogo | null>()
-const pendingCache = new Map<string, Promise<TrimmedLogo | null>>()
-
-function cacheKey(source: LogoSource): string {
-  return `${source.logoUrl ?? ''}|${source.steamAppId ?? ''}`
-}
-
-function loadImage(url: string, cors: boolean): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const img = new Image()
-    if (cors) img.crossOrigin = 'anonymous'
-    img.onload = () => resolve(img)
-    img.onerror = () => resolve(null)
-    img.src = url
-  })
-}
-
 // Twice the largest box a logo is drawn in (home.css), for sharp screens.
-const MAX_W = 1200
+export const LOGO_MAX_W = 1200
 const MAX_H = 440
-// The first copy of an original: large enough to cut from, small enough for a phone's memory.
-const WORK_PX = 4096
+// The first copy of an original: large enough to cut from, small enough for a tablet's memory.
+export const LOGO_WORK_PX = 2400
 // Rows and columns fainter than this are margin.
 const SEEN_ALPHA = 20
 
 type Box = { x: number; y: number; w: number; h: number }
+type Canvas = HTMLCanvasElement | OffscreenCanvas
+type NewCanvas = (w: number, h: number) => Canvas
 
-function copy(from: CanvasImageSource, box: Box, w: number, h: number) {
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, Math.round(w))
-  canvas.height = Math.max(1, Math.round(h))
-  const ctx = canvas.getContext('2d')!
+const contextOf = (canvas: Canvas) =>
+  canvas.getContext('2d', { willReadFrequently: true }) as OffscreenCanvasRenderingContext2D
+
+function copy(make: NewCanvas, from: CanvasImageSource, box: Box, w: number, h: number) {
+  const canvas = make(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)))
+  const ctx = contextOf(canvas)
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(from, box.x, box.y, box.w, box.h, 0, 0, canvas.width, canvas.height)
   return canvas
@@ -86,78 +70,30 @@ export function lightenInk(data: Uint8ClampedArray) {
 }
 
 // Cuts the transparent margins off and brings the logo to the size it is drawn at. Originals run to
-// 15000 px: a browser shrinking one in a single step leaves it grainy, so it is halved in turns.
-function prepare(img: HTMLImageElement): TrimmedLogo | null {
-  const { naturalWidth: w, naturalHeight: h } = img
+// 15000 px: a browser shrinking one in a single step leaves it grainy, so it is halved in turns. null
+// for a picture with nothing on it.
+export function trimLogo(from: CanvasImageSource, w: number, h: number, make: NewCanvas): Canvas | null {
   if (!w || !h) return null
-  try {
-    const first = Math.min(1, WORK_PX / Math.max(w, h))
-    let canvas = copy(img, { x: 0, y: 0, w, h }, w * first, h * first)
-    const seen = inspectLogo(
-      canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data,
-      canvas.width,
-      canvas.height,
-    )
-    if (!seen) return null
-    let { box } = seen
-    const scale = Math.min(1, MAX_W / box.w, MAX_H / box.h)
-    const [width, height] = [box.w * scale, box.h * scale]
-    do {
-      canvas = copy(canvas, box, Math.max(width, box.w / 2), Math.max(height, box.h / 2))
-      box = { x: 0, y: 0, w: canvas.width, h: canvas.height }
-    } while (canvas.width > Math.round(width) || canvas.height > Math.round(height))
-    if (seen.dark) {
-      const ctx = canvas.getContext('2d')!
-      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
-      lightenInk(pixels.data)
-      ctx.putImageData(pixels, 0, 0)
-    }
-    return { src: canvas.toDataURL('image/png'), width: canvas.width, height: canvas.height }
-  } catch {
-    return null
+  const first = Math.min(1, LOGO_WORK_PX / Math.max(w, h))
+  let canvas = copy(make, from, { x: 0, y: 0, w, h }, w * first, h * first)
+  const seen = inspectLogo(
+    contextOf(canvas).getImageData(0, 0, canvas.width, canvas.height).data,
+    canvas.width,
+    canvas.height,
+  )
+  if (!seen) return null
+  let { box } = seen
+  const scale = Math.min(1, LOGO_MAX_W / box.w, MAX_H / box.h)
+  const [width, height] = [box.w * scale, box.h * scale]
+  do {
+    canvas = copy(make, canvas, box, Math.max(width, box.w / 2), Math.max(height, box.h / 2))
+    box = { x: 0, y: 0, w: canvas.width, h: canvas.height }
+  } while (canvas.width > Math.round(width) || canvas.height > Math.round(height))
+  if (seen.dark) {
+    const ctx = contextOf(canvas)
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    lightenInk(pixels.data)
+    ctx.putImageData(pixels, 0, 0)
   }
-}
-
-const SGDB = 'https://cdn2.steamgriddb.com/logo/'
-
-async function fetchLogo({ logoUrl, steamAppId }: LogoSource): Promise<TrimmedLogo | null> {
-  if (logoUrl) {
-    // SteamGridDB does not let a page read its pictures, so the site's own server passes them on.
-    const readable = logoUrl.replace(SGDB, '/game-logo/')
-    const img = await loadImage(readable, true)
-    const logo = img && prepare(img)
-    if (logo) return logo
-    // Where it does not, SteamGridDB's own small copy is shown as it is.
-    const small = logoUrl.replace(SGDB, SGDB.replace('/logo/', '/logo_thumb/'))
-    const plain = await loadImage(small, false)
-    if (plain) return { src: small, width: plain.naturalWidth, height: plain.naturalHeight }
-  }
-  if (steamAppId) {
-    const base = `https://cdn.akamai.steamstatic.com/steam/apps/${steamAppId}`
-    const img = (await loadImage(`${base}/logo_2x.png`, true)) ?? (await loadImage(`${base}/logo.png`, true))
-    if (img) return prepare(img)
-  }
-  return null
-}
-
-export function cachedLogo(source: LogoSource): TrimmedLogo | null | undefined {
-  if (!source.logoUrl && !source.steamAppId) return null
-  const key = cacheKey(source)
-  return resolvedCache.has(key) ? resolvedCache.get(key) : undefined
-}
-
-export function loadTrimmedLogo(source: LogoSource): Promise<TrimmedLogo | null> {
-  if (!source.logoUrl && !source.steamAppId) return Promise.resolve(null)
-  const key = cacheKey(source)
-  if (resolvedCache.has(key)) return Promise.resolve(resolvedCache.get(key) ?? null)
-  const inflight = pendingCache.get(key)
-  if (inflight) return inflight
-
-  const task = fetchLogo(source).then((logo) => {
-    resolvedCache.set(key, logo)
-    pendingCache.delete(key)
-    return logo
-  })
-  pendingCache.set(key, task)
-  return task
+  return canvas
 }

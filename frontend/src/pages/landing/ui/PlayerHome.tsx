@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import {
-  loadTrimmedLogo,
+  loadLogoAhead,
   playState,
   ProgressScale,
   REFRESH_MS,
@@ -88,7 +88,7 @@ export function PlayerHome() {
 
   // Ready before they are asked for, so the logo changes at the press.
   useEffect(() => {
-    for (const { logoUrl, steamAppId } of shelfData.shelf.slice(0, 12)) void loadTrimmedLogo({ logoUrl, steamAppId })
+    for (const { logoUrl, steamAppId } of shelfData.shelf.slice(0, 12)) void loadLogoAhead({ logoUrl, steamAppId })
   }, [shelfData.shelf])
 
   const featured = useMemo(() => {

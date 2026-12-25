@@ -43,13 +43,14 @@
 	}
 
 	# The games' title logos. SteamGridDB does not let a page read its pictures, and the site has to,
-	# to cut off their empty margins. Nothing of the player's goes there.
+	# to cut off their empty margins: the originals and, under /game-logo_thumb/, their small copies.
+	# Nothing of the player's goes there.
 	@logo {
 		method GET HEAD
-		path_regexp ^/game-logo/([0-9a-f]+\.(png|webp))$
+		path_regexp ^/game-(logo(_thumb)?/[0-9a-f]+\.(png|webp))$
 	}
 	handle @logo {
-		rewrite * /logo/{re.logo.1}
+		rewrite * /{re.logo.1}
 		reverse_proxy https://cdn2.steamgriddb.com {
 			header_up Host {upstream_hostport}
 			header_up -Cookie
