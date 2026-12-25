@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { storedSort } from '@/entities/game'
+import { authApi } from '@/shared/api/auth'
 import { preference } from '@/shared/lib/interfacePrefs'
 import { AccountPage } from './AccountPage'
 
@@ -113,6 +114,22 @@ it('directs corrections to the first invalid password and does not submit', () =
   fireEvent.click(screen.getByText('Change password'))
   expect(document.activeElement).toBe(screen.getByLabelText('New password'))
   expect(keys.changePassword).not.toHaveBeenCalled()
+})
+
+it('asks for the devices again after a new password, which logs the others out', async () => {
+  keys.changePassword.mockResolvedValueOnce(undefined)
+  const sessions = vi.spyOn(authApi, 'sessions')
+  show()
+  await waitFor(() => expect(sessions).toHaveBeenCalledTimes(1))
+  fireEvent.click(screen.getByText('Password & encrypted saves'))
+  for (const [label, value] of [
+    ['Current password', 'old'],
+    ['New password', 'Correct-horse-7'],
+    ['Repeat password', 'Correct-horse-7'],
+  ] as const)
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  fireEvent.click(screen.getByText('Change password'))
+  await waitFor(() => expect(sessions).toHaveBeenCalledTimes(2))
 })
 
 it('keeps the recovery download available after closing and reopening the panel', async () => {

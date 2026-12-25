@@ -1,12 +1,12 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LockKeyhole, MonitorSmartphone, KeyRound } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { changePassword, makeRecovery, usePlayerKeys } from '@/entities/keys'
 import type { useLogout } from '@/features/auth'
 import { OpenSaves, RecoveryDownload } from '@/features/saves'
-import { authApi } from '@/shared/api/auth'
 import { AHEAD_MS } from '@/shared/api/cache'
 import { ApiError } from '@/shared/api/client'
+import { sessionsQuery } from '@/shared/api/queries'
 import { PASSWORD_HINT, passwordError, repeatError } from '@/shared/lib/credentials'
 import { shake } from '@/shared/lib/shake'
 import { useDebounced } from '@/shared/lib/useDebounced'
@@ -17,7 +17,7 @@ import { SessionsSection } from './SessionsSection'
 
 export function Security({ email, logout }: { email: string; logout: ReturnType<typeof useLogout> }) {
   const keys = usePlayerKeys(email)
-  const sessions = useQuery({ queryKey: ['sessions'], queryFn: authApi.sessions, staleTime: AHEAD_MS })
+  const sessions = useQuery({ ...sessionsQuery, staleTime: AHEAD_MS })
   const count = sessions.data?.filter((s) => s.status === 'SESSION_ACTIVE').length
   const recovery = keys.state?.devices.some((d) => d.kind === 'recovery')
   // Keep the one-time file available when the player puts the panel away before downloading.
@@ -80,12 +80,15 @@ function PasswordForm({
       shake(input.closest('.auth-input'), 6)
     }
   }
+  const queryClient = useQueryClient()
   const action = useMutation({
     mutationFn: async () => {
       if (onMade) onMade(await makeRecovery(email, old))
       else await changePassword(email, old, next)
     },
     onSuccess: () => {
+      // A new password logs the other devices out.
+      if (!onMade) void queryClient.invalidateQueries(sessionsQuery)
       setOld('')
       setNext('')
       setRepeat('')
