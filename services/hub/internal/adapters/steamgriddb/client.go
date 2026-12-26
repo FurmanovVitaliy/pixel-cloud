@@ -77,6 +77,7 @@ func (c *Client) LogoForSteamApp(ctx context.Context, appID uint32) (string, err
 	}
 
 	var resp logosResponse
+
 	found, err := c.getJSON(ctx, "/api/v2/logos/steam/"+strconv.FormatUint(uint64(appID), 10)+logoQuery, &resp)
 	if err != nil || !found || !resp.Success {
 		return "", err
@@ -93,6 +94,7 @@ func (c *Client) LogoForName(ctx context.Context, name string) (string, error) {
 	}
 
 	var search searchResponse
+
 	found, err := c.getJSON(ctx, "/api/v2/search/autocomplete/"+url.PathEscape(trimmed), &search)
 	if err != nil || !found || !search.Success || len(search.Data) == 0 {
 		return "", err
@@ -104,6 +106,7 @@ func (c *Client) LogoForName(ctx context.Context, name string) (string, error) {
 	}
 
 	var logos logosResponse
+
 	found, err = c.getJSON(ctx, "/api/v2/logos/game/"+strconv.Itoa(gameID)+logoQuery, &logos)
 	if err != nil || !found || !logos.Success {
 		return "", err

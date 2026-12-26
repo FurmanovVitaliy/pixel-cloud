@@ -60,24 +60,39 @@ func (s *Service) PlayerSteamLibrary(ctx context.Context, player Player, refresh
 
 	for i := range games {
 		game := &games[i]
-		if game.SteamAppID != 0 && lib.Owns(game.SteamAppID) {
-			out.OwnedGameIDs = append(out.OwnedGameIDs, game.ID)
-			if act, ok := lib.Activity[game.SteamAppID]; ok && (act.PlayedMinutes > 0 || act.LastPlayedAt > 0) {
-				if out.Playtime == nil {
-					out.Playtime = make(map[string]SteamGamePlaytime)
-				}
-
-				entry := SteamGamePlaytime{Played: time.Duration(act.PlayedMinutes) * time.Minute}
-				if act.LastPlayedAt > 0 {
-					entry.LastPlayedAt = time.Unix(act.LastPlayedAt, 0).UTC()
-				}
-
-				out.Playtime[game.ID] = entry
-			}
+		if game.SteamAppID == 0 || !lib.Owns(game.SteamAppID) {
+			continue
 		}
+
+		out.OwnedGameIDs = append(out.OwnedGameIDs, game.ID)
+
+		entry, ok := playtime(lib.Activity[game.SteamAppID])
+		if !ok {
+			continue
+		}
+
+		if out.Playtime == nil {
+			out.Playtime = make(map[string]SteamGamePlaytime)
+		}
+
+		out.Playtime[game.ID] = entry
 	}
 
 	return out, nil
+}
+
+// playtime is what the player sees of Steam's activity for one game; false when Steam reported none.
+func playtime(act steam.GameActivity) (SteamGamePlaytime, bool) {
+	if act.PlayedMinutes == 0 && act.LastPlayedAt <= 0 {
+		return SteamGamePlaytime{}, false
+	}
+
+	entry := SteamGamePlaytime{Played: time.Duration(act.PlayedMinutes) * time.Minute}
+	if act.LastPlayedAt > 0 {
+		entry.LastPlayedAt = time.Unix(act.LastPlayedAt, 0).UTC()
+	}
+
+	return entry, true
 }
 
 func (s *Service) checkSteamOwnership(ctx context.Context, player Player, appID uint32) error {

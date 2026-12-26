@@ -102,6 +102,33 @@ func (s *Service) Record(ctx context.Context, session Session) error {
 	return err
 }
 
+// gamesPlayed is the time played per game, nil when none has any, and the game played the longest;
+// of games played as long, the first by name.
+func gamesPlayed(games map[string]string) (map[string]time.Duration, string) {
+	var (
+		played   map[string]time.Duration
+		most     int64
+		favorite string
+	)
+
+	for game, ms := range games {
+		n := number(ms)
+		if n > 0 {
+			if played == nil {
+				played = make(map[string]time.Duration, len(games))
+			}
+
+			played[game] = time.Duration(n) * time.Millisecond
+		}
+
+		if n > most || (n == most && game < favorite) {
+			most, favorite = n, game
+		}
+	}
+
+	return played, favorite
+}
+
 // Get is the player's summary; a player without sessions gets zeros.
 func (s *Service) Get(ctx context.Context, userID int64) (Summary, error) {
 	id := strconv.FormatInt(userID, 10)
@@ -128,21 +155,7 @@ func (s *Service) Get(ctx context.Context, userID int64) (Summary, error) {
 		Guests:   guests,
 	}
 
-	var most int64
-	for game, ms := range games {
-		n := number(ms)
-		if n > 0 {
-			if sum.GamePlayed == nil {
-				sum.GamePlayed = make(map[string]time.Duration, len(games))
-			}
-
-			sum.GamePlayed[game] = time.Duration(n) * time.Millisecond
-		}
-
-		if n > most || (n == most && game < sum.FavoriteGame) {
-			most, sum.FavoriteGame = n, game
-		}
-	}
+	sum.GamePlayed, sum.FavoriteGame = gamesPlayed(games)
 
 	raw, err := s.client.Get(ctx, lastKey+id)
 	if err != nil && !errors.Is(err, redis.Nil) { //coverage:ignore Redis failing between two calls of one read
