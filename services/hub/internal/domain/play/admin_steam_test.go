@@ -302,6 +302,23 @@ func TestSteamModeBindChecksOwnership(t *testing.T) {
 	assert.True(t, lib.Linked)
 	assert.True(t, lib.Visible)
 	assert.Equal(t, []string{gameIDs[620]}, lib.OwnedGameIDs)
+	assert.Nil(t, lib.Playtime, "Steam told no activity")
+
+	accounts.libs[111] = steam.Library{Visible: true, AppIDs: []uint32{620, 70}, Activity: map[uint32]steam.GameActivity{
+		620: {PlayedMinutes: 90, LastPlayedAt: 1_700_000_000},
+		70:  {},
+	}}
+	lib, err = p.PlayerSteamLibrary(ctx, play.Player{UserID: 1, SteamID: 111}, false)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]play.SteamGamePlaytime{
+		gameIDs[620]: {Played: 90 * time.Minute, LastPlayedAt: time.Unix(1_700_000_000, 0).UTC()},
+	}, lib.Playtime, "a game Steam told no time of has no playtime")
+
+	accounts.libs[111] = steam.Library{Visible: true, AppIDs: []uint32{70}, Activity: map[uint32]steam.GameActivity{70: {PlayedMinutes: 5}}}
+	lib, err = p.PlayerSteamLibrary(ctx, play.Player{UserID: 1, SteamID: 111}, false)
+	require.NoError(t, err)
+	assert.Equal(t, map[string]play.SteamGamePlaytime{gameIDs[70]: {Played: 5 * time.Minute}}, lib.Playtime,
+		"a game played but with no last time has only its time")
 
 	lib, err = p.PlayerSteamLibrary(ctx, play.Player{UserID: 2}, false)
 	require.NoError(t, err)
