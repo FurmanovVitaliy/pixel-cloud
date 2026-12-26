@@ -91,8 +91,9 @@ export function Select<T extends string>({
         className="lib-tool"
       >
         {icon}
-        {/* Keep the width of the longest label when the selection changes. */}
-        <span aria-hidden className="grid overflow-hidden text-left">
+        {/* Keep the width of the longest label when the selection changes. The line is as low as the type:
+            the padding keeps the tails of g and y out of the cut. */}
+        <span aria-hidden className="-my-1 grid overflow-hidden py-1 text-left">
           {options.map((o) => (
             <span key={o.value} className={'col-start-1 row-start-1 ' + (o === current ? '' : 'invisible')}>
               {o.label}

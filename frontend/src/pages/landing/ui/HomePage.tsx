@@ -39,11 +39,11 @@ function GuestLanding() {
 
       <div className="hero-frame overflow-hidden rounded-[clamp(14px,1.6vw,24px)] shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/6">
         <HeroVideos active={active} still={still} onVideo={setClip} />
-        <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(14,14,14,0.82)_0%,rgba(14,14,14,0.45)_45%,rgba(14,14,14,0.05)_100%)] wide:block" />
-        <div className="absolute inset-x-0 bottom-0 hidden h-1/3 bg-[linear-gradient(0deg,rgba(14,14,14,0.75),transparent)] wide:block" />
+        <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,color-mix(in_srgb,var(--color-ground)_82%,transparent)_0%,color-mix(in_srgb,var(--color-ground)_45%,transparent)_45%,color-mix(in_srgb,var(--color-ground)_5%,transparent)_100%)] wide:block" />
+        <div className="absolute inset-x-0 bottom-0 hidden h-1/3 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-ground)_75%,transparent),transparent)] wide:block" />
         {/* Narrow: the words stand in the middle of the frame; the shade is deepest under them and
             at the foot (the clip's name), and lifts toward the top, so the clip shows above them. */}
-        <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(14,14,14,0.85)_0%,rgba(14,14,14,0.7)_35%,rgba(14,14,14,0.6)_60%,rgba(14,14,14,0.25)_85%,rgba(14,14,14,0.15)_100%)] wide:hidden" />
+        <div className="absolute inset-0 bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-ground)_85%,transparent)_0%,color-mix(in_srgb,var(--color-ground)_70%,transparent)_35%,color-mix(in_srgb,var(--color-ground)_60%,transparent)_60%,color-mix(in_srgb,var(--color-ground)_25%,transparent)_85%,color-mix(in_srgb,var(--color-ground)_15%,transparent)_100%)] wide:hidden" />
       </div>
 
       {/* The words, inside the frame and centred top to bottom: on its left on wide screens, where

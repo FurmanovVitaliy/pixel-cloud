@@ -33,7 +33,12 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgb(10 16 32 / 0.72), rgb(10 16 32 / 0.1) 75%), color-mix(in srgb, #0a1020 66%, transparent);
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-ground) 72%, transparent),
+      color-mix(in srgb, var(--color-ground) 10%, transparent) 75%
+    ),
+    color-mix(in srgb, var(--color-ground) 66%, transparent);
 }
 
 .play-words {
@@ -49,7 +54,7 @@
   line-height: 1.5;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  text-shadow: 0 1px 8px rgb(4 8 20 / 0.7);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 70%, transparent);
 }
 .play-label i {
   flex: none;
@@ -86,7 +91,7 @@
   line-height: 1.5;
   text-wrap: pretty;
   color: color-mix(in srgb, var(--color-muted), var(--color-ink) 40%);
-  text-shadow: 0 1px 8px rgb(4 8 20 / 0.6);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 60%, transparent);
 }
 .play-act {
   margin-top: calc(30 * var(--u));
@@ -144,7 +149,7 @@
   width: var(--node);
   aspect-ratio: 1;
   color: var(--color-ground);
-  background: rgb(10 16 32 / 0.4);
+  background: color-mix(in srgb, var(--color-ground) 40%, transparent);
   border: max(1.5px, 1.5 * var(--u)) solid rgb(255 255 255 / 0.3);
   border-radius: 50%;
   transition:
@@ -224,7 +229,7 @@
   font-size: var(--t-s);
   font-weight: 640;
   line-height: 1.35;
-  text-shadow: 0 1px 8px rgb(4 8 20 / 0.7);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 70%, transparent);
   color: color-mix(in srgb, var(--color-muted), var(--color-ink) 20%);
   transition: color var(--dur-3);
 }
@@ -285,7 +290,7 @@
   font-size: var(--t-s);
   font-weight: 560;
   color: color-mix(in srgb, var(--color-muted), var(--color-ink) 20%);
-  text-shadow: 0 1px 8px rgb(4 8 20 / 0.7);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 70%, transparent);
 }
 .play-time {
   flex: none;
@@ -362,7 +367,7 @@
 [data-layout='tall'] [data-kind='locked'] .play-words {
   justify-content: center;
 }
-[data-layout^='phone'] [data-kind='locked'] .game-mark {
+:where(.play-over)[data-layout^='phone'] [data-kind='locked'] .game-mark {
   display: none;
 }
 [data-layout^='phone'] [data-kind='locked'] .play-told {
@@ -379,7 +384,7 @@
 }
 .play-card .press.border,
 .play-card input {
-  background: rgb(4 8 20 / 0.36);
+  background: color-mix(in srgb, var(--color-shade) 36%, transparent);
   border-color: var(--color-line);
 }
 .play-card input:focus {

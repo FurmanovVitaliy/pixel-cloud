@@ -3,7 +3,12 @@
 .menu-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgb(6 10 22 / 0.74), rgb(6 10 22 / 0.34) 55%, rgb(6 10 22 / 0.24));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-ground) 74%, transparent),
+    color-mix(in srgb, var(--color-ground) 34%, transparent) 55%,
+    color-mix(in srgb, var(--color-ground) 24%, transparent)
+  );
   animation: fade-in var(--dur-4) var(--ease-out-expo);
 }
 .menu-shade[data-leaving] {
@@ -12,15 +17,15 @@
 .play-over > .play-menu {
   --color-line: rgb(255 255 255 / 0.13);
   --color-line-hover: rgb(255 255 255 / 0.3);
-  --color-muted: #cad5e8;
-  --color-faint: #b4c1d8;
+  --color-muted: var(--color-muted-lit);
+  --color-faint: var(--color-faint-lit);
   --m: max(10px, 14 * var(--u));
   --in: max(14px, 20 * var(--u));
   position: absolute;
   /* A page taller than the screen lets it scrolls inside. */
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
-  background: rgb(11 18 37 / 0.88);
+  background: color-mix(in srgb, var(--color-ground) 88%, transparent);
   border: 1px solid var(--color-line);
   border-radius: max(18px, var(--stage-frame));
   box-shadow:

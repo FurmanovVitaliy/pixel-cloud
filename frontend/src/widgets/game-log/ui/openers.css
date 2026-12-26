@@ -13,7 +13,7 @@
   /* A finger's height in the row of the label, which keeps its own. */
   margin-block: calc((1.5 * var(--t-xs) - var(--tap)) / 2);
   font-weight: 650;
-  text-shadow: 0 1px 8px rgb(4 8 20 / 0.7);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 70%, transparent);
   cursor: pointer;
 }
 .opener b {

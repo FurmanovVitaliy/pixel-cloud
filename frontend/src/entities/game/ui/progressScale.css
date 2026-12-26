@@ -10,13 +10,13 @@
 }
 /* Each estimate keeps its colour, played or not, on every page that shows the scale. */
 .game-scale [data-tier='Main Story'] {
-  --tier: #62d6b0;
+  --tier: var(--tone-leaf);
 }
 .game-scale [data-tier='Main + Extras'] {
-  --tier: #7aa8ff;
+  --tier: var(--tone-azure);
 }
 .game-scale [data-tier='Completionist'] {
-  --tier: #c08cff;
+  --tier: var(--tone-violet);
 }
 .game-scale > div,
 .game-scale dl {

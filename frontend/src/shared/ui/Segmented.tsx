@@ -52,7 +52,7 @@ export function Segmented<T extends string>({
           }}
           // The segment not picked lights on hover as the buttons beside it do (Filters, the sort): a
           // raised fill and a lighter edge, drawn inside so the segment keeps its size.
-          className={`${SEGMENT} press tap-44 rounded-[8px] text-ink/80 transition-[color,background-color,box-shadow,transform] duration-(--dur-2) ease-out-expo hover:text-ink aria-[pressed=false]:hover:bg-raised aria-[pressed=false]:hover:shadow-[inset_0_0_0_1px_#4a4a4a] aria-[pressed=false]:active:bg-raised`}
+          className={`${SEGMENT} press tap-44 rounded-[8px] text-ink/80 transition-[color,background-color,box-shadow,transform] duration-(--dur-2) ease-out-expo hover:text-ink aria-[pressed=false]:hover:bg-raised aria-[pressed=false]:hover:shadow-[inset_0_0_0_1px_var(--color-line-hover)] aria-[pressed=false]:active:bg-raised`}
         >
           {s.label}
         </button>

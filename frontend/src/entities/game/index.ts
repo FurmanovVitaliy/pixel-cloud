@@ -30,10 +30,9 @@ export {
   type AchievementOrder,
   type AchievementShow,
 } from './model/achievements'
-export { usePictureAccent } from './model/accent'
 export { useBanner } from './model/banner'
 export { ProgressScale } from './ui/ProgressScale'
 export { GameMark } from './ui/GameMark'
 export { loadLogoAhead } from './model/logo'
 export { usePins, useRecentGames } from './model/gameLists'
-export { gamePictures, largeShot, screenshotsOf } from './model/shots'
+export { gamePictures, largeShot, screenshotsOf, splitShot } from './model/shots'

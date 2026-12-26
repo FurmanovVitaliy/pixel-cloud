@@ -140,7 +140,6 @@
 
 /* The titles of the account's size, closed by the amber pixel. */
 .info .info-title {
-  --accent: var(--color-ember);
   margin-bottom: clamp(12px, 2.6dvh, 26px);
 }
 .info .info-title :is(h1, h2) {
@@ -153,7 +152,7 @@
   width: 0.155em;
   height: 0.155em;
   margin-left: 0.105em;
-  background: var(--accent);
+  background: var(--color-ember);
 }
 .info-body {
   container: info / inline-size;

@@ -14,10 +14,6 @@
   justify-content: center;
   flex-direction: column;
 }
-/* The accent is animated on the root; a transition of its own would trail behind it. */
-.lib-reel .auth-submit {
-  transition: transform 0.2s;
-}
 .lib-stage {
   width: 100%;
   height: min(54cqh, 32cqw, 550px);
@@ -44,7 +40,7 @@
   touch-action: pan-y;
 }
 .lib-rail a[aria-current] {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--color-ember);
   outline-offset: 4px;
   box-shadow: 0 12px 40px #0009;
 }

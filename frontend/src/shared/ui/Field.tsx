@@ -25,7 +25,7 @@ export function Field({
           // Compact: the quiet button's height, for a page of small forms (the account page). The
           // full field types at 16px: under that, Safari on a phone zooms the page into it. The
           // field in use takes a warm edge, the one sign of focus a finger or a mouse gets.
-          className={`${compact ? 'h-9 px-3 text-[14px]' : 'h-12 px-4 text-[16px]'} ${secret ? 'pr-12' : ''} w-full rounded-[8px] border border-line bg-surface text-ink placeholder:text-faint transition-colors duration-(--dur-2) hover:border-[#4a4a4a] focus:border-ember/70 focus:outline-none aria-[invalid=true]:border-danger`}
+          className={`${compact ? 'h-9 px-3 text-[14px]' : 'h-12 px-4 text-[16px]'} ${secret ? 'pr-12' : ''} w-full rounded-[8px] border border-line bg-surface text-ink placeholder:text-faint transition-colors duration-(--dur-2) hover:border-line-hover focus:border-ember/70 focus:outline-none aria-[invalid=true]:border-danger`}
           {...emailInput}
           {...props}
           type={secret && shown ? 'text' : props.type}

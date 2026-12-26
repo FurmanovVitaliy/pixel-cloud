@@ -149,10 +149,10 @@
   color: var(--color-muted);
 }
 .ach-side [data-rarity='Uncommon'] {
-  color: #7aa8ff;
+  color: var(--tone-azure);
 }
 .ach-side [data-rarity='Rare'] {
-  color: #c08cff;
+  color: var(--tone-violet);
 }
 .ach-side [data-rarity='Very rare'] {
   color: var(--color-ember);

@@ -1,4 +1,4 @@
-import { screenshotsOf } from '@/entities/game'
+import { screenshotsOf, splitShot } from '@/entities/game'
 import { sized } from '@/shared/api/games'
 import type { Game } from '@/shared/api/types'
 import { FadeImage } from '@/shared/ui/FadeImage'
@@ -26,7 +26,7 @@ export function Gallery({ game }: { game: Game }) {
             title={game.name}
             trigger={
               <>
-                <FadeImage src={i ? sized(src, 'screenshot_med') : src} />
+                <FadeImage src={i ? sized(src, 'screenshot_med') : splitShot(src)} />
                 {more(i) && <span className="tabular">{more(i)}</span>}
               </>
             }

@@ -7,18 +7,23 @@
   --text-h2: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
   --text-h2--line-height: 1.25;
 
-  --color-ground: #0a1020;
-  --color-glow: #142348;
-  --color-surface: #141f36;
-  --color-raised: #1c2a46;
-  --color-line: #2e3c59;
-  --color-line-hover: #516482;
-  --color-ink: #f3f6ff;
-  --color-muted: #a7b5cf;
-  --color-faint: #8c9dbb;
-  /* Amber marks what to do next; ice-blue marks where focus is now. */
+  --color-ground: #0b0c0e;
+  --color-glow: #1e2125;
+  --color-surface: #17191c;
+  --color-raised: #24272b;
+  --color-line: #393d43;
+  --color-line-hover: #6d737c;
+  --color-ink: #f7f8f9;
+  --color-muted: #b9bdc4;
+  --color-faint: #969ba3;
+  /* The same two over a picture, and the dark of the veils and shadows there. */
+  --color-muted-lit: #d6d9de;
+  --color-faint-lit: #bfc3ca;
+  --color-shade: #050506;
+  /* The ground is a neutral graphite, so the colour on a page is the game's. Amber marks what to do next;
+     white marks where focus is now. */
   --color-ember: #ffac33;
-  --color-focus: #91b9ff;
+  --color-focus: #ffffff;
   --color-spark: #ffd166;
   --color-danger: #ff858d;
   --color-ok: #6fd39a;
@@ -33,17 +38,12 @@
   --ease-nav: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* An accent that can change (the library reel sets it on the root from the cover, Home from the banner) is a typed colour, so it can
-   be animated. It starts as ember. */
-@property --accent {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #ffac33;
-}
-/* Every element inherits it, so each new value restyles the whole page: twelve values on the way are as
-   smooth to the eye as one per frame, and a slow tablet keeps its frames for what moves. */
+/* The colours of what is told apart by colour: the three estimates of a game's length, the rarity of an
+   achievement. They go with the amber and with each other. */
 :root {
-  transition: --accent var(--dur-crossfade) steps(12);
+  --tone-leaf: #90da88;
+  --tone-azure: #73bafd;
+  --tone-violet: #ba9ff9;
 }
 
 /* The durations, one scale for the whole site (used as duration-(--dur-2)). A response to a press

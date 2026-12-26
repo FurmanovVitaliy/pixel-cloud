@@ -28,29 +28,16 @@
   background: radial-gradient(ellipse 72% 68% at 50% 0%, var(--color-glow) 0%, transparent 82%), var(--color-ground);
 }
 
-.home-stage[data-layout='columns'] {
-  /* How much of the screen's height the banner takes. Upright screens show less of it: the higher it
-     is there, the narrower the piece of the picture. */
-  --banner: 86;
-}
-.home-stage[data-layout='tall'] {
-  --banner: 70;
-}
-.home-stage[data-layout^='phone'] {
-  --banner: 66;
-}
-.home-stage[data-layout='side'] {
-  --banner: 100;
-}
-
-/* Steam's banner of the game across the whole screen, dissolving into the ground. The shade keeps the
-   words over it readable. */
+/* Steam's banner of the game across the whole screen, behind the label and the logo. It is brighter than
+   the picture of the game's page, so it is lower and dissolves sooner to end at the same place to the eye:
+   little is left of it at the player's time, and nothing at the buttons. The shade keeps the words over it
+   readable. */
 .home-banner {
   container-type: size;
   position: absolute;
   inset: 0 0 auto;
-  height: calc(var(--banner) * var(--vh));
-  mask-image: linear-gradient(#000 38%, #000d 52%, #000a 64%, #0006 75%, #0003 85%, #0001 94%, #0000);
+  height: var(--banner, 54%);
+  mask-image: linear-gradient(#000 34%, #000d 49%, #0008 65%, #0003 83%, #0000);
   animation: fade-in var(--dur-slow) var(--ease-out-expo);
 }
 .home-banner img {
@@ -69,6 +56,11 @@
     color-mix(in srgb, var(--color-ground) 38%, transparent) 50%,
     color-mix(in srgb, var(--color-ground) 46%, transparent)
   );
+}
+
+/* An upright screen shows less of it: the higher it is there, the narrower the piece of the picture. */
+:is([data-layout='columns'], [data-layout='side']) > .home-bg {
+  --banner: 66%;
 }
 
 .home-shell {

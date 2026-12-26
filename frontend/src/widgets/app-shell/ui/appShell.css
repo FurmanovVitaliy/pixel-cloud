@@ -50,7 +50,7 @@
   bottom: -2px;
   width: 5px;
   height: 5px;
-  background: var(--accent);
+  background: var(--color-ember);
   opacity: 0;
   transform: translateX(-50%) scale(0);
   transition:
@@ -203,7 +203,7 @@
   bottom: calc(var(--dock-h) + 12px);
   transform: translateX(-50%);
   max-width: calc(100vw - 32px);
-  box-shadow: 0 12px 32px -6px rgb(4 8 20 / 0.78);
+  box-shadow: 0 12px 32px -6px color-mix(in srgb, var(--color-shade) 78%, transparent);
 }
 .site-resume-top {
   top: calc(env(safe-area-inset-top) + 22px);

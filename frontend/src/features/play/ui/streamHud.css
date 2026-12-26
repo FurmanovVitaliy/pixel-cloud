@@ -14,7 +14,7 @@
 }
 .hud-pill,
 .hud-list {
-  background: rgb(8 13 27 / 0.76);
+  background: color-mix(in srgb, var(--color-ground) 76%, transparent);
   border: 1px solid rgb(255 255 255 / 0.13);
 }
 .hud-pill {
@@ -38,7 +38,7 @@
   background: var(--color-ok);
 }
 .hud-pill > i[data-health='fair'] {
-  background: #ffac33;
+  background: var(--color-ember);
 }
 .hud-pill > i[data-health='bad'] {
   background: var(--color-danger);

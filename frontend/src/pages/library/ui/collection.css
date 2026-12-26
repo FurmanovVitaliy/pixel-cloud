@@ -51,7 +51,7 @@
   position: absolute;
   right: 6px;
   top: 6px;
-  background: #0a1020ce;
+  background: color-mix(in srgb, var(--color-ground) 81%, transparent);
   width: 38px;
   min-width: 38px;
   height: 38px;

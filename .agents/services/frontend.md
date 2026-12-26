@@ -65,7 +65,7 @@ The router keeps one [AuthStage](../../frontend/src/widgets/auth-scene/ui/AuthSt
 mounted across `/login`, `/register`, `/forgot-password`, `/verify-email` and `/tv`. Each
 page owns its form and requests. The [auth-scene widget](../../frontend/src/widgets/auth-scene/)
 owns the shared backdrop, heading, fields, action, loading state and validation feedback.
-The indigo/amber palette, Manrope Variable typeface, continuous focus ring
+The graphite/amber palette, Manrope Variable typeface, continuous focus ring
 ([FocusRing](../../frontend/src/shared/ui/FocusRing.tsx)) and stepped pixel chevrons
 ([PixelArrow](../../frontend/src/shared/ui/PixelArrow.tsx)) live in `app/styles/` and
 `shared/ui/`.
@@ -139,9 +139,10 @@ The details of Split never scroll, except on the lowest phone screens: the
 arranges its shots by the shape of that place. Every fact keeps its place for every game, and one that
 no catalog knows is said to be unknown.
 
-In Reel the accent colour follows the selected poster: [accent](../../frontend/src/entities/game/model/accent.ts)
-picks its hue, keeps the lightness readable and sets `--accent` on the document root until
-Reel unmounts. Split and the player home draw completion estimates with the same
+The controls keep the site's colours for every game. A picture gives a page only its light: the poster behind the
+library and the screenshot behind the carousel of the game's page ([Glow](../../frontend/src/shared/ui/Glow.tsx)
+with `toned`), where each colour becomes the nearest of eight hues ([tones](../../frontend/src/shared/lib/tones.ts)).
+Split and the player home draw completion estimates with the same
 [ProgressScale](../../frontend/src/entities/game/ui/ProgressScale.tsx).
 [Achievements](../../frontend/src/pages/library/ui/Achievements.tsx) stand beside that scale in Split, or
 under it in a narrow pane. A narrow and low pane leaves them out, and the client does not request them
@@ -167,7 +168,7 @@ place of the carousel, which then comes back to the same screenshot.
 
 The page has the layouts and the sizes of the player home: both are a stage
 ([stage.css](../../frontend/src/shared/ui/stage.css), [layoutFor](../../frontend/src/shared/lib/stageLayout.ts)).
-The accent colour comes from the same banner as on the player home. The main action follows Steam access:
+The main action follows Steam access:
 Play now, Resume, Link Steam, the Steam store or Steam's privacy settings. A game that cannot be launched
 shows no progress. The journal and the achievements open over the page through
 [Openers](../../frontend/src/widgets/game-log/ui/Openers.tsx), and the trailer is loaded only when it is asked
@@ -198,7 +199,7 @@ the journal and the achievements on the page; phones and low windows open them o
 multiples of `--u` from [stage.css](../../frontend/src/shared/ui/stage.css). The
 layout is held while the software keyboard is open, so a note being written is not unmounted.
 
-The banner behind the page is Steam's library picture of the game, placed so that its main figure is in
+The banner behind the page is Steam's library picture of the game, gone by the main buttons and placed so that its main figure is in
 the middle of the screen. [bannerFocus](../../frontend/src/entities/game/model/bannerFocus.ts) finds the
 figure where the colours differ most from the rest of the picture; `TOLD` there names the place for the
 games where this misleads.
@@ -207,8 +208,8 @@ The title logos come from SteamGridDB through the site's own `/game-logo/` and `
 because SteamGridDB does not let a page read its pictures. The originals run to 8000 px and ten megabytes, so
 [logoWorker](../../frontend/src/entities/game/model/logoWorker.ts) decodes, trims and shrinks them off the
 page's thread, one at a time. [logo](../../frontend/src/entities/game/model/logo.ts) shows the small copy
-first, asks for the original only for the chosen game on a screen sharper than that copy, and keeps the
-finished logo in Cache Storage for the next visit.
+first, asks for the original only for the chosen game and only where its logo is drawn larger than that copy
+looks right, and keeps the finished logo in Cache Storage for the next visit.
 
 ### Keeping weak devices smooth
 
@@ -219,9 +220,9 @@ Tablets and old computers are the usual clients, so the cost of an effect is par
   those are blended again in every frame in which anything over the layer moves.
 - A custom property written on every scroll or drag is registered with `inherits: false` and read by the
   element that carries it. An inherited one restyles everything inside.
-- `--accent` is inherited by the whole page, so its change goes in twelve steps instead of one per frame.
-- A page asks for a picture of the size it shows it at. The game page takes only a colour from the banner
-  and asks for its usual size, not the double one.
+- A page asks for a picture of the size it shows it at ([shots](../../frontend/src/entities/game/model/shots.ts)).
+  The game page asks for the Steam banner only when the game has no picture of its own.
+- The home page loads no picture before the player's numbers say which game was played last.
 - [prefetchFirst](../../frontend/src/app/prefetchFirst.ts) asks for the first page's data beside the login. The
   home page does so when the last visit was logged in (`pixelcloud.signed-in` in `localStorage`).
 
@@ -233,7 +234,7 @@ over all non-auth, non-play routes with `view-transition-name: site-nav`:
 - **Desktop, tablet and landscape phones (`h <= 500px`):** [Nav](../../frontend/src/widgets/app-shell/ui/Nav.tsx)
   renders a top bar (`--nav-h`: `72px`, lowered to `56px` on landscape phones) aligned to
   the shared column (`1600px`, `--col-ultra` on ultrawide). Logged-in players see uppercase
-  `HOME`, `LIBRARY`, `DETAILS` tabs (with a 5px active pixel in `--accent`, amber outside Reel; `::view-transition-old(site-nav)`
+  `HOME`, `LIBRARY`, `DETAILS` tabs (with a 5px amber active pixel; `::view-transition-old(site-nav)`
   is hidden so it never ghosts through the translucent bar) and their account chip; guests see
   `DEMO` (when active), `DETAILS` and `Log in`. Every top-bar item shares one control height
   (`36px`) so [FocusRing](../../frontend/src/shared/ui/FocusRing.tsx) stays level across the bar.
@@ -276,7 +277,7 @@ Key paths:
 - `frontend/src/app/router.tsx` — SPA route definitions and auth guards (`RequireLogin` from `entities/viewer`)
 - `frontend/src/app/lazyPages.tsx` — page chunks, preloading and the one-time reload after a publish
 - `frontend/vite.config.ts` — lazy route chunks share dependencies outside the initial bundle. Account and library share the `collection` chunk. All routes use a single stylesheet. WOFF2 subsets load separately when the page uses their character ranges.
-- `frontend/src/app/styles/` — the stylesheet in cascade order: `tokens.css` (colours, type, durations, layout sizes), `base.css`, `utilities.css`, `layout.css`, `motion.css`, `inputs.css`
+- `frontend/src/app/styles/` — the stylesheet in cascade order: `tokens.css` (the only place with colours: `app/guards/palette.test.ts`; type, durations, layout sizes), `base.css`, `utilities.css`, `layout.css`, `motion.css`, `inputs.css`
 - `frontend/src/shared/api/` — HTTP client wrappers for `gateway` and the JSON types
 - `frontend/src/shared/pad/` — Standard Gamepad reading, the on-screen pad state, gamepad navigation of the page and the on-screen keyboard
 - `frontend/src/features/auth/` — password login, registration, email codes, logout

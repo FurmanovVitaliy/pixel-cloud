@@ -158,8 +158,8 @@
   margin-left: 6px;
   font-size: var(--t-s);
   font-weight: 560;
-  color: #cad5e8;
-  text-shadow: 0 1px 6px rgb(4 8 20 / 0.9);
+  color: var(--color-muted-lit);
+  text-shadow: 0 1px 6px color-mix(in srgb, var(--color-shade) 90%, transparent);
 }
 .play-demo {
   left: 50%;
@@ -172,7 +172,7 @@
   font-size: var(--t-s);
   font-weight: 720;
   white-space: nowrap;
-  background: rgb(8 13 27 / 0.76);
+  background: color-mix(in srgb, var(--color-ground) 76%, transparent);
   border: 1px solid rgb(255 255 255 / 0.13);
   border-radius: 15px;
   transform: translateX(-50%);
@@ -182,7 +182,7 @@
 }
 .play-demo span {
   font-weight: 540;
-  color: #cad5e8;
+  color: var(--color-muted-lit);
 }
 [data-layout^='phone'] > .play-chrome .stage-btn {
   width: var(--ctl);
@@ -239,7 +239,7 @@
 }
 .play-notice,
 .play-type {
-  background: rgb(11 18 37 / 0.86);
+  background: color-mix(in srgb, var(--color-ground) 86%, transparent);
 }
 .play-notice,
 .play-nopad {
@@ -267,7 +267,7 @@
 .play-notice svg {
   width: 1.5em !important;
   height: 1.5em !important;
-  color: #ffac33;
+  color: var(--color-ember);
 }
 .play-notice b {
   display: block;
@@ -278,7 +278,7 @@
 .play-nopad {
   --wide: 600px;
   padding: 11px 18px;
-  background: rgb(8 13 27 / 0.76);
+  background: color-mix(in srgb, var(--color-ground) 76%, transparent);
   border-radius: 22px;
   backdrop-filter: none;
 }
@@ -304,7 +304,7 @@
   padding-inline: 16px;
   /* Under 16px Safari on a phone zooms the page into the field. */
   font-size: max(16px, var(--t-m));
-  background: rgb(4 8 20 / 0.42);
+  background: color-mix(in srgb, var(--color-shade) 42%, transparent);
   border: 1px solid var(--color-line);
   border-radius: calc(48px * var(--stage-curve));
 }

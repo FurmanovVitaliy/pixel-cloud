@@ -31,20 +31,18 @@ beforeEach(() => {
   })
   vi.stubGlobal('requestIdleCallback', (done: () => void) => done())
   vi.stubGlobal('devicePixelRatio', 2)
-  vi.stubGlobal('innerWidth', 1180)
-  vi.stubGlobal('innerHeight', 820)
 })
 
-it('shows the small copy at once and takes the original for a sharp screen', async () => {
+it('shows the small copy at once and takes the original for a place it is too small for', async () => {
   answers.set('/game-logo_thumb/ab12.png', 512).set('/game-logo/ab12.png', 1200)
   const { loadLogo } = await import('./logo')
-  await loadLogo(LOGO)
+  await loadLogo(LOGO, () => 420)
   expect(jobs).toEqual(['/game-logo_thumb/ab12.png', '/game-logo/ab12.png'])
 
   // The next visit takes the finished logo from the store and asks for nothing.
   vi.resetModules()
   jobs.length = 0
-  await (await import('./logo')).loadLogo(LOGO)
+  await (await import('./logo')).loadLogo(LOGO, () => 420)
   expect(jobs).toEqual([])
 })
 
@@ -54,21 +52,25 @@ it('takes only the small copy of a logo that may be needed next', async () => {
   await loadLogoAhead(LOGO)
   expect(jobs).toEqual(['/game-logo_thumb/ab12.png'])
   // The game is chosen: the sharp one follows, and the small one is not asked for again.
-  await loadLogo(LOGO)
+  await loadLogo(LOGO, () => 420)
   expect(jobs).toEqual(['/game-logo_thumb/ab12.png', '/game-logo/ab12.png'])
 })
 
 it('leaves the heavy original alone where the small copy is large enough', async () => {
-  vi.stubGlobal('devicePixelRatio', 1)
   answers.set('/game-logo_thumb/ab12.png', 512).set('/game-logo/ab12.png', 1200)
   const { loadLogo } = await import('./logo')
-  await loadLogo(LOGO)
-  await loadLogo(LOGO)
+  // As on an iPad's home page: 302 of its points are 604 pixels.
+  await loadLogo(LOGO, () => 302)
+  // The game was left before its logo was needed sharper.
+  await loadLogo(LOGO, () => 0)
   expect(jobs).toEqual(['/game-logo_thumb/ab12.png'])
+  // Another page draws it larger.
+  await loadLogo(LOGO, () => 420)
+  expect(jobs).toEqual(['/game-logo_thumb/ab12.png', '/game-logo/ab12.png'])
 })
 
 it('says there is no logo when the game has none', async () => {
   const { loadLogo } = await import('./logo')
-  await loadLogo({})
+  await loadLogo({}, () => 420)
   expect(jobs).toEqual([])
 })

@@ -49,7 +49,7 @@ export function Backdrop({
       )}
       {light && settled && (
         <div className="game-back-light">
-          <Glow src={sized(light, 'screenshot_med')} width={12} saturate={1.25} fade={900} mask="shot" />
+          <Glow toned src={sized(light, 'screenshot_med')} width={12} saturate={1.25} fade={900} mask="shot" />
         </div>
       )}
     </div>

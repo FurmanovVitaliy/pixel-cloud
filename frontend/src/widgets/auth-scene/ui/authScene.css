@@ -1,6 +1,5 @@
 .auth-scene {
   --auth-focus: var(--color-focus);
-  --accent: var(--color-ember);
   --type: var(--font-sans);
   --step: clamp(24px, 4dvh, 42px);
   --edge: clamp(20px, 4vw, 72px);
@@ -79,7 +78,7 @@
   width: 0.155em;
   height: 0.155em;
   margin-left: 0.105em;
-  background: var(--accent);
+  background: var(--color-ember);
 }
 .auth-heading p,
 .auth-alert {
@@ -102,7 +101,7 @@
   width: 100%;
   padding: 0 22px;
   color: var(--color-ground);
-  background: var(--accent);
+  background: var(--color-ember);
   font-weight: 780;
   letter-spacing: -0.02em;
   font-size: 17px;
@@ -113,14 +112,14 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .auth-submit:hover {
-    background: color-mix(in srgb, var(--accent), white 21%);
+    background: color-mix(in srgb, var(--color-ember), white 21%);
   }
 }
 .auth-submit:active {
   transform: scale(0.987);
 }
 .auth-loading {
-  color: var(--accent);
+  color: var(--color-ember);
 }
 .auth-switch {
   display: flex;
@@ -141,7 +140,7 @@
   color: var(--color-ink);
   text-decoration: underline;
   text-underline-offset: 4px;
-  text-decoration-color: #596986;
+  text-decoration-color: var(--color-line-hover);
   cursor: pointer;
   transition: color 0.18s;
 }
@@ -153,7 +152,7 @@
   cursor: wait;
 }
 .auth-scene ::selection {
-  background: var(--accent);
+  background: var(--color-ember);
   color: var(--color-ground);
 }
 .auth-scene input {
@@ -178,6 +177,6 @@
   transform: translateY(-3px);
 }
 .auth-scene .auth-brand rect:nth-child(2) {
-  fill: var(--accent);
+  fill: var(--color-ember);
   transition: transform 0.28s var(--ease-out-expo);
 }

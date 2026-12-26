@@ -46,7 +46,7 @@
     color 0.22s;
 }
 .auth-input:hover {
-  border-color: #516482;
+  border-color: var(--color-line-hover);
 }
 .auth-input:focus-within {
   color: var(--auth-focus);
@@ -146,7 +146,7 @@
   letter-spacing: 0;
 }
 .auth-result :is(button, a).bg-ink {
-  background: var(--accent);
+  background: var(--color-ember);
   color: var(--color-ground);
 }
 .auth-fields [autocomplete='one-time-code'] {
@@ -185,7 +185,7 @@
   width: 5px;
   height: 5px;
   margin-inline: 0.14em 0.28em;
-  background: var(--accent);
+  background: var(--color-ember);
 }
 .auth-tv-done {
   display: flex;
@@ -231,7 +231,7 @@
   width: 4px;
   height: 4px;
   margin-inline: 0.12em 0.24em;
-  background: var(--accent);
+  background: var(--color-ember);
 }
 .auth-tv-done-copy > span {
   font: 500 13px/1.3 var(--type);

@@ -33,7 +33,7 @@
      the place lets them. */
   width: min(88cqw, 100cqh * var(--ratio), 150cqh * sqrt(var(--ratio)));
   height: auto;
-  filter: drop-shadow(0 12px 26px rgb(4 8 20 / 0.55));
+  filter: drop-shadow(0 12px 26px color-mix(in srgb, var(--color-shade) 55%, transparent));
 }
 .game-mark-name {
   display: -webkit-box;

@@ -80,7 +80,7 @@
   font: 630 12px/1.25 var(--font-sans);
 }
 .account-badge .earned {
-  filter: drop-shadow(0 3px 12px #ffac3326);
+  filter: drop-shadow(0 3px 12px color-mix(in srgb, var(--color-ember) 15%, transparent));
 }
 .account-badge .locked {
   filter: grayscale(1);

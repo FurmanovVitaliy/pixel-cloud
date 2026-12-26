@@ -115,7 +115,9 @@ export function LibraryPage() {
       <div className="account-light isolate absolute inset-0 -z-10 overflow-hidden" aria-hidden>
         {current?.posterUrl && light !== 'Off' && (
           <Glow
-            src={sized(current.posterUrl, 'cover_big_2x')}
+            toned
+            // The light needs no more than a few pixels.
+            src={sized(current.posterUrl, 'cover_small')}
             width={6}
             saturate={1.85}
             fade={900}

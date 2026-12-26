@@ -112,7 +112,7 @@ export function PadKeyboard() {
   const secret = field instanceof HTMLInputElement && field.type === 'password'
   const rows = symbols ? SYMBOLS : LETTERS
   const key =
-    'relative grid h-12 min-w-0 flex-1 place-items-center rounded-[8px] bg-raised text-[18px] font-semibold text-ink transition-[background-color,transform] duration-(--dur-2) hover:bg-[#333] active:bg-[#333] press'
+    'relative grid h-12 min-w-0 flex-1 place-items-center rounded-[8px] bg-raised text-[18px] font-semibold text-ink transition-[background-color,transform] duration-(--dur-2) hover:bg-line active:bg-line press'
   const special = `${key} flex! items-center justify-center gap-2 overflow-hidden text-[13px] tracking-[0.04em] uppercase text-ink/85 max-sm:text-[11px] max-sm:tracking-normal`
 
   return (

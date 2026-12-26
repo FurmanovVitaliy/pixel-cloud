@@ -13,8 +13,9 @@ const ARM = 3.5 // px from a cross's middle to the end of an arm
 const REACH = 170 // px round the pointer where the crosses give way
 const PUSH = 9 // px the nearest crosses part by
 const FOLLOW = 0.14 // share of the way to the pointer covered each frame
-const BASE = [166, 195, 247, 0.15] as const
-const LIT = [145, 185, 255, 0.78] as const
+// How strong a cross is at rest and right under the pointer.
+const REST = 0.15
+const LIT = 0.78
 
 // Fills its positioned parent.
 export function ReticleGrid({ mask, className = '' }: { mask?: MaskName; className?: string }) {
@@ -27,6 +28,9 @@ export function ReticleGrid({ mask, className = '' }: { mask?: MaskName; classNa
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
     const live = mode === 'Reactive' && matchMedia('(hover: hover) and (pointer: fine)').matches && !reducedMotion()
+    const palette = getComputedStyle(document.documentElement)
+    const resting = palette.getPropertyValue('--color-muted')
+    const lit = palette.getPropertyValue('--color-focus')
     let w = 0
     let h = 0
     // The pointer as drawn (x, y) chasing the real one (tx, ty); off the canvas at first.
@@ -62,15 +66,16 @@ export function ReticleGrid({ mask, className = '' }: { mask?: MaskName; classNa
           ctx.lineTo(cx, cy + ARM)
         }
       }
-      ctx.strokeStyle = `rgba(${BASE.join(',')})`
+      ctx.strokeStyle = resting
+      ctx.globalAlpha = REST
       ctx.stroke()
+      ctx.strokeStyle = lit
       for (const [cx, cy, d] of near) {
         const f = s * (1 - d / REACH) ** 2
         const k = d ? (PUSH * f) / d : 0
         const px = Math.round(cx - 0.5 + (cx - x) * k) + 0.5
         const py = Math.round(cy - 0.5 + (cy - y) * k) + 0.5
-        const mix = (a: number, b: number) => a + (b - a) * f
-        ctx.strokeStyle = `rgba(${Math.round(mix(BASE[0], LIT[0]))},${Math.round(mix(BASE[1], LIT[1]))},${Math.round(mix(BASE[2], LIT[2]))},${mix(BASE[3], LIT[3]).toFixed(3)})`
+        ctx.globalAlpha = REST + (LIT - REST) * f
         ctx.beginPath()
         ctx.moveTo(px - ARM, py)
         ctx.lineTo(px + ARM, py)

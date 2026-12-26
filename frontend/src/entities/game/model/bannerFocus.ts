@@ -1,4 +1,4 @@
-import { linear, toOklab } from './accent'
+import { pixelToOklab } from '@/shared/lib/oklab'
 
 // Where the main figure of a banner stands. Artists put it anywhere, and a narrow screen shows a
 // quarter of the picture: the middle of the file is often an empty sky with an arm at its edge.
@@ -20,8 +20,8 @@ const TOLD: Record<string, number> = { '1293830': 0.62, '990080': 0.78 }
 // picture. RGBA pixels, row by row.
 export function focusFrom(pixels: ArrayLike<number>, width: number): number {
   const colours = Array.from({ length: Math.floor(pixels.length / 4) }, (_, i) => {
-    const at = (channel: number) => linear(pixels[i * 4 + channel]! / 255)
-    return toOklab(at(0), at(1), at(2))
+    const at = (channel: number) => pixels[i * 4 + channel]!
+    return pixelToOklab(at(0), at(1), at(2))
   })
   const some = colours.filter((_, i) => i % STEP === 0)
   const columns = new Array<number>(width).fill(0)

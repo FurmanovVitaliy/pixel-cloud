@@ -55,7 +55,8 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/shared/test/setup.ts'],
-    // The token guards (app/guards) read the stylesheets' text; every other CSS stays empty.
-    css: { include: [/src\/app\/styles\/.*\.css/] },
+    // The token guards (app/guards) read the text of the site's stylesheets, and pageStyles.test.ts that of
+    // all; every other CSS stays empty.
+    css: { include: [/src\/app\/styles\/.*\.css/, /\.css\?raw&rules$/] },
   },
 })

@@ -33,8 +33,6 @@ body:has(.stage) > .account-shade {
 
 .stage,
 body:has(.stage) > .account-shade {
-  /* All that is amber here takes its colour from the game's picture (entities/game/model/accent.ts). */
-  --color-ember: var(--accent);
   --tap: 40px;
 
   --t-xs: max(0.75rem, 12 * var(--u));
@@ -95,13 +93,13 @@ body:has(.stage) > .account-shade {
   --card-pad: calc(20 * var(--u));
   padding: var(--card-pad);
   /* The greys are lighter than on the solid ground, to be read over any picture. */
-  --color-faint: #b4c1d8;
-  --color-muted: #cad5e8;
+  --color-faint: var(--color-faint-lit);
+  --color-muted: var(--color-muted-lit);
   border-radius: var(--stage-frame);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09);
 }
 .glass :is(.journal-search, .journal-composer) {
-  background: rgb(4 8 20 / 0.3);
+  background: color-mix(in srgb, var(--color-shade) 30%, transparent);
 }
 .glass :is(.journal-add, .journal-done button:not([type='submit']), .journal-switch[aria-checked='false'] i) {
   background: rgb(255 255 255 / 0.1);
@@ -127,9 +125,7 @@ body:has(.stage) > .account-shade {
     color var(--dur-2) var(--ease-out-expo),
     transform var(--dur-1) var(--ease-out-expo);
 }
-/* The accent is animated on the root; a transition of its own would trail behind it. */
 .stage-play {
-  transition: transform var(--dur-1) var(--ease-out-expo);
   justify-content: space-between;
   gap: var(--s-3);
   padding-inline: 1.2em;
@@ -192,10 +188,6 @@ body:has(.stage) > .account-shade {
   }
 }
 
-/* The focus ring too takes the picture's colour, wherever on the page it stands. */
-body:has(.stage) [data-focus-ring] {
-  --color-focus: var(--accent);
-}
 @media (prefers-reduced-motion: reduce) {
   .stage :is(a, button) {
     transition: none;

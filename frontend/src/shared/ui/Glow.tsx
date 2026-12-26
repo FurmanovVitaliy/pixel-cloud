@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { applyMask, type MaskName } from '@/shared/lib/canvasMask'
+import { tint } from '@/shared/lib/tones'
 
 // The light a picture spills around itself: the picture shrunk to a few pixels and stretched
 // over the layer. The browser's own smoothing of the stretch does the blurring, so no filter
@@ -26,8 +27,8 @@ const sizeOf = (s: Source) =>
 let seed: HTMLCanvasElement | null = null
 
 // blend lays a sample of the source over what the layer shows, cropped the way object-fit:
-// cover crops it.
-function blend(c: HTMLCanvasElement | null, source: Source, alpha: number, saturate: number) {
+// cover crops it. toned: in the site's tones instead of the picture's own colours.
+function blend(c: HTMLCanvasElement | null, source: Source, alpha: number, saturate: number, toned: boolean) {
   const ctx = c?.getContext('2d')
   const { w, h } = sizeOf(source)
   if (!c || !ctx || !w || !h) return
@@ -37,9 +38,15 @@ function blend(c: HTMLCanvasElement | null, source: Source, alpha: number, satur
   const scale = Math.max(s.width / w, s.height / h)
   const sw = s.width / scale
   const sh = s.height / scale
-  s.getContext('2d')?.drawImage(source, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, s.width, s.height)
+  const small = s.getContext('2d')
+  small?.drawImage(source, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, s.width, s.height)
+  if (toned && small) {
+    const pixels = small.getImageData(0, 0, s.width, s.height)
+    tint(pixels.data, saturate)
+    small.putImageData(pixels, 0, 0)
+  }
   // Browsers without canvas filters skip the saturation and keep the rest.
-  ctx.filter = `saturate(${saturate})`
+  ctx.filter = toned ? 'none' : `saturate(${saturate})`
   ctx.imageSmoothingQuality = 'high'
   ctx.globalAlpha = alpha
   ctx.drawImage(s, 0, 0, c.width, c.height)
@@ -70,6 +77,7 @@ export function Glow({
   fade = 400,
   mask,
   dim = 1,
+  toned = false,
 }: {
   // The picture the light comes from.
   src?: string
@@ -85,6 +93,9 @@ export function Glow({
   // of the whole screen runs on the page.
   mask?: MaskName
   dim?: number
+  // The light keeps to the site's palette. Its picture is asked for with leave to read the pixels, so the
+  // server has to give it.
+  toned?: boolean
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   // Where the light of a masked layer is mixed; without a mask it is mixed in the layer itself.
@@ -113,7 +124,7 @@ export function Glow({
       const r = c.getBoundingClientRect()
       if (!r.width || !r.height) return
       const height = (w: number) => Math.max(4, Math.round((w * r.height) / r.width))
-      if (resize(light, width, height(width)) && shown.current) blend(light, shown.current, 1, saturate)
+      if (resize(light, width, height(width)) && shown.current) blend(light, shown.current, 1, saturate, toned)
       if (light !== c) resize(c, MASKED_WIDTH, height(MASKED_WIDTH))
       show()
     }
@@ -121,7 +132,7 @@ export function Glow({
     const resized = new ResizeObserver(fit)
     resized.observe(c)
     return () => resized.disconnect()
-  }, [width, saturate, mask, show])
+  }, [width, saturate, mask, toned, show])
 
   // A new picture fades in over the old one.
   useEffect(() => {
@@ -129,6 +140,7 @@ export function Glow({
     let frame = 0
     const img = new Image()
     img.decoding = 'async'
+    if (toned) img.crossOrigin = 'anonymous'
     img.src = src
     img.onload = () => {
       const c = mixed.current
@@ -136,14 +148,14 @@ export function Glow({
       shown.current = img
       // The first picture shows at once; later ones fade.
       if (!c || first) {
-        blend(c, img, 1, saturate)
+        blend(c, img, 1, saturate, toned)
         return show()
       }
       // Both ends are kept, and each frame mixes them by the clock: the fade takes the same time on
       // any display. One cut short by the next picture goes on from the colours it had reached.
       const from = copyOf(c)
       const to = copyOf(c)
-      blend(to, img, 1, saturate)
+      blend(to, img, 1, saturate, toned)
       const start = performance.now()
       const step = (now: number) => {
         const t = Math.min(1, Math.max(0, (now - start) / fade))
@@ -163,7 +175,7 @@ export function Glow({
       img.onload = null
       cancelAnimationFrame(frame)
     }
-  }, [src, saturate, fade, show])
+  }, [src, saturate, fade, toned, show])
 
   // A playing clip is sampled while the page is in sight.
   useEffect(() => {
@@ -171,7 +183,7 @@ export function Glow({
     const timer = window.setInterval(() => {
       if (document.hidden || video.paused || video.readyState < 2) return
       shown.current = video
-      blend(mixed.current, video, CLIP_STEP, saturate)
+      blend(mixed.current, video, CLIP_STEP, saturate, false)
       show()
     }, CLIP_MS)
     return () => window.clearInterval(timer)

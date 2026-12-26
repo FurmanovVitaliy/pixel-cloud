@@ -10,14 +10,12 @@ import {
   useAchievementsAhead,
   useBanner,
   useCurrentPlay,
-  usePictureAccent,
   usePins,
   useRecentGames,
   useStats,
 } from '@/entities/game'
 import { useMe } from '@/entities/viewer'
 import { AHEAD_MS } from '@/shared/api/cache'
-import { sized } from '@/shared/api/games'
 import { catalogQuery } from '@/shared/api/queries'
 import type { Game } from '@/shared/api/types'
 import { hasBlocks, useStageLayout } from '@/shared/lib/stageLayout'
@@ -60,7 +58,8 @@ export function PlayerHome() {
     refetchOnWindowFocus: true,
   })
   const stats = useStats()
-  // The last game and the shelf come from the stats: shown before them, the page would change at once.
+  // The last game and the shelf come from the stats: shown before them, the page would change at once, and
+  // the banner, the logos and the achievements of another game would be loaded for nothing.
   const loading = catalog.isPending || (stats.isPending && !stats.failureCount)
   const play = useCurrentPlay()
   const pins = usePins(user?.username)
@@ -69,7 +68,7 @@ export function PlayerHome() {
   const { stage, layout } = useStageLayout()
   const [selectedId, setSelectedId] = useState('')
 
-  const games = useMemo(() => catalog.data?.games ?? [], [catalog.data])
+  const games = useMemo(() => (loading ? [] : (catalog.data?.games ?? [])), [loading, catalog.data])
   const mode = catalog.data?.mode ?? 'MODE_CIRCLE'
   const steam = catalog.data?.steam
   const states = useMemo(() => new Map(games.map((g) => [g.id, playState(g, mode, steam)])), [games, mode, steam])
@@ -112,8 +111,6 @@ export function PlayerHome() {
   )
   const progress = useMemo(() => (featured && activity ? progressFor(featured, activity) : null), [featured, activity])
   const banner = useBanner(featured?.steamAppId)
-  // A game without a banner gives its cover's colour.
-  usePictureAccent(banner === null && featured?.posterUrl ? sized(featured.posterUrl, 'cover_small') : banner?.url)
   // While the next banner loads, the last one stays.
   const [shown, setShown] = useState(banner)
   if (banner !== undefined && banner !== shown) setShown(banner)
@@ -131,7 +128,7 @@ export function PlayerHome() {
         <ReticleGrid mask="page" />
         {shown && (
           <div className="home-banner">
-            <FadeImage cors src={shown.url} focus={shown.focus} />
+            <FadeImage cors loaded src={shown.url} focus={shown.focus} />
           </div>
         )}
       </div>

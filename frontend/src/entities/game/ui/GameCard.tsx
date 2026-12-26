@@ -65,7 +65,7 @@ export function GameCard({
           {/* The shade under the words: nearly opaque at the foot, so they read over any art. */}
           <div
             aria-hidden
-            className="absolute inset-x-0 bottom-0 h-[68%] bg-[linear-gradient(0deg,rgba(14,14,14,0.98)_0%,rgba(14,14,14,0.92)_32%,rgba(14,14,14,0.6)_62%,rgba(14,14,14,0)_100%)]"
+            className="absolute inset-x-0 bottom-0 h-[68%] bg-[linear-gradient(0deg,color-mix(in_srgb,var(--color-ground)_98%,transparent)_0%,color-mix(in_srgb,var(--color-ground)_92%,transparent)_32%,color-mix(in_srgb,var(--color-ground)_60%,transparent)_62%,transparent_100%)]"
           />
 
           {play && (

@@ -148,7 +148,7 @@ export function DemoGamePage() {
           className="pointer-events-none absolute inset-x-0 top-4 -z-[5] h-[min(78%,520px)] overflow-hidden rounded-t-[18px] lg:h-[78%] [mask-composite:intersect] [mask-image:linear-gradient(to_bottom,transparent_0%,#000_14%,#000_50%,rgba(0,0,0,0.55)_68%,rgba(0,0,0,0.15)_84%,transparent_96%),linear-gradient(to_right,transparent_0%,#000_12%,#000_30%,transparent_90%)]"
         >
           <img src={banner} alt="" className="absolute inset-0 size-full object-cover opacity-50" />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(22,22,22,0.9)_0%,rgba(22,22,22,0.55)_40%,rgba(22,22,22,0.25)_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(90deg,color-mix(in_srgb,var(--color-ground)_90%,transparent)_0%,color-mix(in_srgb,var(--color-ground)_55%,transparent)_40%,color-mix(in_srgb,var(--color-ground)_25%,transparent)_100%)]" />
         </div>
       )}
 

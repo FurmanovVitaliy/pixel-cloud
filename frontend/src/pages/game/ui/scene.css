@@ -9,8 +9,8 @@
   font-family: var(--font-sans);
   font-size: var(--t-m);
   /* The words stand on the light of a picture of any brightness. */
-  --color-muted: #cad5e8;
-  --color-faint: #b4c1d8;
+  --color-muted: var(--color-muted-lit);
+  --color-faint: var(--color-faint-lit);
   --lines: 4;
   /* The air between the parts: it grows with the height the screen has to spare. */
   --air: calc(10 * var(--u));
@@ -72,7 +72,7 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  text-shadow: 0 1px 8px rgb(4 8 20 / 0.7);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 70%, transparent);
 }
 .scene-facts {
   grid-area: facts;
@@ -263,7 +263,7 @@
   display: block;
   align-self: start;
 }
-[data-layout='columns'] .game-mark {
+:where(.scene)[data-layout='columns'] .game-mark {
   align-self: end;
   height: 100%;
   max-height: calc(150 * var(--u));
@@ -290,25 +290,25 @@
 [data-layout='columns'] > .scene-log:not(:has(.game-scale)) {
   grid-template-columns: minmax(0, 1fr) auto;
 }
-[data-layout='columns'] .openers {
+:where(.scene)[data-layout='columns'] .openers {
   grid-auto-flow: column;
   /* The name and the count stand on one line, whatever the count is. */
   grid-template-columns: minmax(calc(212 * var(--u)), max-content) max(238px, 262 * var(--u));
 }
-[data-layout='columns'] .openers:not(:has(> :nth-child(2))) {
+:where(.scene)[data-layout='columns'] .openers:not(:has(> :nth-child(2))) {
   grid-template-columns: max(238px, 262 * var(--u));
 }
-[data-layout='columns'] .openers .opener {
+:where(.scene)[data-layout='columns'] .openers .opener {
   padding-inline: calc(18 * var(--u)) calc(14 * var(--u));
   border-top: 0;
   border-left: 1px solid var(--color-line);
 }
 /* A narrow desk: the journal is its name alone, and the scale keeps its place. */
 @media (max-width: 1100px) {
-  [data-layout='columns'] .openers:has(> :nth-child(2)) {
+  :where(.scene)[data-layout='columns'] .openers:has(> :nth-child(2)) {
     grid-template-columns: max-content max-content;
   }
-  [data-layout='columns'] .openers .opener > .swaps {
+  :where(.scene)[data-layout='columns'] .openers .opener > .swaps {
     display: none;
   }
 }
@@ -393,7 +393,7 @@
 [data-layout^='phone'] :is(.scene-words, .scene-actions) {
   display: contents;
 }
-[data-layout^='phone'] :is(.game-mark, .scene-facts, .scene-note) {
+:where(.scene)[data-layout^='phone'] :is(.game-mark, .scene-facts, .scene-note) {
   margin-top: var(--s-2);
 }
 [data-layout^='phone'] .scene-actions > :first-child {
@@ -406,7 +406,7 @@
 [data-layout^='phone'] .scene-note {
   grid-area: note;
 }
-[data-layout^='phone'] .stage-pin {
+:where(.scene)[data-layout^='phone'] .stage-pin {
   grid-area: pin;
   justify-self: end;
   width: var(--tap);

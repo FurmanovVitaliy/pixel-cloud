@@ -3,7 +3,7 @@ import { LOGO_WORK_PX, trimLogo, type TrimmedLogo } from './logoTrim'
 // Decoding, reading and encoding a logo of several thousand pixels held the page for up to a second:
 // all of it happens here. A picture of the site's own is fetched here too; another host's comes decoded,
 // since the page may load it only as an image.
-// low: the logo is on the page already and this is its sharper copy, after everything else.
+// low: after everything else, as the sharper copy of a logo on the page or one that may be shown next.
 export type LogoJob = { id: number; url?: string; low?: boolean; bitmap?: ImageBitmap }
 export type LogoDone = { id: number; logo: TrimmedLogo | null }
 

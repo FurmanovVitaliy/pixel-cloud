@@ -1,8 +1,13 @@
 .auth-heading h1 {
   position: relative;
+  display: flow-root;
 }
+/* The lines stand closer than the letters are tall, and a long name is cut to its place: the padding keeps
+   the tails of g and y out of the cut, and the margin takes it back, so nothing moves. */
 .auth-heading h1 span {
   display: block;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
 }
 .auth-heading canvas {
   position: absolute;
@@ -133,7 +138,7 @@ html[data-nav='morph']::view-transition-new(page) {
 }
 @keyframes auth-spark {
   from {
-    box-shadow: 0 0 22px 4px color-mix(in srgb, var(--accent) 52%, transparent);
+    box-shadow: 0 0 22px 4px color-mix(in srgb, var(--color-ember) 52%, transparent);
     background: var(--color-ink);
   }
 }

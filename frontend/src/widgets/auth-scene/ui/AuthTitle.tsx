@@ -16,7 +16,9 @@ function fitTitle(node: HTMLElement) {
     const one = Math.floor((max * (box.clientWidth - 1)) / natural)
     let two = Math.floor(max)
     node.style.fontSize = two + 'px'
-    while (two > one && words.scrollHeight > box.clientHeight + 1) node.style.fontSize = --two + 'px'
+    const tails = getComputedStyle(words)
+    const height = () => words.scrollHeight - (parseFloat(tails.paddingBottom) || 0)
+    while (two > one && height() > box.clientHeight + 1) node.style.fontSize = --two + 'px'
     node.style.fontSize = Math.max(16, one, two) + 'px'
   }
   fit()
@@ -90,18 +92,17 @@ export function AuthTitle({ title, fit = false }: { title: string; fit?: boolean
       words.style.removeProperty('clip-path')
       canvas.remove()
     }
+    const amber = style.getPropertyValue('--color-ember').trim()
     const draw = (now: number) => {
       const t = Math.max(0, (now - start) / duration)
       if (t >= 1 || media.matches || node.clientWidth !== w || node.clientHeight !== h) return finish()
-      // The accent may be on its way to another colour while the pixels settle.
-      const accent = style.getPropertyValue('--accent').trim()
       const edge = (1 - (1 - t) ** 2.4) * (w + 130) - 130
       words.style.clipPath = `inset(-10px ${w - edge}px -10px -8px)`
       ctx.clearRect(0, 0, w, canvas.height)
       for (const { x, y, drift } of pixels) {
         const d = (x - edge) / 130
         if (d < 0 || d > 1) continue
-        ctx.fillStyle = drift > 0.68 ? accent : ink
+        ctx.fillStyle = drift > 0.68 ? amber : ink
         ctx.globalAlpha = 1 - d
         ctx.fillRect(Math.round(x + d * d * 32), Math.round(y + 40 + d * d * drift * 38), size - 1, size - 1)
       }

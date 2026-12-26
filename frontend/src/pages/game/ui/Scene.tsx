@@ -16,11 +16,10 @@ import {
   useAchievements,
   useBanner,
   useCurrentPlay,
-  usePictureAccent,
   useStats,
 } from '@/entities/game'
 import { useMe } from '@/entities/viewer'
-import { absoluteUrl, sized } from '@/shared/api/games'
+import { absoluteUrl } from '@/shared/api/games'
 import type { Game, GameAccess } from '@/shared/api/types'
 import { coverName } from '@/shared/lib/pageMotion'
 import { hasBlocks, useStageLayout } from '@/shared/lib/stageLayout'
@@ -99,9 +98,7 @@ export function Scene({ game, mode, steam }: GameAccess) {
 
   const { back, shots } = gamePictures(game.screenshots)
   // Shown only by a game with no picture of its own.
-  const banner = useBanner(game.steamAppId, !back)
-  // The colour is the one the game has on Home. A game without a banner gives its cover's.
-  usePictureAccent(banner === null && game.posterUrl ? sized(game.posterUrl, 'cover_small') : banner?.url)
+  const banner = useBanner(back ? undefined : game.steamAppId)
   const instead = banner?.url ?? (banner === null && game.posterUrl ? absoluteUrl(game.posterUrl) : undefined)
   const pictures = shots.length ? shots.map(largeShot) : instead ? [instead] : []
 

@@ -10,7 +10,7 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   /* It stands on the banner, which can be of any colour and brightness. */
-  text-shadow: 0 1px 8px rgb(4 8 20 / 0.7);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 70%, transparent);
 }
 /* An unseen letter of the size of the journal's title gives the label the same line to stand on. */
 [data-layout='columns'] .home-eyebrow {
@@ -52,7 +52,7 @@
   font-weight: 560;
   white-space: nowrap;
   color: color-mix(in srgb, var(--color-muted), var(--color-ink) 35%);
-  text-shadow: 0 1px 8px rgb(4 8 20 / 0.6);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 60%, transparent);
 }
 @container meta (width < 19rem) {
   .home-facts > svg {
@@ -61,7 +61,7 @@
 }
 .home-grid > .game-scale {
   /* The words stand on the banner: lighter than on the solid ground. */
-  --color-muted: color-mix(in srgb, #a7b5cf, var(--color-ink) 35%);
+  --color-muted: var(--color-muted-lit);
   --bar: max(4px, 4 * var(--u));
   font-size: var(--t-xs);
 }
@@ -107,7 +107,7 @@
   }
 }
 @container home (width < 19rem) {
-  [data-layout='phone-low'] .opener b {
+  :where(.home-stage)[data-layout='phone-low'] .opener b {
     display: none;
   }
   .home-grid > .openers {

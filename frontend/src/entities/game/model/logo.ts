@@ -10,8 +10,9 @@ export interface LogoSource {
 const SGDB = 'https://cdn2.steamgriddb.com/logo/'
 // The finished logos of earlier visits: an original can weigh ten megabytes.
 const STORE = 'pixelcloud-logos-1'
-// A small copy may be drawn this much larger than it is before the original is worth its bytes.
-const STRETCH = 1.4
+// A small copy may be drawn this much larger than it is before the original is worth its bytes: more on the
+// dense screens of phones and tablets, where it does not show.
+const stretch = () => (window.devicePixelRatio >= 1.5 ? 1.4 : 1.25)
 
 // null: the game has no logo.
 const known = new Map<string, TrimmedLogo | null>()
@@ -104,12 +105,11 @@ const idle = () =>
     else window.setTimeout(done, 1000)
   })
 
-// Whether a small copy is enough for the widest place this screen gives a logo.
-function enough(logo: TrimmedLogo) {
-  const { innerWidth: width, innerHeight: height, devicePixelRatio } = window
-  const drawn = width * (width > height ? 0.4 : 0.8) * Math.min(2, devicePixelRatio)
+// Whether a small copy is enough for a place this many pixels of the page wide.
+function enough(logo: TrimmedLogo, width: number) {
+  const drawn = Math.min(LOGO_MAX_W, width * Math.min(2, window.devicePixelRatio))
   const saving = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
-  return saving || Math.min(LOGO_MAX_W, drawn) <= logo.width * STRETCH
+  return saving || drawn <= logo.width * stretch()
 }
 
 // Known only by the small copy so far.
@@ -118,13 +118,13 @@ const soft = new Set<string>()
 const original = ({ logoUrl = '' }: LogoSource, low = false) =>
   cutOut(logoUrl.replace(SGDB, '/game-logo/'), logoUrl.startsWith(SGDB), low)
 
-async function findFirst(key: string, source: LogoSource): Promise<void> {
+async function findFirst(key: string, source: LogoSource, low: boolean): Promise<void> {
   const { logoUrl, steamAppId } = source
   const before = await kept(key)
   if (before) return tell(key, before)
   if (logoUrl) {
     // SteamGridDB does not let a page read its pictures, so the site's own server passes them on.
-    const small = logoUrl.startsWith(SGDB) && (await cutOut(logoUrl.replace(SGDB, '/game-logo_thumb/'), true))
+    const small = logoUrl.startsWith(SGDB) && (await cutOut(logoUrl.replace(SGDB, '/game-logo_thumb/'), true, low))
     if (small) {
       soft.add(key)
       return tell(key, small)
@@ -150,9 +150,6 @@ async function findFirst(key: string, source: LogoSource): Promise<void> {
 }
 
 async function sharpen(key: string, source: LogoSource): Promise<void> {
-  const small = known.get(key)
-  if (!soft.has(key) || !small || enough(small)) return
-  await idle()
   const logo = await original(source, true)
   if (!logo) return
   tell(key, logo)
@@ -165,17 +162,24 @@ function once(id: string, make: () => Promise<void>) {
   return task
 }
 
-// A logo that may be asked for next: its small copy, a few kilobytes, so that it is there at the press.
-export function loadLogoAhead(source: LogoSource): Promise<void> {
+// A logo that may be asked for next: its small copy, a few kilobytes, so that it is there at the press, and
+// after the pictures the page shows already.
+export function loadLogoAhead(source: LogoSource, low = true): Promise<void> {
   const key = keyOf(source)
-  return once(key, () => findFirst(key, source))
+  return once(key, () => findFirst(key, source, low))
 }
 
-// The logo of the game on the page: the small copy at once, then the original for a screen that is sharper
-// than that. The promise ends when nothing better will come.
-export function loadLogo(source: LogoSource): Promise<void> {
+// The logo of the game on the page: the small copy at once, then the original where the logo is drawn
+// larger than that copy looks right. width tells how wide it stands, and 0 once it is gone: an original can
+// weigh ten megabytes, so the page is asked rather than guessed at. The promise ends when nothing better
+// will come.
+export async function loadLogo(source: LogoSource, width: () => number): Promise<void> {
   const key = keyOf(source)
-  return once('sharp|' + key, () => loadLogoAhead(source).then(() => sharpen(key, source)))
+  await loadLogoAhead(source, false)
+  if (!soft.has(key)) return
+  await idle()
+  const small = known.get(key)
+  if (small && !enough(small, width())) await once('sharp|' + key, () => sharpen(key, source))
 }
 
 function subscribe(listener: () => void) {

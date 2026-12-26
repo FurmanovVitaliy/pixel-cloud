@@ -25,7 +25,7 @@
   position: fixed;
   inset: 0;
   z-index: 45;
-  background: #060c1bd9;
+  background: color-mix(in srgb, var(--color-shade) 85%, transparent);
   display: grid;
   place-items: center;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -35,7 +35,6 @@
   --control: 50px;
   --auth-focus: var(--color-focus);
   --type: var(--font-sans);
-  --accent: var(--color-ember);
   --padding: clamp(18px, 4vw, 28px);
   display: flex;
   flex-direction: column;
