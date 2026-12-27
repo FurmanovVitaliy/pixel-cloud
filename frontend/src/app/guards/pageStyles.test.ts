@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest'
 
-// The styles of every page visited stay in the document. The home page, the game page and the session
-// share their parts (.stage-pin, .game-mark) and the names of the layouts, so a rule for a shared part
-// that names only the layout changes it on the other pages too: the game page's small pin stood out of
-// line in the row of the phone's home page.
+// The styles of every page visited stay in the document. The game page and the session share their parts
+// (.stage-pin, .game-mark) and the names of the layouts, so a rule for a shared part that names only the
+// layout changes it on the other page too.
 
 const SOURCES = Object.entries(
   import.meta.glob<string>('/src/**/*.css', { query: '?raw&rules', import: 'default', eager: true }),

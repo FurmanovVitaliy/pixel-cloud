@@ -152,8 +152,8 @@ html[data-nav='swap']::view-transition-new(page) {
   }
 }
 
-/* dive: from the home page into the library, through the frame. The home page grows past the
-   player and dissolves; the library comes up out of the depth behind it. surface is the way back. */
+/* dive: from the guests' first page into the demo, through the frame. The first page grows past the
+   visitor and dissolves; the demo comes up out of the depth behind it. surface is the way back. */
 html[data-nav='dive']::view-transition-old(page),
 html[data-nav='surface']::view-transition-old(page) {
   z-index: 2;

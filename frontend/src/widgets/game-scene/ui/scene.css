@@ -14,6 +14,8 @@
   --lines: 4;
   /* The air between the parts: it grows with the height the screen has to spare. */
   --air: calc(10 * var(--u));
+  /* The main button is never wider, however much room its row has. */
+  --main: calc(12.5 * var(--t-l));
 }
 .scene > *,
 :is(.scene-lead, .scene-rest) > * {
@@ -118,7 +120,6 @@
 .scene-more {
   display: inline-flex;
   align-items: center;
-  gap: 0.6em;
   height: var(--tap);
   /* A finger's height around one line of words. */
   margin-block: calc((2.1 * var(--t-s) - var(--tap)) / 2);
@@ -138,6 +139,7 @@
 }
 .scene-actions > :first-child {
   flex: 1;
+  max-width: var(--main);
 }
 .scene-note {
   flex: 1 0 100%;
@@ -178,7 +180,7 @@
 }
 
 /* The player's own frame */
-.scene :is(.glass, .stage-btn, .stage-pin),
+.scene :is(.stage-btn, .stage-pin),
 .scene .openers[data-look='tiles'] .opener {
   background: color-mix(in srgb, var(--color-ground) 62%, transparent);
 }
@@ -222,18 +224,26 @@
     'lift lift' var(--lift, 0px)
     'words shots' minmax(0, 1fr)
     'log log' auto
+    '. .' var(--foot, 0px)
     / minmax(0, 5fr) minmax(0, 8fr);
 }
-/* The frame at the foot would push both out of the middle of the page: as much air is left over them,
-   as far as the carousel keeps its size. */
-.scene[data-layout='columns'][data-yours] {
+/* With the player's frame the height the carousel at its full size leaves is shared out equally: over the
+   words and the picture, between them and the frame, and under the frame (--third). */
+.scene[data-layout='columns'][data-framed] {
+  --back: calc(1.5 * var(--t-xs));
   --shots: calc((var(--w) - var(--gap)) * 8 / 13 * 9 / 16 + 40px);
-  --foot: calc(max(78px, 72 * var(--u)) + 24 * var(--u) + var(--air));
-  --lift: clamp(
-    0px,
-    var(--h) - 2 * var(--pad) - 1.5 * var(--t-xs) - var(--shots) - var(--foot),
-    var(--foot) - 1.5 * var(--t-xs)
+  --log: calc(max(78px, 72 * var(--u)) + 24 * var(--u));
+  /* The logo, the facts and the text, and how far they reach over the top of the picture. */
+  --lead: calc(
+    150 * var(--u) + 2 * max(var(--s-2), 0.65 * var(--air)) + 1.5 * var(--t-m) + var(--lines) * 1.55 *
+      max(0.9375rem, 15 * var(--u)) + 2.1 * var(--t-s)
   );
+  --over: max(0px, var(--lead) - (var(--shots) - 40px) / 2 - 1.05 * var(--t-s) - 32 * var(--u));
+  /* The dots stand 10px over the foot of their row. */
+  --third: calc((var(--h) - var(--pad) - var(--back) - var(--over) - var(--shots) + 10px - var(--log)) / 3);
+  --fall: max(var(--air), var(--third) - 10px);
+  --foot: max(0px, var(--third) - var(--pad));
+  --lift: max(0px, var(--h) - 2 * var(--pad) - var(--back) - var(--shots) - var(--fall) - var(--log) - var(--foot));
 }
 [data-layout='columns'] > .scene-words {
   /* The logo may grow into the air. */
@@ -284,36 +294,38 @@
   grid-auto-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: calc(32 * var(--u));
-  margin-top: var(--air);
+  margin-top: var(--fall, var(--air));
   padding: calc(12 * var(--u)) calc(6 * var(--u)) calc(12 * var(--u)) calc(22 * var(--u));
 }
 [data-layout='columns'] > .scene-log:not(:has(.game-scale)) {
   grid-template-columns: minmax(0, 1fr) auto;
 }
-:where(.scene)[data-layout='columns'] .openers {
+.scene[data-layout='columns'] .openers {
   grid-auto-flow: column;
   /* The name and the count stand on one line, whatever the count is. */
   grid-template-columns: minmax(calc(212 * var(--u)), max-content) max(238px, 262 * var(--u));
 }
-:where(.scene)[data-layout='columns'] .openers:not(:has(> :nth-child(2))) {
+.scene[data-layout='columns'] .openers:not(:has(> :nth-child(2))) {
   grid-template-columns: max(238px, 262 * var(--u));
 }
-:where(.scene)[data-layout='columns'] .openers .opener {
+.scene[data-layout='columns'] .openers .opener {
   padding-inline: calc(18 * var(--u)) calc(14 * var(--u));
   border-top: 0;
   border-left: 1px solid var(--color-line);
 }
 /* A narrow desk: the journal is its name alone, and the scale keeps its place. */
 @media (max-width: 1100px) {
-  :where(.scene)[data-layout='columns'] .openers:has(> :nth-child(2)) {
+  .scene[data-layout='columns'] .openers:has(> :nth-child(2)) {
     grid-template-columns: max-content max-content;
   }
-  :where(.scene)[data-layout='columns'] .openers .opener > .swaps {
+  .scene[data-layout='columns'] .openers .opener > .swaps {
     display: none;
   }
 }
 
-/* A tablet held upright: the carousel, and the words beside the player's frame. */
+/* A tablet held upright: the logo in the middle, the words beside the player's frame under it, and the
+   carousel at the foot. The free row before the carousel also takes what a frame longer than the words needs,
+   so the words never spread. */
 .scene[data-layout='tall'] {
   --lines: 5;
   --air: clamp(14 * var(--u), 0.1 * (var(--h) - 760 * var(--u)), 28 * var(--u));
@@ -321,64 +333,78 @@
   grid-template:
     'bar bar' auto
     '. .' minmax(var(--s-2), 1fr)
+    'mark mark' calc(112 * var(--u))
+    'facts log' auto
+    'about log' auto
+    'actions log' auto
+    'pad log' auto
+    'credits log' auto
+    '. log' minmax(min-content, 1fr)
+    '. .' var(--s-3)
     'shots shots' minmax(0, calc(var(--w) * 9 / 16 + 40px))
-    '. .' minmax(var(--s-2), 1fr)
-    'words log' auto
-    '. .' minmax(0, 1fr)
     / minmax(0, 1fr) minmax(0, 1fr);
 }
 [data-layout='tall'] > .scene-words {
-  display: grid;
-  grid-template:
-    'mark' calc(112 * var(--u))
-    'facts' auto
-    'about' auto
-    'actions' auto
-    'pad' auto
-    'credits' auto
-    / minmax(0, 1fr);
+  display: contents;
 }
-[data-layout='tall']:not([data-yours]) > .scene-words {
+[data-layout='tall'] .scene-credits {
+  grid-area: credits;
+}
+[data-layout='tall']:not([data-framed]) :is(.scene-facts, .scene-about, .scene-actions, .scene-pad, .scene-credits) {
   grid-column: 1 / -1;
 }
+.scene:is([data-layout='tall'], [data-layout^='phone']) :is(.game-mark, .game-mark-face) {
+  place-items: center;
+}
+.scene:is([data-layout='tall'], [data-layout^='phone']) .game-mark-name {
+  text-align: center;
+}
+[data-layout='tall'] .scene-facts {
+  margin-top: var(--s-3);
+}
+/* The frame begins level with the star of the facts, which is less high than their line. */
 [data-layout='tall'] > .scene-log {
-  align-self: end;
+  align-self: start;
   gap: var(--s-3);
+  margin-top: calc(var(--s-3) + 0.175em);
   padding: calc(18 * var(--u)) calc(20 * var(--u)) 0;
 }
+/* The rows take the whole width of the frame. */
+.scene[data-layout='tall'] .openers {
+  grid-template-columns: minmax(0, 1fr);
+}
 
-/* A phone: the carousel on top, the one button under it, and the player's frame as two tiles. The pin
-   stands beside the way back. */
+/* A phone: the logo in the middle, the buttons and the words under it, the player's frame as two tiles, and
+   the carousel at the foot. */
 .scene[data-layout^='phone'] {
   --lines: 3;
   --air: clamp(10 * var(--u), 0.15 * (var(--h) - 620 * var(--u)), 20 * var(--u));
   grid-template:
-    'bar pin' auto
-    '. .' minmax(var(--s-2), 1fr)
-    'shots shots' minmax(0, calc(var(--w) * 9 / 16 + 40px))
-    'mark mark' minmax(calc(44 * var(--u)), calc(96 * var(--u)))
-    'facts facts' auto
-    'actions trailer' auto
-    'note note' auto
-    'pad pad' auto
-    'about about' auto
-    'log log' auto
-    '. .' minmax(0, 1fr)
-    / minmax(0, 1fr) auto;
+    'bar' auto
+    '.' minmax(var(--s-2), 1fr)
+    'mark' minmax(calc(44 * var(--u)), calc(96 * var(--u)))
+    'facts' auto
+    'actions' auto
+    'pad' auto
+    'about' auto
+    'log' auto
+    '.' minmax(var(--s-2), 1fr)
+    'shots' minmax(0, calc(var(--w) * 9 / 16 + 40px))
+    / minmax(0, 1fr);
 }
 .scene[data-layout='phone-low'] {
   --lines: 2;
   grid-template-rows:
-    auto var(--s-2) minmax(0, calc(var(--w) * 9 / 16 + 40px)) minmax(calc(44 * var(--u)), calc(62 * var(--u)))
-    repeat(6, auto) minmax(0, 1fr);
+    auto var(--s-2) minmax(calc(44 * var(--u)), calc(62 * var(--u))) repeat(5, auto)
+    minmax(var(--s-2), 1fr) minmax(0, calc(var(--w) * 9 / 16 + 40px));
 }
 /* An unfolded phone: the width is there for a large picture, the height is not for a large logo. */
 @media (min-width: 640px) {
   .scene[data-layout='phone'] {
     --lines: 2;
     grid-template-rows:
-      auto var(--s-2) minmax(0, calc(var(--w) * 9 / 16 + 40px)) minmax(calc(44 * var(--u)), calc(62 * var(--u)))
-      repeat(6, auto) minmax(0, 1fr);
+      auto var(--s-2) minmax(calc(44 * var(--u)), calc(62 * var(--u))) repeat(5, auto)
+      minmax(var(--s-2), 1fr) minmax(0, calc(var(--w) * 9 / 16 + 40px));
   }
   .scene[data-layout='phone'] .scene-pad {
     display: none;
@@ -390,40 +416,29 @@
     display: none;
   }
 }
-[data-layout^='phone'] :is(.scene-words, .scene-actions) {
+[data-layout^='phone'] > .scene-words {
   display: contents;
 }
-:where(.scene)[data-layout^='phone'] :is(.game-mark, .scene-facts, .scene-note) {
+:where(.scene)[data-layout^='phone'] :is(.game-mark, .scene-facts) {
   margin-top: var(--s-2);
 }
-[data-layout^='phone'] .scene-actions > :first-child {
-  grid-area: actions;
-  margin-top: var(--air);
+/* One column, and everything in it stands about its middle. */
+[data-layout^='phone'] :is(.scene-facts, .scene-actions, .scene-pad p) {
+  justify-content: center;
 }
-[data-layout^='phone'] .scene-actions:not(:has(.scene-trailer)) > :first-child {
-  grid-column-end: -1;
+[data-layout^='phone'] .scene-actions {
+  max-width: none;
 }
-[data-layout^='phone'] .scene-note {
-  grid-area: note;
+[data-layout^='phone'] :is(.scene-about, .scene-note) {
+  text-align: center;
 }
-:where(.scene)[data-layout^='phone'] .stage-pin {
-  grid-area: pin;
-  justify-self: end;
-  width: var(--tap);
-  height: var(--tap);
-  /* The row is as high as the words of the way back. */
-  margin-block: calc((1.5 * var(--t-xs) - var(--tap)) / 2);
-  border-radius: calc(var(--tap) * var(--stage-curve));
-}
-[data-layout^='phone'] .scene-trailer {
-  grid-area: trailer;
-  margin: var(--air) 0 0 var(--s-2);
+[data-layout^='phone'] .scene-about > p {
+  margin-inline: auto;
 }
 /* The trailer is a picture of itself where the button beside it needs the width. */
 :is([data-layout^='phone'], [data-layout='side']) .scene-trailer {
   width: var(--ctl);
   padding: 0;
-  font-size: var(--t-l);
 }
 :is([data-layout^='phone'], [data-layout='side']) .scene-trailer > span {
   display: none;

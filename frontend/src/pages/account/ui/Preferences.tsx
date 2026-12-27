@@ -72,7 +72,7 @@ export function Preferences({ count }: { count?: number }) {
       <section>
         <h2>Library</h2>
         <div className="account-list">
-          <LibrarySettings />
+          <LibrarySettings row />
           <AccountLink
             icon={LayoutGrid}
             label="Open library"

@@ -1,1 +1,1 @@
-export { DemoGamePage, DemoPage } from './ui/DemoPage'
+export { DemoPage } from './ui/DemoPage'

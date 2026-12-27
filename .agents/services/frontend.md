@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25)
+> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25), first page, navigation, Split and game page — based on `6f00fb2` (2026-12-26)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -50,7 +50,7 @@ PixelCloud provides two player clients:
 - **Auth cookies:** managed by the browser/HTTP stack (`HttpOnly`, `Secure`); never readable by frontend JavaScript.
 - **Device keys:** generated on-device and persisted in IndexedDB (browser) or Android Keystore (`tv-native`) for unwrapping player save keys (`K_d`) and tracking archive versions.
 - **Touch gamepad layouts:** three named layouts per player, kept in `localStorage` (`pixelcloud.touch-layouts`) and, for a logged-in player, on the hub (`GET`/`POST /play/touch-layouts`); see `../engineering/touch-controls.md`.
-- **Router routes (`frontend/src/app/router.tsx`):** `/`, `/demo`, `/demo/game/:id`, `/demo/session/:gameId`, `/login`, `/tv`, `/register`, `/forgot-password`, `/verify-email`, `/library`, `/game/:id`, `/session/:gameId`, `/account`, `/details` (with legacy redirects `/reset`, `/faq`, `/about`, `/legal`, `/downloads`, `/info`). Visitors without an account see the `Demo` tab instead of `Library` while the optional guest showcase (`../services/demo.md`) answers with a game.
+- **Router routes (`frontend/src/app/router.tsx`):** `/`, `/demo`, `/demo/session/:gameId`, `/login`, `/tv`, `/register`, `/forgot-password`, `/verify-email`, `/library`, `/game/:id`, `/session/:gameId`, `/account`, `/details` (with legacy redirects `/demo/game/:id`, `/reset`, `/faq`, `/about`, `/legal`, `/downloads`, `/info`). `/` is the first page of a visitor without an account; a signed-in player is sent on to `/library`. Visitors without an account see the `Demo` tab instead of `Library` while the optional guest showcase (`../services/demo.md`) answers with a game.
 
 ## Main flows
 
@@ -65,10 +65,10 @@ The router keeps one [AuthStage](../../frontend/src/widgets/auth-scene/ui/AuthSt
 mounted across `/login`, `/register`, `/forgot-password`, `/verify-email` and `/tv`. Each
 page owns its form and requests. The [auth-scene widget](../../frontend/src/widgets/auth-scene/)
 owns the shared backdrop, heading, fields, action, loading state and validation feedback.
-The graphite/amber palette, Manrope Variable typeface, continuous focus ring
-([FocusRing](../../frontend/src/shared/ui/FocusRing.tsx)) and stepped pixel chevrons
-([PixelArrow](../../frontend/src/shared/ui/PixelArrow.tsx)) live in `app/styles/` and
-`shared/ui/`.
+The graphite/amber palette, Manrope Variable typeface and continuous focus ring
+([FocusRing](../../frontend/src/shared/ui/FocusRing.tsx)) live in `app/styles/` and
+`shared/ui/`. A button with words has them in its middle and no arrow; a plain chevron stands only
+where it is the meaning: a row that opens, a step to the previous or the next.
 
 The stage follows the visual viewport as the software keyboard opens. When space runs
 out, [FieldPager](../../frontend/src/widgets/auth-scene/ui/FieldPager.tsx) shows the
@@ -109,8 +109,8 @@ state of the session, so a new state gets its words and actions there. A game th
 one wait whatever phase its connection is in.
 
 [PlayMenu](../../frontend/src/pages/play/ui/PlayMenu.tsx) opens over the running game with Ctrl+M, the
-Menu button or a held Start. Its tiles are the switches this device has; its pages open in the same
-frame. Leave keeps the game on the server for the five minutes of a lost player, End session closes it
+Menu button or a held Start. Its tiles are the switches this device has; the controllers and the shortcuts
+stand under them. Leave keeps the game on the server for the five minutes of a lost player, End session closes it
 after a question and waits until the server has it no more. While the menu or any screen of the page is
 up, the gamepad drives the page and not the game.
 
@@ -134,7 +134,10 @@ The current game offers Resume. [Steam access](../../frontend/src/entities/game/
 determines which other games can be launched. Playtime is Steam's own total when Steam reports it,
 otherwise PixelCloud's count; the day a game was last played is the later of the two.
 
-The details of Split never scroll, except on the lowest phone screens: the
+The details of Split start with the name and, at the right edge, the pin and the main action. The name
+keeps to one line: a long one gets smaller type
+([AuthTitle](../../frontend/src/widgets/auth-scene/ui/AuthTitle.tsx) with `fit="line"`). The details never
+scroll, except on the lowest phone screens, and end above the foot of the screen: the
 [Gallery](../../frontend/src/pages/library/ui/Gallery.tsx) takes the height the other rows leave and
 arranges its shots by the shape of that place. Every fact keeps its place for every game, and one that
 no catalog knows is said to be unknown.
@@ -142,15 +145,17 @@ no catalog knows is said to be unknown.
 The controls keep the site's colours for every game. A picture gives a page only its light: the poster behind the
 library and the screenshot behind the carousel of the game's page ([Glow](../../frontend/src/shared/ui/Glow.tsx)
 with `toned`), where each colour becomes the nearest of eight hues ([tones](../../frontend/src/shared/lib/tones.ts)).
-Split and the player home draw completion estimates with the same
+Split and the game's page draw completion estimates with the same
 [ProgressScale](../../frontend/src/entities/game/ui/ProgressScale.tsx).
 [Achievements](../../frontend/src/pages/library/ui/Achievements.tsx) stand beside that scale in Split, or
 under it in a narrow pane. A narrow and low pane leaves them out, and the client does not request them
 there.
 
 [LibrarySettings](../../frontend/src/features/library-settings/ui/LibrarySettings.tsx)
-stores view, grid density and cover lighting under `pixelcloud.ui.view`, `pixelcloud.ui.density`
-and `pixelcloud.ui.light` in local storage. The defaults are Reel, Balanced and Soft.
+opens from the toolbar and from the account and sets grid density, cover lighting and the background grid.
+The view and the order are chosen in the toolbar alone. The view, the density and the lighting are kept under
+`pixelcloud.ui.view`, `pixelcloud.ui.density` and `pixelcloud.ui.light` in local storage. The defaults are
+Reel, Balanced and Soft.
 The sort preference uses `pixelcloud.library.sort`. [Pins](../../frontend/src/pages/library/model/useCollection.ts)
 are local to the browser and keyed by username under `pixelcloud.library.pins.<username>`.
 The search, active filters, sort and My/All selection can also be supplied in the URL.
@@ -159,57 +164,47 @@ The search, active filters, sort and My/All selection can also be supplied in th
 
 [Scene](../../frontend/src/pages/game/ui/Scene.tsx) is `/game/:id`: the words and the one main action beside
 the [carousel](../../frontend/src/widgets/screenshot-carousel/ui/ScreenshotCarousel.tsx), and the player's
-progress in one line at the foot. On a screen held upright the carousel stands over the words. The game's
+progress in one line at the foot. On a screen held upright the carousel stands at the foot, under them all. The game's
 first art is the still picture behind the page, and the carousel shows screenshots only, since art often has a
 logo on it ([gamePictures](../../frontend/src/entities/game/model/shots.ts)); the Split gallery of the library
 chooses the same way; the light around the carousel is that of
-the shown screenshot ([Backdrop](../../frontend/src/pages/game/ui/Backdrop.tsx)). The trailer plays in the
+the shown screenshot ([Backdrop](../../frontend/src/widgets/game-scene/ui/Backdrop.tsx)). The trailer plays in the
 place of the carousel, which then comes back to the same screenshot.
 
-The page has the layouts and the sizes of the player home: both are a stage
-([stage.css](../../frontend/src/shared/ui/stage.css), [layoutFor](../../frontend/src/shared/lib/stageLayout.ts)).
+The page is a stage: [layoutFor](../../frontend/src/shared/lib/stageLayout.ts) picks one of five layouts from
+the size of the window, and both the markup and the styles follow it. Sizes are multiples of `--u` from
+[stage.css](../../frontend/src/shared/ui/stage.css). The layout is held while the software keyboard is open,
+so a note being written is not unmounted. On a wide screen the height left over is shared out equally above
+the words and the carousel, between them and the progress line, and under that line.
+
 The main action follows Steam access:
 Play now, Resume, Link Steam, the Steam store or Steam's privacy settings. A game that cannot be launched
 shows no progress. The journal and the achievements open over the page through
 [Openers](../../frontend/src/widgets/game-log/ui/Openers.tsx), and the trailer is loaded only when it is asked
 for. Estimates are shown only for a game that has them.
 
-### Details
-
-[InfoPage](../../frontend/src/pages/info/ui/InfoPage.tsx) is `/details`, open to visitors without an
-account. The tab is in the hash (`#faq`, `#about`, `#legal`); an ultrawide screen shows every tab side
-by side instead. The questions and the parts of the legal text are lists with one text open at a time
-([AskList](../../frontend/src/pages/info/ui/AskList.tsx)); the page keeps what is open on each tab until
-the player leaves it. The Steam questions are shown when the catalog reports the Steam mode.
-Where the tabs stand beside the text, [Wires](../../frontend/src/shared/ui/Wires.tsx) connects the picked
-one to the frames of its text; the player home uses the same element.
-
-### Player home
-
-[PlayerHome](../../frontend/src/pages/landing/ui/PlayerHome.tsx) is `/` for a signed-in player. Its
-shelf holds the running or last played game and the pinned ones; a game unpinned while it is shown
-stays on the shelf until another is chosen. The shelf always shows the chosen game, so turning it
-chooses the first game of the next page. The journal and the achievements belong to the chosen
-game. Their frames stay mounted while it changes: [Swap](../../frontend/src/shared/ui/Swap.tsx)
-replaces only what is written in them.
-
-[layoutFor](../../frontend/src/shared/lib/stageLayout.ts) picks one of five layouts from the
-size of the window, and both the markup and the styles follow it. Desktops and upright tablets show
-the journal and the achievements on the page; phones and low windows open them over it. Sizes are
-multiples of `--u` from [stage.css](../../frontend/src/shared/ui/stage.css). The
-layout is held while the software keyboard is open, so a note being written is not unmounted.
-
-The banner behind the page is Steam's library picture of the game, gone by the main buttons and placed so that its main figure is in
-the middle of the screen. [bannerFocus](../../frontend/src/entities/game/model/bannerFocus.ts) finds the
-figure where the colours differ most from the rest of the picture; `TOLD` there names the place for the
-games where this misleads.
+What does not depend on the player is the
+[game-scene widget](../../frontend/src/widgets/game-scene/ui/GameScene.tsx), and `/demo` is built on it too
+([DemoScene](../../frontend/src/pages/demo/ui/DemoScene.tsx)): the showcase is one game, so its page opens at
+once, with the terms of the demo in the place of the progress. The site carries the Freedoom logo itself,
+because the showcase's catalog names none.
 
 The title logos come from SteamGridDB through the site's own `/game-logo/` and `/game-logo_thumb/` addresses,
 because SteamGridDB does not let a page read its pictures. The originals run to 8000 px and ten megabytes, so
 [logoWorker](../../frontend/src/entities/game/model/logoWorker.ts) decodes, trims and shrinks them off the
 page's thread, one at a time. [logo](../../frontend/src/entities/game/model/logo.ts) shows the small copy
-first, asks for the original only for the chosen game and only where its logo is drawn larger than that copy
-looks right, and keeps the finished logo in Cache Storage for the next visit.
+first, asks for the original only where the logo is drawn larger than that copy looks right, and keeps the
+finished logo in Cache Storage for the next visit.
+
+### About
+
+[InfoPage](../../frontend/src/pages/info/ui/InfoPage.tsx) is `/details`, named About in the navigation and
+open to visitors without an account. The tab is in the hash (`#faq`, `#about`, `#legal`); an ultrawide screen shows every tab side
+by side instead. The questions and the parts of the legal text are lists with one text open at a time
+([AskList](../../frontend/src/pages/info/ui/AskList.tsx)); the page keeps what is open on each tab until
+the player leaves it. The Steam questions are shown when the catalog reports the Steam mode.
+Where the tabs stand beside the text, their list and the frames of every tab start on one line, and
+[Wires](../../frontend/src/shared/ui/Wires.tsx) connects the picked one to the frames of the text.
 
 ### Keeping weak devices smooth
 
@@ -222,9 +217,8 @@ Tablets and old computers are the usual clients, so the cost of an effect is par
   element that carries it. An inherited one restyles everything inside.
 - A page asks for a picture of the size it shows it at ([shots](../../frontend/src/entities/game/model/shots.ts)).
   The game page asks for the Steam banner only when the game has no picture of its own.
-- The home page loads no picture before the player's numbers say which game was played last.
-- [prefetchFirst](../../frontend/src/app/prefetchFirst.ts) asks for the first page's data beside the login. The
-  home page does so when the last visit was logged in (`pixelcloud.signed-in` in `localStorage`).
+- [prefetchFirst](../../frontend/src/app/prefetchFirst.ts) asks for the first page's data beside the login. At
+  `/` it asks for the library's when the last visit was logged in (`pixelcloud.signed-in` in `localStorage`).
 
 ### Navigation shell
 
@@ -234,13 +228,17 @@ over all non-auth, non-play routes with `view-transition-name: site-nav`:
 - **Desktop, tablet and landscape phones (`h <= 500px`):** [Nav](../../frontend/src/widgets/app-shell/ui/Nav.tsx)
   renders a top bar (`--nav-h`: `72px`, lowered to `56px` on landscape phones) aligned to
   the shared column (`1600px`, `--col-ultra` on ultrawide). Logged-in players see uppercase
-  `HOME`, `LIBRARY`, `DETAILS` tabs (with a 5px amber active pixel; `::view-transition-old(site-nav)`
+  `LIBRARY`, `ABOUT` tabs (with a 5px amber active pixel; `::view-transition-old(site-nav)`
   is hidden so it never ghosts through the translucent bar) and their account chip; guests see
-  `DEMO` (when active), `DETAILS` and `Log in`. Every top-bar item shares one control height
+  `DEMO` (when active), `ABOUT` and `Log in`. Every top-bar item shares one control height
   (`36px`) so [FocusRing](../../frontend/src/shared/ui/FocusRing.tsx) stays level across the bar.
   When a play session is active or paused, [ResumePill](../../frontend/src/widgets/app-shell/ui/ResumePill.tsx)
   links straight back to `/session/:gameId`. The gamepad chip ([PadIndicator](../../frontend/src/shared/pad/PadIndicator.tsx))
-  appears only while a gamepad is connected.
+  appears only while a gamepad is connected. [SteamChip](../../frontend/src/widgets/app-shell/ui/SteamChip.tsx)
+  tells a player with a linked Steam account when Steam was last asked for their games and asks again on a press;
+  below `1024px` it is a sign alone. What is wrong with Steam is said in the library
+  ([SteamBar](../../frontend/src/features/steam-link/ui/SteamBar.tsx)), which also has the quiet line for upright
+  phones, where there is no bar.
 - **Portrait phones (`w < 640px`, `h > 500px`):** [DockNav](../../frontend/src/widgets/app-shell/ui/DockNav.tsx)
   docks equal-width tabs (`--dock-h`: `64px + safe-area-inset-bottom`, no gamepad focus ring
   via `data-pad-skip` and `data-pad-keep-focus`) at the bottom edge while `--nav-h` collapses
@@ -267,7 +265,7 @@ inside a slice, code is split by purpose (`ui/`, `model/`, `lib/`, or named segm
 |---|---|---|
 | `app/` | entry point, router, lazy page chunks, first-page prefetch, global styles, design guards | `main.tsx`, `router.tsx`, `lazyPages.tsx`, `styles/` |
 | `pages/` | one slice per route group; a page and the parts only it uses | `pages/play/`, `pages/library/`, `pages/account/` |
-| `widgets/` | composite blocks used by several pages | `app-shell/` (bar, layout), `auth-scene/`, `hero/`, `screenshot-carousel/`, `game-log/` (journal, achievements) |
+| `widgets/` | composite blocks used by several pages | `app-shell/` (bar, layout), `auth-scene/`, `hero/`, `screenshot-carousel/`, `game-scene/` (the page of a game), `game-log/` (journal, achievements) |
 | `features/` | user scenarios with their logic | `auth/`, `saves/`, `steam-link/`, `play/` (WebRTC session), `touch-gamepad/` |
 | `entities/` | domain objects and their state | `viewer/` (who is logged in), `keys/` (device and save keys), `game/` (catalog, Steam state, current play) |
 | `shared/` | no domain knowledge: API client, config, UI kit, utilities, gamepad input | `api/`, `config/`, `ui/`, `lib/`, `pad/`, `test/` |

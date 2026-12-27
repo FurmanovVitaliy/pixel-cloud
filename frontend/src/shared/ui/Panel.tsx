@@ -11,6 +11,8 @@ export type PanelProps = {
   trigger: ReactNode
   children: ReactNode | ((close: () => void) => ReactNode)
   className?: string
+  // The press that opens it does something too.
+  onOpen?: () => void
   initial?: boolean
   label?: string
   onDismiss?: () => void
@@ -26,6 +28,7 @@ export function Panel({
   trigger,
   children,
   className = 'account-row',
+  onOpen,
   initial,
   onDismiss,
   keep,
@@ -52,7 +55,10 @@ export function Panel({
         type="button"
         className={className}
         aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true)
+          onOpen?.()
+        }}
       >
         {trigger}
       </button>

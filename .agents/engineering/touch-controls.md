@@ -58,7 +58,7 @@ flowchart LR
   overlay starts shown; on a laptop with a touch screen it shows after the first touch.
 - A key press (outside a text field) or a mouse move or click hides it until the next touch; a
   real gamepad hides it while connected.
-- It also waits for the game to run (`start === 'running'`) and steps aside while the text panel,
+- It also waits for the game to run (`start === 'running'`) and steps aside while
   the session's menu or the layout editor is over the game.
 - The menu's Touch gamepad tile puts it away for good (`localStorage` `pixelcloud.touch-gamepad`); the
   Touch layout tile beside it opens the editor.

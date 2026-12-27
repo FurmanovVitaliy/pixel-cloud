@@ -26,6 +26,10 @@
       color-mix(in srgb, var(--color-ground) 72%, transparent)
     );
 }
+/* On a phone the words lie over the picture from edge to edge: it is as dark everywhere. */
+[data-layout^='phone'] > .game-back .game-back-picture::after {
+  background: color-mix(in srgb, var(--color-ground) 80%, transparent);
+}
 /* Beside the words there is room for more of both than over them. */
 :is([data-layout='columns'], [data-layout='side']) > .game-back {
   --picture: 78%;

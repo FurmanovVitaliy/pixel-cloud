@@ -39,20 +39,13 @@
 .ach-progress::-moz-progress-bar {
   background: var(--color-ember);
 }
-.ach-view,
 .ach-refresh {
   display: inline-flex;
   align-items: center;
   gap: 0.55em;
-  height: calc(var(--ctl-s) + var(--s-1));
+  height: calc(var(--track) + var(--s-1));
   white-space: nowrap;
   cursor: pointer;
-}
-.ach-view {
-  font-weight: 700;
-  color: var(--color-ember);
-}
-.ach-refresh {
   font-size: var(--t-s);
   color: var(--color-muted);
 }
@@ -73,13 +66,16 @@
 }
 
 .ach-row {
+  --size: calc(52 * var(--u));
   display: flex;
   align-items: center;
-  gap: var(--s-2);
-  height: var(--ach-row);
+  gap: var(--s-3);
+  padding-block: 0.9em;
+  border-top: 1px solid var(--color-line);
+  content-visibility: auto;
+  contain-intrinsic-height: 80px;
 }
 .ach-icon {
-  --size: max(34px, 40 * var(--u));
   position: relative;
   flex: none;
   width: var(--size);
@@ -112,14 +108,9 @@
   margin-left: 0.2em;
   line-height: 1.35;
 }
-.ach-words > * {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 .ach-words b {
   display: block;
-  font-size: var(--t-m);
+  font-size: calc(15 * var(--u));
   font-weight: 700;
 }
 .ach-words p {
@@ -131,7 +122,7 @@
   display: flex;
   flex-direction: column-reverse;
   align-items: flex-end;
-  gap: 0.2em;
+  gap: 0.5em;
   font-size: var(--t-xs);
 }
 .ach-side time {
@@ -182,7 +173,7 @@
 .ach-tools > * {
   display: flex;
   align-items: center;
-  height: var(--ctl-s);
+  height: var(--track);
   padding: 3px;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
@@ -237,27 +228,6 @@
 .ach-list {
   min-height: min(var(--rows) * 80 * var(--u), 60dvh);
 }
-.ach-row[data-full] {
-  --size: calc(52 * var(--u));
-  height: auto;
-  gap: var(--s-3);
-  padding-block: 0.9em;
-  border-top: 1px solid var(--color-line);
-  content-visibility: auto;
-  contain-intrinsic-height: 80px;
-}
-.ach-row[data-full] .ach-icon {
-  --size: calc(52 * var(--u));
-}
-.ach-row[data-full] .ach-words > * {
-  white-space: normal;
-}
-.ach-row[data-full] .ach-words b {
-  font-size: calc(15 * var(--u));
-}
-.ach-row[data-full] .ach-side {
-  gap: 0.5em;
-}
 @media (max-width: 639px) {
   .ach-all .ach-line {
     flex-wrap: wrap;
@@ -293,13 +263,13 @@
     flex: 1;
     padding-inline: 0.4em;
   }
-  .ach-row[data-full] {
+  .ach-row {
     flex-wrap: wrap;
   }
-  .ach-row[data-full] .ach-words {
+  .ach-words {
     flex-basis: calc(100% - var(--size) - var(--s-3) - 0.5em);
   }
-  .ach-row[data-full] .ach-side {
+  .ach-side {
     flex-direction: row;
     flex-basis: 100%;
     justify-content: space-between;

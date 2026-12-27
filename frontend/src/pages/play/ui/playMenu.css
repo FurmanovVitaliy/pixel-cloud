@@ -22,7 +22,9 @@
   --m: max(10px, 14 * var(--u));
   --in: max(14px, 20 * var(--u));
   position: absolute;
-  /* A page taller than the screen lets it scrolls inside. */
+  container: menu / inline-size;
+  display: grid;
+  /* A menu taller than the screen lets it scrolls inside. */
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   background: color-mix(in srgb, var(--color-ground) 88%, transparent);
@@ -56,12 +58,20 @@
   left: max(var(--m), env(safe-area-inset-left));
   width: max(340px, 392 * var(--u));
 }
+/* A low window: a card in two columns that ends where its words do. */
+@media (max-height: 800px) {
+  [data-layout='columns'] > .play-menu {
+    bottom: auto;
+    width: min(760px, 100% - 2 * var(--m));
+    max-height: calc(100% - 2 * var(--m));
+  }
+}
 [data-layout='side'] > .play-menu {
   --from: translateX(-36px);
   top: max(10px, env(safe-area-inset-top));
   bottom: max(10px, env(safe-area-inset-bottom));
   left: max(10px, env(safe-area-inset-left));
-  width: min(700px, 100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  width: min(max(700px, 640 * var(--u)), 100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));
 }
 :is([data-layout='tall'], [data-layout^='phone']) > .play-menu {
   --from: translateY(40px);
@@ -69,13 +79,11 @@
   bottom: max(var(--m), env(safe-area-inset-bottom));
   left: 0;
   width: min(680 * var(--u), 100% - 2 * var(--m));
-  /* The sheet keeps the height of its first page while another one shows in it. */
-  min-height: var(--kept, 0);
   max-height: calc(100% - 2 * var(--m));
   margin-inline: auto;
 }
 
-.menu-page {
+.menu-main {
   display: flex;
   flex-direction: column;
   gap: max(10px, 14 * var(--u));
@@ -85,27 +93,34 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-:is([data-layout='side'], [data-layout='tall']) .menu-main {
-  display: grid;
-  grid-template: auto auto minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 6fr);
-  gap: max(10px, 14 * var(--u)) max(14px, 20 * var(--u));
+/* Room for two columns: what is pressed, and beside it what is read. */
+@container menu (width >= 520px) {
+  .menu-main {
+    display: grid;
+    grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: max(28px, 40 * var(--u));
+  }
+  .menu-main > * {
+    grid-column: 1;
+  }
+  .menu-main > .menu-foot {
+    align-self: end;
+  }
+  .menu-main > .menu-more {
+    grid-area: 1 / 2 / -1;
+  }
 }
-:is([data-layout='side'], [data-layout='tall']) .menu-main > :is(.menu-game, .stage-play, .menu-foot) {
-  grid-column: 1;
-}
-:is([data-layout='side'], [data-layout='tall']) .menu-main > .menu-foot {
-  grid-row: 3;
-  align-self: end;
-}
-:is([data-layout='side'], [data-layout='tall']) .menu-main > .menu-tiles {
-  grid-area: 1 / 2 / 3;
-}
-:is([data-layout='side'], [data-layout='tall']) .menu-main > .menu-rows {
-  grid-area: 3 / 2;
-  align-self: end;
-}
+/* A phone on its side: the tiles stand over the words, or the left column would be too tall. */
 [data-layout='side'] .menu-main {
   --tile: 54px;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 6fr);
+  column-gap: max(14px, 20 * var(--u));
+}
+[data-layout='side'] .menu-main > .menu-tiles {
+  grid-area: 1 / 2 / 3;
+}
+[data-layout='side'] .menu-main > .menu-more {
+  grid-area: 3 / 2;
 }
 /* A small phone held upright: the whole menu still fits its height. */
 @media (max-height: 660px) {
@@ -114,7 +129,7 @@
     --in: 12px;
     --tile: 56px;
   }
-  [data-layout^='phone'] .menu-page {
+  [data-layout^='phone'] .menu-main {
     gap: 8px;
   }
   [data-layout^='phone'] .menu-tiles svg {
@@ -171,11 +186,6 @@
   flex: none;
   width: 100%;
 }
-.play-menu .stage-play > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6em;
-}
 
 .menu-tiles {
   container-type: inline-size;
@@ -227,6 +237,9 @@
   align-content: center;
   column-gap: 9px;
 }
+[data-layout='side'] .menu-tiles span {
+  font-size: min(var(--t-xs), 14px);
+}
 [data-layout='side'] .menu-tiles svg {
   grid-row: span 2;
   align-self: center;
@@ -249,18 +262,68 @@
   color: var(--color-ember);
 }
 
-.menu-rows button {
+/* What is read: rows under a small heading. */
+.menu-more {
+  display: flex;
+  flex-direction: column;
+  gap: max(10px, 14 * var(--u));
+  min-width: 0;
+  font-size: var(--t-s);
+}
+.menu-more h3 {
+  margin-bottom: max(4px, 5 * var(--u));
+  font-size: var(--t-xs);
+  font-weight: 640;
+  color: var(--color-muted);
+}
+/* The only line: under the heading. */
+.menu-facts {
+  padding-top: 3px;
+  border-top: 1px solid var(--color-line);
+}
+.menu-facts > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 100%;
-  height: max(var(--tap), 48 * var(--u));
-  font-weight: 640;
-  border-top: 1px solid var(--color-line);
-  cursor: pointer;
+  gap: 12px;
+  min-height: max(28px, 30 * var(--u));
 }
-.menu-rows svg {
-  color: var(--color-faint);
+.menu-more dt {
+  flex: none;
+  color: var(--color-muted);
+}
+.menu-more dd {
+  overflow: hidden;
+  font-weight: 640;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-more dd[data-on] {
+  color: var(--color-ok);
+}
+.menu-more kbd {
+  display: inline-block;
+  padding: 0.1em 0.55em;
+  font: inherit;
+  font-size: var(--t-xs);
+  background: rgb(255 255 255 / 0.09);
+  border: 1px solid var(--color-line);
+  border-radius: 7px;
+}
+.menu-more kbd + kbd {
+  margin-left: 6px;
+}
+/* Little height there. */
+[data-layout='side'] .menu-more {
+  --t-s: 13px;
+  --t-xs: 12px;
+  gap: 6px;
+}
+[data-layout='side'] .menu-more h3 {
+  margin-bottom: 2px;
+}
+[data-layout='side'] .menu-facts > div {
+  min-height: 24px;
 }
 
 .menu-foot {
@@ -284,7 +347,6 @@
   color: var(--color-muted);
 }
 .menu-foot .stage-btn {
-  --ctl: max(var(--tap), 46 * var(--u));
   padding-inline: 0.6em;
   background: rgb(255 255 255 / 0.06);
   backdrop-filter: none;
@@ -300,81 +362,9 @@
   border-color: color-mix(in srgb, var(--color-danger) 38%, transparent);
 }
 
-/* A page of the menu */
-.menu-back {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 0.5em;
-  min-height: max(var(--tap), 44 * var(--u));
-  font-size: var(--t-h);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  text-align: left;
-  cursor: pointer;
-}
-.menu-back svg {
-  color: var(--color-ember);
-}
-.menu-page-body {
-  min-height: 0;
-  overflow-y: auto;
-}
-[data-layout='side'] .menu-page-body {
-  columns: 2;
-  column-gap: 28px;
-}
-.menu-facts > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: max(36px, 42 * var(--u));
-  break-inside: avoid;
-  border-top: 1px solid var(--color-line);
-}
-.menu-facts + .menu-facts {
-  margin-top: max(12px, 18 * var(--u));
-}
-.menu-facts:empty {
-  display: none;
-}
-.menu-facts dt {
-  flex: none;
-  color: var(--color-muted);
-}
-.menu-facts dd {
-  overflow: hidden;
-  font-weight: 640;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.menu-facts dd[data-on] {
-  color: var(--color-ok);
-}
-.menu-facts kbd {
-  display: inline-block;
-  padding: 0.15em 0.6em;
-  font: inherit;
-  font-size: var(--t-xs);
-  font-weight: 640;
-  background: rgb(255 255 255 / 0.09);
-  border: 1px solid var(--color-line);
-  border-radius: 7px;
-}
-.menu-note {
-  margin-top: max(10px, 14 * var(--u));
-  font-size: var(--t-s);
-  line-height: 1.5;
-  color: var(--color-muted);
-}
-
 @media (hover: hover) {
   .menu-tiles button:hover {
     border-color: var(--color-line-hover);
-  }
-  .menu-rows button:hover svg {
-    color: var(--color-ink);
   }
   .play-menu .menu-end:hover {
     border-color: var(--color-danger);

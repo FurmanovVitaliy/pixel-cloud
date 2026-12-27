@@ -1,5 +1,4 @@
-import { ShieldCheck } from 'lucide-react'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
+import { ChevronRight, ShieldCheck } from 'lucide-react'
 
 const PARAGRAPHS = [
   'PixelCloud is a cloud gaming project: a game runs on a home PC, and you play it from a browser with a gamepad. The picture and the sound come to the browser as a live video stream; the gamepad goes back the other way.',
@@ -21,7 +20,7 @@ export function AboutContent() {
         <span>What the site keeps of your data</span>
         <small>Legal</small>
         <i aria-hidden>
-          <PixelArrow back />
+          <ChevronRight size={16} />
         </i>
       </a>
     </div>

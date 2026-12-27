@@ -3,8 +3,8 @@ import { authApi } from '@/shared/api/auth'
 import { isUnauthenticated } from '@/shared/api/client'
 import type { User } from '@/shared/api/types'
 
-// Whether the last visit ended logged in. The login itself is a cookie a script cannot see, and the home
-// page is the player's or a guest's by it: this lets the player's data be asked for beside the login.
+// Whether the last visit ended logged in. The login itself is a cookie a script cannot see, and the site's
+// first page depends on it: this lets the player's data be asked for beside the login.
 const SIGNED_IN = 'pixelcloud.signed-in'
 
 function remember(user: User | null) {

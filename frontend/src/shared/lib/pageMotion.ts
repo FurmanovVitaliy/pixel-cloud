@@ -1,6 +1,6 @@
 // Page motion is spatial, like a phone app: a pushed screen slides in from the right and the
 // one under it steps back, sections of the bar slide as a pager, and play rises as a sheet. The
-// home page is a threshold: the library is reached by falling through its frame (dive) and left
+// guests' first page is a threshold: the demo is reached by falling through its frame (dive) and left
 // by rising back out of it (surface). The sign-in screens do not slide: one form gives way to the
 // next in place, the mark standing still over them (swap).
 // The kind is decided from the two paths before React paints, so the view-transition
@@ -34,7 +34,7 @@ export type NavPath = { pathname: string; search: string; hash: string }
 // changes, in place (morph).
 const AUTH = new Set(['/login', '/tv', '/register', '/forgot-password', '/verify-email'])
 
-// The bar, left to right. Home is the mark at the leading edge; the account sits at the end.
+// The bar, left to right. The first page is the mark at the leading edge; the account sits at the end.
 function sectionIndex(path: string): number | null {
   if (path === '/') return 0
   if (path === '/library' || path === '/demo') return 1
@@ -44,7 +44,7 @@ function sectionIndex(path: string): number | null {
 }
 
 const isPlay = (path: string) => path.startsWith('/session/') || path.startsWith('/demo/session/')
-const isGame = (path: string) => path.startsWith('/game/') || path.startsWith('/demo/game/')
+const isGame = (path: string) => path.startsWith('/game/')
 
 export function coverName(id: string) {
   return `cover-${id}`
@@ -59,16 +59,18 @@ export function classifyNav(from: NavPath, to: NavPath): NavKind {
   if (isGame(b) && !isGame(a)) return 'push'
   if (isGame(a) && !isGame(b)) {
     const dest = sectionIndex(b)
-    // Back to the list or the home mark. A section further along the bar slides the other way.
+    // Back to the list or the mark. A section further along the bar slides the other way.
     if (dest === null || dest <= 1) return 'pop'
     return 'tab-forward'
   }
   if (AUTH.has(a) && AUTH.has(b)) return 'morph'
   // A sign-in screen on either side: the form changes in place.
   if (AUTH.has(a) || AUTH.has(b)) return 'swap'
-  // Into the library through the home page's frame, and back out of it.
-  if (a === '/' && (b === '/library' || b === '/demo')) return 'dive'
-  if (b === '/' && (a === '/library' || a === '/demo')) return 'surface'
+  // The first page sends a player on before it has shown anything.
+  if (a === '/' && b === '/library') return 'none'
+  // Into the demo through the first page's frame, and back out of it.
+  if (a === '/' && b === '/demo') return 'dive'
+  if (b === '/' && a === '/demo') return 'surface'
   const sa = sectionIndex(a)
   const sb = sectionIndex(b)
   if (sa !== null && sb !== null && sa !== sb) return sb > sa ? 'tab-forward' : 'tab-back'

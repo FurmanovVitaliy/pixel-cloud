@@ -1,4 +1,4 @@
-import { PixelArrow } from '@/shared/ui/PixelArrow'
+import { ChevronRight } from 'lucide-react'
 
 // What is open on a tab: one name at a time, so the list keeps to the screen. undefined until the
 // reader picks: the first of the tab is open then. The page keeps it, so the text that leaves on a
@@ -32,7 +32,7 @@ export function AskList({ title, items, open, onOpen }: Props) {
             {/* The gamepad walks to what has a tabindex. */}
             <summary tabIndex={0}>
               <i aria-hidden>
-                <PixelArrow back />
+                <ChevronRight size={16} />
               </i>
               {name}
             </summary>

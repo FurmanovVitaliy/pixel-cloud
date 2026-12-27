@@ -1,4 +1,4 @@
-/* A stage is a page drawn over a picture of the game: Home and the game's own page. --u is one pixel of
+/* A stage is a page drawn over a picture of the game: the game's own page and the session. --u is one pixel of
    the drawing each layout was made on (a desk's column of 1240, a tablet's of 688, a phone's of 350),
    and it follows the screen: its width or the height left by the navigation, whichever is scarcer.
    Every size on the page is a number of --u, so a layout grows and shrinks whole; what is read or
@@ -33,8 +33,6 @@ body:has(.stage) > .account-shade {
 
 .stage,
 body:has(.stage) > .account-shade {
-  --tap: 40px;
-
   --t-xs: max(0.75rem, 12 * var(--u));
   --t-s: max(0.8125rem, 13 * var(--u));
   --t-m: max(0.875rem, 14 * var(--u));
@@ -46,18 +44,13 @@ body:has(.stage) > .account-shade {
   --s-3: calc(16 * var(--u));
   --s-4: calc(24 * var(--u));
 
-  --ctl: max(var(--tap), 50 * var(--u));
-  --ctl-s: max(var(--tap), 44 * var(--u));
+  --ctl: max(var(--tap), 36 * var(--u));
+  /* A frame with a few choices in it, and what stands in its row. */
+  --track: max(var(--tap), 44 * var(--u));
 
   --stage-curve: 0.27;
   --stage-frame: calc(17 * var(--u));
-  --item: calc(var(--ctl-s) * var(--stage-curve));
-}
-@media (pointer: coarse) {
-  .stage,
-  body:has(.stage) > .account-shade {
-    --tap: 44px;
-  }
+  --item: calc(var(--track) * var(--stage-curve));
 }
 @supports (corner-shape: superellipse(1.5)) {
   .stage,
@@ -80,7 +73,6 @@ body:has(.stage) > .account-shade {
 .glass,
 .stage-btn,
 .stage-pin,
-.home-page-btn,
 .openers[data-look='tiles'] .opener {
   --color-line: rgb(255 255 255 / 0.15);
   --color-line-hover: rgb(255 255 255 / 0.32);
@@ -97,15 +89,6 @@ body:has(.stage) > .account-shade {
   --color-muted: var(--color-muted-lit);
   border-radius: var(--stage-frame);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09);
-}
-.glass :is(.journal-search, .journal-composer) {
-  background: color-mix(in srgb, var(--color-shade) 30%, transparent);
-}
-.glass :is(.journal-add, .journal-done button:not([type='submit']), .journal-switch[aria-checked='false'] i) {
-  background: rgb(255 255 255 / 0.1);
-}
-.glass .journal-left {
-  background: color-mix(in srgb, var(--color-ember) 11%, transparent);
 }
 
 /* What can be done with the game */
@@ -126,21 +109,13 @@ body:has(.stage) > .account-shade {
     transform var(--dur-1) var(--ease-out-expo);
 }
 .stage-play {
-  justify-content: space-between;
-  gap: var(--s-3);
+  gap: 0.6em;
   padding-inline: 1.2em;
   background: var(--color-ember);
   color: var(--color-ground);
-  font-size: var(--t-l);
+  font-size: var(--t-m);
   font-weight: 780;
   letter-spacing: -0.02em;
-}
-/* Whole pixels of its own grid at every size. */
-.stage-play svg,
-.ach-view svg {
-  flex: none;
-  width: max(16px, round(down, 17 * var(--u), 8px));
-  height: auto;
 }
 .stage-btn {
   gap: 0.6em;
@@ -156,7 +131,7 @@ body:has(.stage) > .account-shade {
 .stage-pin {
   flex: none;
   width: var(--ctl);
-  font-size: var(--t-l);
+  font-size: var(--t-m);
   color: var(--color-muted);
 }
 .stage-pin[aria-pressed='true'] {
@@ -171,7 +146,7 @@ body:has(.stage) > .account-shade {
   .stage-play:hover {
     background: color-mix(in srgb, var(--color-ember), white 21%);
   }
-  .stage :is(.stage-btn:enabled, a.stage-btn, .stage-pin, .home-page-btn:enabled, .opener):hover {
+  .stage :is(.stage-btn:enabled, a.stage-btn, .stage-pin, .opener):hover {
     border-color: var(--color-line-hover);
   }
   .stage-pin[aria-pressed='false']:hover {

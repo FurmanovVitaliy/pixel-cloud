@@ -2,19 +2,17 @@ import { Lock } from 'lucide-react'
 import { rarityOf } from '@/entities/game'
 import type { SteamAchievement } from '@/shared/api/types'
 
-function dateOf(seconds: number, full: boolean) {
+function dateOf(seconds: number) {
   const at = new Date(seconds * 1000)
-  const year = full || at.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined
-  const day = at.toLocaleDateString([], { month: 'short', day: 'numeric', year })
-  return full ? day + ' · ' + at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : day
+  const day = at.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+  return day + ' · ' + at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 }
 
-// One achievement: short in the block on Home, full in the list of all.
-export function AchievementRow({ item, full = false }: { item: SteamAchievement; full?: boolean }) {
+export function AchievementRow({ item }: { item: SteamAchievement }) {
   const icon = item.unlocked ? item.icon : item.iconLocked || item.icon
   const rarity = item.rarity === undefined ? null : rarityOf(item.rarity)
   return (
-    <li className="ach-row" data-full={full || undefined}>
+    <li className="ach-row">
       <span className="ach-icon">
         {icon && <img src={icon} alt="" loading="lazy" />}
         {!item.unlocked && (
@@ -30,11 +28,10 @@ export function AchievementRow({ item, full = false }: { item: SteamAchievement;
       <div className="ach-side tabular">
         {rarity && (
           <span data-rarity={rarity}>
-            <em>{item.rarity!.toFixed(1)}%</em>
-            {full && ' ' + rarity}
+            <em>{item.rarity!.toFixed(1)}%</em> {rarity}
           </span>
         )}
-        {!!item.unlocked && !!item.unlockedAt && <time>{dateOf(item.unlockedAt, full)}</time>}
+        {!!item.unlocked && !!item.unlockedAt && <time>{dateOf(item.unlockedAt)}</time>}
       </div>
     </li>
   )

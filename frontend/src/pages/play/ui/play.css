@@ -116,7 +116,7 @@
   color: var(--color-ink);
   pointer-events: none;
 }
-.play-over > :is(.play-cover, .play-menu, .menu-shade, .play-type) {
+.play-over > :is(.play-cover, .play-menu, .menu-shade) {
   pointer-events: auto;
 }
 .play-cover {
@@ -219,7 +219,6 @@
 
 /* What the page has to say over the game */
 .play-notice,
-.play-type,
 .play-nopad {
   position: absolute;
   left: 50%;
@@ -230,15 +229,10 @@
 @keyframes play-notice {
   from {
     opacity: 0;
-    transform: translateY(var(--rise, 10px));
+    transform: translateY(10px);
   }
 }
-.play-type {
-  --rise: -10px;
-  top: calc(var(--rim) + var(--tap) + 14px);
-}
-.play-notice,
-.play-type {
+.play-notice {
   background: color-mix(in srgb, var(--color-ground) 86%, transparent);
 }
 .play-notice,
@@ -286,62 +280,6 @@
   justify-content: center;
 }
 
-.play-type {
-  --wide: 460px;
-  --ctl: var(--ctl-s);
-  padding: 18px;
-}
-.play-type label {
-  font-size: var(--t-l);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.play-type input {
-  display: block;
-  width: 100%;
-  height: 48px;
-  margin-top: 12px;
-  padding-inline: 16px;
-  /* Under 16px Safari on a phone zooms the page into the field. */
-  font-size: max(16px, var(--t-m));
-  background: color-mix(in srgb, var(--color-shade) 42%, transparent);
-  border: 1px solid var(--color-line);
-  border-radius: calc(48px * var(--stage-curve));
-}
-.play-type input:focus {
-  border-color: var(--color-focus);
-}
-.play-type input[aria-invalid='true'] {
-  border-color: var(--color-danger);
-}
-.play-type p {
-  min-height: 3em;
-  margin-top: 8px;
-  font-size: var(--t-s);
-  line-height: 1.5;
-  color: var(--color-muted);
-}
-.play-type p[data-error] {
-  color: var(--color-danger);
-}
-.play-type div {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 10px;
-}
-.play-type .play-send {
-  background: var(--color-ember);
-  border-color: transparent;
-  color: var(--color-ground);
-  font-weight: 760;
-}
-@supports (corner-shape: superellipse(1.5)) {
-  .play-type input {
-    corner-shape: superellipse(1.5);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .play-video,
   .play-chrome,
@@ -351,7 +289,6 @@
   }
   .play-picture > div,
   .play-notice,
-  .play-type,
   .play-nopad {
     animation: none;
   }

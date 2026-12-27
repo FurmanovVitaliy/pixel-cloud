@@ -2,7 +2,6 @@ import {
   Activity,
   Film,
   Gamepad2,
-  Keyboard,
   Maximize,
   Mic,
   MicOff,
@@ -19,7 +18,6 @@ export interface MenuControls {
   fullscreen?: { on: boolean; toggle: () => void }
   frameRate?: { value: FrameRate; next: () => void }
   resolution?: { value: Resolution; next: () => void }
-  type?: () => void
   mic?: ReturnType<typeof useMicrophone>
   touch?: { shown: boolean; toggle: () => void; edit: () => void }
 }
@@ -38,7 +36,7 @@ const STATS: Record<StatsLevel, string> = { off: 'Off', compact: 'Short', full: 
 const MIC = { off: 'Off', on: 'On', asking: 'Asking', denied: 'Not allowed' }
 
 // tilesOf is what this device can switch during a game, in the order of how often it is needed.
-function tilesOf({ stats, fullscreen, frameRate, resolution, type, mic, touch }: MenuControls): Tile[] {
+function tilesOf({ stats, fullscreen, frameRate, resolution, mic, touch }: MenuControls): Tile[] {
   const tiles: Tile[] = []
   if (mic)
     tiles.push({
@@ -86,7 +84,6 @@ function tilesOf({ stats, fullscreen, frameRate, resolution, type, mic, touch }:
       on: resolution.value !== 'auto',
       title: 'Takes effect from the next game',
     })
-  if (type) tiles.push({ name: 'Type text', value: 'Open', icon: Keyboard, act: type })
   if (touch) {
     tiles.push({
       name: 'Touch gamepad',

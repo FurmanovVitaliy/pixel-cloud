@@ -32,7 +32,6 @@ vi.mock('@/features/play/model/usePlaySession', () => ({
     inputStatus: () => ({ channel: 'none', sent: 0 }),
     streamStatus: () => ({ state: '', candidate: '' }),
     endSession: page.endSession,
-    sendText: () => false,
     sendInput: () => false,
     cursor: { current: null },
   }),

@@ -21,8 +21,6 @@ it('keeps a search or a hash on the same page still', () => {
 it('pushes a game and pops back to its list', () => {
   expect(classifyNav(at('/library'), at('/game/1'))).toBe('push')
   expect(classifyNav(at('/game/1'), at('/library'))).toBe('pop')
-  expect(classifyNav(at('/demo'), at('/demo/game/1'))).toBe('push')
-  expect(classifyNav(at('/demo/game/1'), at('/demo'))).toBe('pop')
   expect(classifyNav(at('/game/1'), at('/'))).toBe('pop')
 })
 
@@ -34,11 +32,13 @@ it('slides the bar in the direction of the section', () => {
   expect(classifyNav(at('/game/1'), at('/account'))).toBe('tab-forward')
 })
 
-it('falls through the home page into the library and rises back out of it', () => {
-  expect(classifyNav(at('/'), at('/library'))).toBe('dive')
+it('falls through the first page into the demo and rises back out of it', () => {
   expect(classifyNav(at('/'), at('/demo'))).toBe('dive')
-  expect(classifyNav(at('/library'), at('/'))).toBe('surface')
   expect(classifyNav(at('/demo'), at('/'))).toBe('surface')
+})
+
+it('sends a player from the first page to the library without a move', () => {
+  expect(classifyNav(at('/'), at('/library'))).toBe('none')
 })
 
 it('changes the sign-in forms in place instead of sliding them', () => {

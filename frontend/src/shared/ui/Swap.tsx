@@ -3,7 +3,7 @@ import './swap.css'
 
 type Layer = { id: string; node: ReactNode }
 
-// Content that changes (the game's on Home) while the frame around it stands still. The old content starts
+// Content that changes (another game's) while the frame around it stands still. The old content starts
 // to leave at once, whether or not the next is ready (id is undefined until then), and the two pass
 // each other in one place: the parent is a .swaps, or a grid of one cell.
 export function Swap({

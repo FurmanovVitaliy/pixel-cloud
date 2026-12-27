@@ -7,7 +7,7 @@ import { RollText } from '@/shared/ui/RollText'
 import { AuthTitle } from '@/widgets/auth-scene'
 import type { Collection } from '../model/useCollection'
 import { Achievements } from './Achievements'
-import { Actions, Artwork, Facts } from './Artwork'
+import { Actions, Facts } from './Artwork'
 import { Gallery } from './Gallery'
 import './details.css'
 
@@ -42,10 +42,9 @@ export function Details({ shelf, steam }: { shelf: Collection; steam?: SteamLibr
     <article className="lib-details">
       <div ref={pane} className="lib-info" data-pad-scroll>
         <header>
-          <Artwork game={game} shelf={shelf} shared fade />
           <div className="lib-name">
             <div aria-live="polite" className="auth-heading" title={game.name}>
-              <AuthTitle key={game.id} title={game.name} fit />
+              <AuthTitle key={game.id} title={game.name} fit="line" />
             </div>
             <Facts key={game.id} game={game} full />
           </div>

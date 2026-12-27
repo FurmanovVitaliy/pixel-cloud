@@ -76,7 +76,5 @@ export function filterGames(games: Game[], f: Filters, sort: SortKey): Game[] {
   return found.sort(by[sort])
 }
 
-export const releaseYear = (g: Game) => g.releaseDate || null
-
 // IGDB age ratings come as "unknown" when absent.
 export const ageTag = (g: Game) => (g.ageRating && g.ageRating !== 'unknown' ? g.ageRating : null)

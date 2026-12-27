@@ -1,14 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useCurrentPlay } from '@/entities/game'
 import { demoApi } from '@/shared/api/demo'
-import type { Catalog, Game, User } from '@/shared/api/types'
+import { gamesApi } from '@/shared/api/games'
+import type { Catalog, Game, SteamLibrary, User } from '@/shared/api/types'
 import { useGamepad } from '@/shared/pad/useGamepad'
 import { Nav } from './Nav'
 
-vi.mock('@/entities/game', () => ({ useCurrentPlay: vi.fn(() => null) }))
+vi.mock('@/entities/game', async (actual) => ({
+  ...(await actual<typeof import('@/entities/game')>()),
+  useCurrentPlay: vi.fn(() => null),
+}))
 vi.mock('@/shared/pad/useGamepad', () => ({ useGamepad: vi.fn(() => null) }))
 
 const player: User = {
@@ -53,13 +57,11 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
-function open(path: string, user: User | null, dock = false, games: Game[] = []) {
+function open(path: string, user: User | null, dock = false, games: Game[] = [], steam?: SteamLibrary) {
   setViewport(dock)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(['me'], user)
-  if (games.length > 0) {
-    client.setQueryData<Catalog>(['catalog'], { games, mode: 'MODE_CIRCLE' })
-  }
+  client.setQueryData<Catalog>(['catalog'], { games, mode: steam ? 'MODE_STEAM' : 'MODE_CIRCLE', steam })
   const router = createMemoryRouter(
     [
       { path: '/', element: <Nav /> },
@@ -77,13 +79,30 @@ function open(path: string, user: User | null, dock = false, games: Game[] = [])
   )
 }
 
-it('shows Home, Library, Details and Account on desktop and stays quiet without a gamepad', () => {
+it('shows Library, About and Account on desktop and stays quiet without a gamepad', () => {
   open('/library', player)
-  expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/')
+  expect(screen.queryByRole('link', { name: 'Home' })).toBeNull()
+  expect(screen.getByRole('link', { name: 'PixelCloud home' }).getAttribute('href')).toBe('/library')
   expect(screen.getByRole('link', { name: 'Library' }).getAttribute('aria-current')).toBe('page')
-  expect(screen.getByRole('link', { name: 'Details' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'About' }).getAttribute('href')).toBe('/details')
   expect(screen.getByRole('link', { name: 'Account (alice)' })).toBeTruthy()
   expect(screen.queryByText(/No gamepad/i)).toBeNull()
+  expect(screen.queryByRole('button', { name: /Steam/ })).toBeNull()
+})
+
+it('tells when Steam was last asked and asks it again', async () => {
+  const minutesAgo = (n: number) => String(Math.floor(Date.now() / 1000) - n * 60)
+  const steam: SteamLibrary = { linked: true, visible: true, unavailable: false, refreshedAt: minutesAgo(26) }
+  const refresh = vi.spyOn(gamesApi, 'refreshSteam').mockResolvedValueOnce({ ...steam, refreshedAt: minutesAgo(0) })
+  open('/details', player, false, [], steam)
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh the Steam library. Steam · 26 min ago' }))
+  expect(await screen.findByText('Steam · just now')).toBeTruthy()
+  expect(refresh).toHaveBeenCalledOnce()
+})
+
+it('leaves what is wrong with Steam to the library', () => {
+  open('/library', player, false, [], { linked: true, visible: false, unavailable: false })
+  expect(screen.queryByRole('button', { name: /Steam/ })).toBeNull()
 })
 
 it('shows connected gamepad name and live Resume pill when a session is active', () => {
@@ -122,9 +141,9 @@ it('renders the bottom dock with equal tabs and floating Resume on portrait phon
   expect(nav.className).toContain('site-dock')
   expect(nav.hasAttribute('data-pad-skip')).toBe(true)
   expect(nav.hasAttribute('data-pad-keep-focus')).toBe(true)
-  expect(screen.getByRole('link', { name: 'Home' })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Home' })).toBeNull()
   expect(screen.getByRole('link', { name: 'Library' }).getAttribute('aria-current')).toBe('page')
-  expect(screen.getByRole('link', { name: 'Details' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'About' })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Account' })).toBeTruthy()
   await waitFor(() => expect(screen.getByRole('link', { name: 'Resume Hades' })).toBeTruthy())
 })

@@ -20,7 +20,7 @@ const ACCOUNT_OPEN: QA = [
 const GENERAL: QA[] = [
   [
     'What do I need to play?',
-    'A browser and a gamepad. Connect the gamepad before you start and press any button on it so the browser sees it. Keyboard and mouse do not control games yet; for a name or a chat line, press “Type text” in the game.',
+    'A browser and a gamepad. Connect the gamepad before you start and press any button on it so the browser sees it. A keyboard and a mouse play too: their keys go to the game, a click on the picture gives it the mouse, and Esc lets go of it.',
   ],
   [
     'Where do the games run?',
@@ -32,7 +32,7 @@ const GENERAL: QA[] = [
   ],
   [
     'What happens if the connection drops?',
-    'The game pauses and waits for you for 5 minutes. Open the page again — or press “Back to your game” on the home page — and it continues where you left it.',
+    'The game pauses and waits for you for 5 minutes. Open the page again — or press “Resume” beside the site’s menu — and it continues where you left it.',
   ],
   [
     'How do I quit a game?',

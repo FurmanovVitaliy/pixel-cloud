@@ -1,11 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, Link2, RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { gamesApi } from '@/shared/api/games'
-import type { Catalog, SteamLibrary } from '@/shared/api/types'
+import type { SteamLibrary } from '@/shared/api/types'
 import { ago, refreshedAt } from '@/entities/game'
 import { useSteamLink } from '../model/useSteamLink'
+import { useSteamRefresh } from '../model/useSteamRefresh'
 
 // Where a player opens the games of their Steam profile to the hub.
 export const STEAM_PRIVACY_URL = 'https://steamcommunity.com/my/edit/settings'
@@ -24,14 +23,11 @@ export function PrivacyLink({ short = false }: { short?: boolean }) {
 }
 
 // SteamBar tells the player of the steam mode where their Steam games stand: not linked, a
-// hidden profile, Steam silent, or when the list was last asked for.
+// hidden profile, Steam silent, or when the list was last asked for. The last of these is for a phone held
+// upright: elsewhere the bar has it (SteamChip).
 export function SteamBar({ steam }: { steam?: SteamLibrary }) {
-  const queryClient = useQueryClient()
   const link = useSteamLink()
-  const refresh = useMutation({
-    mutationFn: gamesApi.refreshSteam,
-    onSuccess: (lib) => queryClient.setQueryData<Catalog>(['catalog'], (c) => (c ? { ...c, steam: lib } : c)),
-  })
+  const refresh = useSteamRefresh()
   const refreshButton = (label: string) => (
     <button className="lib-tool" disabled={refresh.isPending} onClick={() => refresh.mutate()}>
       <RefreshCw className={`size-3.5 ${refresh.isPending ? 'animate-spin' : ''}`} aria-hidden /> {label}
@@ -67,9 +63,8 @@ export function SteamBar({ steam }: { steam?: SteamLibrary }) {
   }
   const when = refreshedAt(steam)
   return (
-    // One quiet line short enough to stay one line on a phone: what it is, and a text action to
-    // renew it; no frame beside the tabs. On a phone it spans the screen under the tabs.
-    <p className="flex items-center justify-end gap-x-3 text-[13px] whitespace-nowrap text-muted compact:justify-between">
+    // One quiet line under the tabs, across the screen: what it is, and a text action to renew it.
+    <p className="flex items-center justify-between gap-x-3 text-[13px] whitespace-nowrap text-muted">
       <span title="Your Steam library">Steam{when && <> · {ago(when)}</>}</span>
       <button
         type="button"
@@ -79,10 +74,6 @@ export function SteamBar({ steam }: { steam?: SteamLibrary }) {
       >
         <RefreshCw className={`size-3.5 ${refresh.isPending ? 'animate-spin' : ''}`} aria-hidden /> Refresh
       </button>
-      <span aria-hidden className="text-faint compact:hidden">
-        ·
-      </span>
-      <PrivacyLink short />
     </p>
   )
 }

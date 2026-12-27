@@ -1,5 +1,5 @@
+import { ChevronLeft } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 
 export function AuthSwitch() {
   const { pathname } = useLocation()
@@ -8,7 +8,7 @@ export function AuthSwitch() {
     <nav className="auth-switch" aria-label="Account">
       {pathname === '/forgot-password' ? (
         <Link to="/login">
-          <PixelArrow back /> Back to log in
+          <ChevronLeft aria-hidden size={16} /> Back to log in
         </Link>
       ) : (
         <>

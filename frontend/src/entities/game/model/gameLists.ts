@@ -1,9 +1,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 
-// The player's own lists of games, kept in this browser: the pinned ones and the last launched.
+// The games the player pinned, kept in this browser.
 const PIN_PREFIX = 'pixelcloud.library.pins.'
-const RECENT_PREFIX = 'pixelcloud.home.recent.'
-const MAX_RECENT = 12
 
 const listeners = new Set<() => void>()
 const listCache = new Map<string, { raw: string | null; value: string[] }>()
@@ -74,24 +72,4 @@ export function usePins(username?: string) {
   )
   const set = useMemo(() => new Set(ids), [ids])
   return { ids, set, toggle }
-}
-
-// Local launch history so recently started titles surface immediately on Home.
-export function useRecentGames(username?: string) {
-  const key = RECENT_PREFIX + username
-  const ids = useSyncExternalStore(
-    subscribe,
-    () => (username ? readIdList(key) : EMPTY_LIST),
-    () => EMPTY_LIST,
-  )
-  const record = useCallback(
-    (id: string) => {
-      if (!username) return
-      const current = readIdList(key)
-      const next = [id, ...current.filter((item) => item !== id)].slice(0, MAX_RECENT)
-      writeIdList(key, next)
-    },
-    [key, username],
-  )
-  return { ids, record }
 }

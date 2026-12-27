@@ -1,8 +1,7 @@
 import { playDuration } from '@/entities/game'
-import { Clock3, Server } from 'lucide-react'
+import { ChevronRight, Clock3, Server } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { AccountPanel } from './AccountPanel'
 import { onTvApp } from '@/shared/lib/tvApp'
 import { sized } from '@/shared/api/games'
@@ -157,9 +156,7 @@ function FeaturedGame({ stats, games }: { stats: PlayerStats; games: Game[] }) {
           <span className="text-[13px] text-muted">Play to unlock your first badge.</span>
         ) : null}
       </span>
-      <span className="relative text-ember">
-        <PixelArrow compact />
-      </span>
+      <ChevronRight aria-hidden size={20} className="relative shrink-0 text-ember" />
     </Link>
   )
 }

@@ -9,6 +9,7 @@ import {
   playState,
   REFRESH_MS,
   starsOf,
+  steamTells,
   storedShow,
   storedSwitch,
   storeShow,
@@ -63,7 +64,7 @@ export function LibraryPage() {
   // In the steam mode the player sees their own games first, once Steam told which they are.
   const owned = all.filter((g) => states.get(g.id) === 'owned').length
   // An empty library has nothing to split into the player's games and the rest.
-  const canFilter = mode === 'MODE_STEAM' && steam?.linked && steam.visible && !steam.unavailable && all.length > 0
+  const canFilter = mode === 'MODE_STEAM' && steamTells(steam) && all.length > 0
   // The next visit's skeleton draws the switch's row only if this one had it.
   const loaded = !games.isPending && !games.isError
   useEffect(() => {
@@ -200,12 +201,13 @@ export function LibraryPage() {
             icon={<ArrowDownUp size={17} aria-hidden />}
           />
         )}
-        <ViewPicker compact />
-        <LibrarySettings sort={sort} onSort={pickSort} />
+        <ViewPicker />
+        <LibrarySettings />
       </div>
       <div className="lib-notices">
         {mode === 'MODE_STEAM' && loaded && (
-          <div className={canFilter ? 'ml-auto' : 'w-full'}>
+          // While all is well the bar tells it; a phone held upright has no bar.
+          <div className={steamTells(steam) ? 'hidden dock:block' : 'w-full'}>
             <SteamBar steam={steam} />
           </div>
         )}

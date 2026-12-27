@@ -6,33 +6,26 @@ import { PLAY_ASK } from '@/features/play'
 import { sized, steamStoreUrl } from '@/shared/api/games'
 import type { Game } from '@/shared/api/types'
 import { coverName } from '@/shared/lib/pageMotion'
-import { FadeImage } from '@/shared/ui/FadeImage'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { Swap } from '@/shared/ui/Swap'
 import type { Collection } from '../model/useCollection'
 
 type Item = { game: Game; shelf: Collection }
 
-// fade is for a cover whose game changes in place.
-export function Artwork({ game, shelf, shared = false, fade = false }: Item & { shared?: boolean; fade?: boolean }) {
+export function Artwork({ game, shelf, shared = false }: Item & { shared?: boolean }) {
   const [broken, setBroken] = useState('')
   const live = shelf.play?.gameId === game.id
   const locked = !canPlay(shelf.states.get(game.id) ?? 'open') && !live
   const art = (
     <span className="lib-art" data-locked={locked || undefined}>
       {game.posterUrl && broken !== game.posterUrl ? (
-        fade ? (
-          <FadeImage src={sized(game.posterUrl, 'cover_big_2x')} onError={() => setBroken(game.posterUrl)} />
-        ) : (
-          <img
-            src={sized(game.posterUrl, shared ? 'cover_big_2x' : 'cover_big')}
-            loading="lazy"
-            fetchPriority={shelf.current === game ? 'high' : undefined}
-            alt=""
-            draggable={false}
-            onError={() => setBroken(game.posterUrl)}
-          />
-        )
+        <img
+          src={sized(game.posterUrl, shared ? 'cover_big_2x' : 'cover_big')}
+          loading="lazy"
+          fetchPriority={shelf.current === game ? 'high' : undefined}
+          alt=""
+          draggable={false}
+          onError={() => setBroken(game.posterUrl)}
+        />
       ) : (
         <span className="grid h-full place-content-center justify-items-center gap-2 p-2 text-center text-sm font-bold text-muted">
           <ImageOff aria-hidden />
@@ -109,18 +102,21 @@ export function PinGame({ game, shelf }: Item) {
   )
 }
 
+// In Split they close the row of the name, with Play at its right edge.
 export function Actions({ game, shelf }: Item) {
   const intent = useGameIntent(game)
   const resume = shelf.play?.gameId === game.id
   const state = shelf.states.get(game.id) ?? 'open'
   const store = state === 'not-owned' && !!game.steamAppId
+  const reel = shelf.view === 'Reel'
   return (
-    <div className="lib-actions" data-pad-landing={shelf.view === 'Reel' || undefined}>
+    <div className="lib-actions" data-pad-landing={reel || undefined}>
+      {!reel && <PinGame game={game} shelf={shelf} />}
       <div className="lib-main swaps">
         <Swap id={resume ? 'resume' : canPlay(state) ? 'play' : store ? 'store' : state}>
           {resume || canPlay(state) ? (
             <Link to={'/session/' + game.id} state={PLAY_ASK} className="auth-submit" data-resume={resume || undefined}>
-              {resume ? 'Resume' : 'Play now'} <PixelArrow compact />
+              {resume ? 'Resume' : 'Play now'}
             </Link>
           ) : store ? (
             <a href={steamStoreUrl(game.steamAppId!)} className="lib-tool" target="_blank" rel="noreferrer">
@@ -134,10 +130,14 @@ export function Actions({ game, shelf }: Item) {
           )}
         </Swap>
       </div>
-      <Link className="lib-tool" to={'/game/' + game.id} {...intent}>
-        {shelf.view === 'Reel' ? 'Game details' : 'Full page'}
-      </Link>
-      <PinGame game={game} shelf={shelf} />
+      {reel && (
+        <>
+          <Link className="lib-tool" to={'/game/' + game.id} {...intent}>
+            Game details
+          </Link>
+          <PinGame game={game} shelf={shelf} />
+        </>
+      )}
     </div>
   )
 }

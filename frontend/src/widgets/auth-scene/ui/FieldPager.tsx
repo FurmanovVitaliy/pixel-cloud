@@ -1,5 +1,5 @@
+import { ChevronLeft } from 'lucide-react'
 import { useLayoutEffect, useState, type RefObject } from 'react'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 
 // If the keyboard leaves room for just one row, keep the same form and the browser's
 // tab order. Following focus also covers autofill, keyboard Next and validation errors.
@@ -50,7 +50,7 @@ export function FieldPager({ body }: { body: RefObject<HTMLDivElement | null> })
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => go(index - 1)}
       >
-        <PixelArrow back />
+        <ChevronLeft aria-hidden size={18} />
       </button>
       <span>
         {index + 1}/{count}
@@ -62,7 +62,7 @@ export function FieldPager({ body }: { body: RefObject<HTMLDivElement | null> })
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => go(index + 1)}
         >
-          Next <PixelArrow />
+          Next
         </button>
       )}
     </div>

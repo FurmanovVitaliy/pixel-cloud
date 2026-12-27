@@ -10,7 +10,6 @@ import { touchPad } from '@/shared/pad/touchPad'
 import { parseCursor, type CursorMessage } from '../input/cursor'
 import { micAsked } from '../input/microphone'
 import { parseRumble, playRumble } from '../input/rumble'
-import { textMessage } from '../input/text'
 import { parseBrake } from '../rate/bitrate'
 import type { FrameRate } from '../rate/frameRate'
 import { loadResolution, screenPixels, screenToSend } from '../rate/resolution'
@@ -244,15 +243,6 @@ export function usePlaySession(
 
   const streamStatus = useCallback(() => streamInfo.current, [])
 
-  // sendText asks the station to type the text into the game; false while the input
-  // channel is not open.
-  const sendText = useCallback((text: string) => {
-    const ch = channel.current
-    if (!ch || ch.readyState !== 'open') return false
-    ch.send(textMessage(text))
-    return true
-  }, [])
-
   // sendInput gives the station a key or the mouse on the input channel (keyboard.ts); false while
   // the channel is not open.
   const sendInput = useCallback((data: string) => {
@@ -281,7 +271,6 @@ export function usePlaySession(
     saving,
     inputStatus,
     streamStatus,
-    sendText,
     sendInput,
     endSession,
     cursor,

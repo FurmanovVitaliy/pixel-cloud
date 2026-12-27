@@ -375,9 +375,10 @@
 }
 .play-card .press,
 .play-card input {
-  border-radius: calc(48px * var(--stage-curve));
+  border-radius: calc(44px * var(--stage-curve));
 }
 .play-card .press {
+  min-height: 44px;
   text-transform: none;
   letter-spacing: 0;
   box-shadow: none;

@@ -87,7 +87,7 @@ const COUNT = { '--tabs': TABS.length } as CSSProperties
 function Columns({ open }: { open: Open }) {
   return (
     <div className="info info-columns" style={COUNT}>
-      <h1 className="sr-only">Details</h1>
+      <h1 className="sr-only">About</h1>
       {TABS.map((t) => (
         <section key={t.id} id={t.id}>
           <header className="info-title">
@@ -159,7 +159,7 @@ function Tabs({ open }: { open: Open }) {
     // The layout keeps the page to the screen and the sections stay put: only the text scrolls.
     // On a wide screen the sections are a list beside the text, on a narrow one a switch above it.
     <div className="info">
-      <nav aria-label="Details sections" className="info-tabs">
+      <nav aria-label="About sections" className="info-tabs">
         {/* The picked tab is marked by a raised layer that flows to it (useSegmentMarker), and in
             the list by the amber pixel as well. */}
         <div data-pad-tabs className="info-track" style={COUNT}>

@@ -28,20 +28,25 @@
 }
 .hud-pill > i {
   flex: none;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   margin-right: 9px;
-  background: var(--color-faint);
-  transition: background-color var(--dur-3);
+  color: var(--color-faint);
+  background: currentcolor;
+  border-radius: 50%;
+  transition: color var(--dur-3);
+}
+.hud-pill > i[data-health] {
+  box-shadow: 0 0 8px currentcolor;
 }
 .hud-pill > i[data-health='good'] {
-  background: var(--color-ok);
+  color: var(--color-ok);
 }
 .hud-pill > i[data-health='fair'] {
-  background: var(--color-ember);
+  color: var(--color-ember);
 }
 .hud-pill > i[data-health='bad'] {
-  background: var(--color-danger);
+  color: var(--color-danger);
 }
 .hud-pill > b {
   font-weight: 760;

@@ -16,7 +16,7 @@ import './achievements.css'
 
 type Query = ReturnType<typeof useAchievements>
 
-export function Updated({ query, words }: { query: Query; words?: string }) {
+function Updated({ query }: { query: Query }) {
   return (
     <button
       type="button"
@@ -25,7 +25,7 @@ export function Updated({ query, words }: { query: Query; words?: string }) {
       disabled={query.isFetching}
       onClick={() => void query.refetch()}
     >
-      <span>{words ?? 'Updated ' + ago(new Date(query.dataUpdatedAt))}</span>
+      <span>{'Updated ' + ago(new Date(query.dataUpdatedAt))}</span>
       <RefreshCw aria-hidden data-busy={query.isFetching || undefined} />
     </button>
   )
@@ -35,14 +35,9 @@ export function Running({ values }: { values: number[] }) {
   return useCounting(values).shown.join('/')
 }
 
-export function Progress({ data }: { data?: SteamAchievements }) {
+export function Progress({ data }: { data: SteamAchievements }) {
   return (
-    <progress
-      className="ach-progress"
-      aria-label="Achievements unlocked"
-      max={data?.total ?? 1}
-      value={data?.unlocked ?? 0}
-    />
+    <progress className="ach-progress" aria-label="Achievements unlocked" max={data.total} value={data.unlocked ?? 0} />
   )
 }
 
@@ -91,7 +86,7 @@ function List({ query, data }: { query: Query; data: SteamAchievements }) {
       </div>
       <ul className="ach-list" style={{ '--rows': data.items?.length ?? 0 } as CSSProperties}>
         {found.map((item, i) => (
-          <AchievementRow key={item.name + i} item={item} full />
+          <AchievementRow key={item.name + i} item={item} />
         ))}
       </ul>
       {found.length === 0 && <p className="ach-none">Nothing found.</p>}

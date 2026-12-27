@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ViewTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { keepLoaded, pictureLoaded } from '@/entities/game'
 import { useSwipe } from '@/shared/lib/useSwipe'
 import { PadHint } from '@/shared/pad/PadHint'
 import { usePageSettled } from '@/shared/lib/pageMotion'
@@ -9,6 +10,8 @@ const AUTOPLAY_MS = 5000
 // A swipe past this share of the frame, or a flick this fast, turns the screenshot.
 const TURN_SHARE = 0.2
 const FLICK_PX_PER_MS = 0.35
+// --dur-crossfade: how long a shot takes to come up.
+const FADE_MS = 900
 // The gap between two shots side by side under the finger, and their way to rest once it lifts.
 const GAP_PX = 16
 const SETTLE = 'transform var(--dur-4) var(--ease-nav)'
@@ -27,12 +30,16 @@ export function ScreenshotCarousel({
   onChange,
   // The library cover flies into this frame. Other cards stay in the page snapshot.
   transitionName,
+  // That cover's picture. It stays in the frame until the first shot is here: the move from the library
+  // never waits for a full-size picture from the network.
+  cover,
 }: {
   images: string[]
   title: string
   start?: number
   onChange?: (index: number) => void
   transitionName?: string
+  cover?: string
 }) {
   const [index, setIndex] = useState(start)
   // The shot shown before, kept while it fades out.
@@ -41,6 +48,18 @@ export function ScreenshotCarousel({
   const [paused, setPaused] = useState(false)
   const [reduced] = useState(reducedMotion)
   const count = images.length
+  // The shot it opens on shows at once when it has been here before. Otherwise it comes up over the cover,
+  // once the page has come in: its decoding and its fade would take frames from the move.
+  const [opening] = useState(images[start])
+  const [warm] = useState(() => pictureLoaded(opening))
+  const [arrived, setArrived] = useState(false)
+  const open = warm || (arrived && settled)
+  const [covered, setCovered] = useState(!!cover)
+  useEffect(() => {
+    if (!open || !settled) return
+    const timer = window.setTimeout(() => setCovered(false), FADE_MS)
+    return () => window.clearTimeout(timer)
+  }, [open, settled])
   // A swipe moves the shots straight under the finger; after it the frame shows the new one at
   // once, without the cross-fade the timer and the dots use.
   const [instant, setInstant] = useState(false)
@@ -152,6 +171,11 @@ export function ScreenshotCarousel({
           {...(count > 1 ? swipe : {})}
           // The page keeps its vertical scroll here; the frame takes the sideways swipe.
           className="relative aspect-video w-full touch-pan-y overflow-hidden rounded-[16px] bg-surface shadow-[0_30px_70px_-20px_rgba(0,0,0,0.8)]"
+          style={
+            covered && cover && index === last
+              ? { background: `center / cover url(${JSON.stringify(cover)})` }
+              : undefined
+          }
         >
           {images.map((src, i) =>
             kept(i) ? (
@@ -165,8 +189,17 @@ export function ScreenshotCarousel({
                 fetchPriority={i === index ? 'high' : 'low'}
                 data-shot={i}
                 draggable={false}
+                // Without a handler here React holds the whole move until the picture has loaded.
+                onLoad={() => {
+                  keepLoaded(src)
+                  if (src === opening) setArrived(true)
+                }}
                 className={`absolute inset-0 size-full object-cover select-none ${instant ? 'transition-none' : 'transition-[opacity,scale] duration-(--dur-crossfade) ease-in-out'} ${
-                  i === index ? 'scale-100 opacity-100' : 'scale-[1.03] opacity-0'
+                  i !== index
+                    ? 'scale-[1.03] opacity-0'
+                    : open || src !== opening
+                      ? 'scale-100 opacity-100'
+                      : 'scale-100 opacity-0'
                 }`}
               />
             ) : null,

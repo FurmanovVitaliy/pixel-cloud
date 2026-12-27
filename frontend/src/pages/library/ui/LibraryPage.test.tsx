@@ -179,7 +179,6 @@ it('wraps the reel and keeps the selected game when switching view', async () =>
   expect(await screen.findByText(/^2h 00m · No estimates yet$/)).toBeTruthy()
   click('C')
   expect(screen.queryByText(/^2h 00m · No estimates yet$/)).toBeNull()
-  expect(screen.getByRole('link', { name: 'Full page' }).getAttribute('href')).toBe('/game/C')
   click('Reel')
   expect(screen.getByRole('heading', { name: 'C' })).toBeTruthy()
 })
@@ -212,9 +211,13 @@ it('remembers the chosen layout, density and pins while changing search results'
   const games = [game('Hades'), game('Portal')]
   await openWith({ games, mode: 'MODE_CIRCLE' })
   await screen.findByRole('heading', { name: 'Hades' })
+  click('Grid')
   click('Customize library')
   const dialog = within(screen.getByRole('dialog'))
-  for (const name of ['Grid', 'Compact', 'Vivid', 'Calm', 'Done']) fireEvent.click(dialog.getByRole('button', { name }))
+  // The view and the order are chosen in the toolbar alone.
+  expect(dialog.queryByRole('button', { name: 'Grid' })).toBeNull()
+  expect(dialog.queryByText('Sort by')).toBeNull()
+  for (const name of ['Compact', 'Vivid', 'Calm', 'Done']) fireEvent.click(dialog.getByRole('button', { name }))
   expect(screen.getByRole('heading', { name: 'Hades' }).closest('[data-density]')?.getAttribute('data-density')).toBe(
     'Compact',
   )
@@ -322,7 +325,6 @@ it('lays a Steam notice across the whole row', async () => {
     const text = await screen.findByText(/Steam profile hides|Steam did not tell us/)
     const holder = text.closest('.lib-notices > div')!
     expect(holder.className.split(' ')).toContain('w-full')
-    expect(holder.className.split(' ')).not.toContain('ml-auto')
     cleanup()
   }
 })

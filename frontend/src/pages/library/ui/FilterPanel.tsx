@@ -131,12 +131,12 @@ export function FilterPanel({
           </div>
         </fieldset>
       )}
-      <div className="sticky bottom-0 flex gap-3 bg-ground py-1">
+      <div className="sticky bottom-0 flex items-center justify-center gap-3 bg-ground py-1">
         <button className="lib-tool" disabled={!filterCount} onClick={clearFilters}>
           Clear
           <PadHint label="X" />
         </button>
-        <button className="auth-submit" onClick={close}>
+        <button className="auth-submit lib-show" onClick={close}>
           Show {shown} {shown === 1 ? 'game' : 'games'} <PadHint label="Y" />
         </button>
       </div>

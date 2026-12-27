@@ -18,8 +18,6 @@ export function DockNav({
 }) {
   const { pathname } = useLocation()
   const pageIntent = usePageIntent()
-  // The home page already offers a local Resume CTA for this tab's stored session.
-  const showResume = !!resume && !(pathname === '/' && resume.local)
 
   const onTabClick = (target: string) => () => {
     if (pathname === target) scrollActivePaneToTop()
@@ -27,9 +25,9 @@ export function DockNav({
 
   return (
     <div className="pointer-events-none absolute inset-0 z-30">
-      {showResume && (
+      {resume && (
         <div className="pointer-events-auto">
-          <ResumePill target={resume} variant={pathname === '/' ? 'float-top' : 'float'} />
+          <ResumePill target={resume} variant="float" />
         </div>
       )}
       <nav
@@ -41,10 +39,13 @@ export function DockNav({
         style={{ viewTransitionName: 'site-nav' }}
       >
         <div className="grid min-h-0 flex-1 grid-flow-col auto-cols-fr">
-          <NavLink to="/" end data-pad-item className="site-dock-tab" onClick={onTabClick('/')}>
-            <House size={20} strokeWidth={1.85} aria-hidden />
-            <span>Home</span>
-          </NavLink>
+          {/* The bar has the mark for the guests' first page; here there is no place for it. */}
+          {user === null && (
+            <NavLink to="/" end data-pad-item className="site-dock-tab" onClick={onTabClick('/')}>
+              <House size={20} strokeWidth={1.85} aria-hidden />
+              <span>Home</span>
+            </NavLink>
+          )}
           {user ? (
             <NavLink
               to="/library"
@@ -78,7 +79,7 @@ export function DockNav({
             {...pageIntent('/details')}
           >
             <Info size={20} strokeWidth={1.85} aria-hidden />
-            <span>Details</span>
+            <span>About</span>
           </NavLink>
           {user ? (
             <NavLink

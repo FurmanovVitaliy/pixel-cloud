@@ -48,7 +48,6 @@ import { PlayBack } from './PlayBack'
 import { PlayChrome } from './PlayChrome'
 import { PlayMenu } from './PlayMenu'
 import { SessionStage } from './SessionStage'
-import { TextPanel } from './TextPanel'
 import '@/shared/ui/stage.css'
 import './play.css'
 
@@ -128,7 +127,7 @@ export function PlayScreen({
       if (stored?.sessionId && stored.demoToken) {
         void demoApi.endPlay(stored.sessionId, stored.demoToken).catch(() => {})
       }
-      navigate(`/demo/game/${gameId}`)
+      navigate('/demo')
       return
     }
     navigate(`/game/${gameId}`)
@@ -161,7 +160,6 @@ export function PlayScreen({
     saveResolution(next)
     setResolution(next)
   }
-  const [typing, setTyping] = useState(false)
   // The controls fade out while playing and come back on a move of the mouse or a touch.
   const chrome = useChrome(inGame)
   const fullscreen = useFullscreen()
@@ -181,21 +179,18 @@ export function PlayScreen({
 
   // The TV app has no keyboard, keeps 30 fps and is always full screen.
   const tv = onTvApp()
-  // A screen with a mouse has a keyboard: its keys go to the game, the text panel is for the rest.
+  // A screen with a mouse has a keyboard: the menu tells its shortcuts.
   const [keyboard] = useState(() => !tv && window.matchMedia?.('(pointer: fine)').matches === true)
   // The touch gamepad's layout editor, over the game while it streams.
   const [editingTouch, setEditingTouch] = useState(false)
-  const typingNow = typing && inGame
-  const panel = typingNow || editingTouch
-  const touch = useTouchGamepad({ tv, pad, streaming, running, covered: !inGame || panel || menuOpen })
+  const touch = useTouchGamepad({ tv, pad, streaming, running, covered: !inGame || editingTouch || menuOpen })
   const touchProfile = useTouchProfile(!demo && !!me)
   // The keys and the mouse are the game's while it streams and no panel is open over it.
   const keysToGame = useKeyboardMouse({
     video,
     tv,
     send: session.sendInput,
-    active: inGame && !panel && !menuOpen && !tv,
-    typing: typingNow,
+    active: inGame && !editingTouch && !menuOpen && !tv,
     menu: menuOpen,
   })
   useMenuKeys(inGame && !editingTouch, menu.toggle, statsAllowed ? nextStats : undefined)
@@ -206,13 +201,13 @@ export function PlayScreen({
   const menuShown = usePresence(menuOpen && inGame, MENU_OUT_MS)
   const back = usePresence(!inGame, BACK_OUT_MS)
   const streamNow = useStreamStatus(streamStatus, menuShown.mounted)
-  // Outside the menu and the panels the controls come and go with the player's hand.
-  const controls = inGame && !panel && !menuOpen && chrome
+  // Outside the menu and the layout editor the controls come and go with the player's hand.
+  const controls = inGame && !editingTouch && !menuOpen && chrome
   const steps = stepsOf(saves)
   const screenful = !tv && canFullscreen() ? { on: fullscreen, toggle: toggleFullscreen } : undefined
 
   return (
-    <div className="play" data-idle={(inGame && !controls && !panel && !menuOpen) || undefined}>
+    <div className="play" data-idle={(inGame && !controls && !editingTouch && !menuOpen) || undefined}>
       {back.mounted && (
         <PlayBack
           picture={picture}
@@ -279,21 +274,10 @@ export function PlayScreen({
             />
           </div>
         )}
-        {inGame && !menuOpen && !typingNow && trust && !trust.ok && (
+        {inGame && !menuOpen && trust && !trust.ok && (
           <TrustNotice key={trust.reason} reason={trust.reason} controls={controls} />
         )}
         {controls && !pad && <PadNotice />}
-
-        {typingNow && (
-          <TextPanel
-            onSend={(text) => {
-              const sent = session.sendText(text)
-              if (sent) setTyping(false)
-              return sent
-            }}
-            onClose={() => setTyping(false)}
-          />
-        )}
 
         {menuShown.mounted && (
           <PlayMenu
@@ -307,13 +291,6 @@ export function PlayScreen({
               fullscreen: screenful,
               frameRate: tv ? undefined : { value: frameRate, next: toggleFrameRate },
               resolution: !tv && bigScreen ? { value: resolution, next: toggleResolution } : undefined,
-              type:
-                tv || keyboard
-                  ? undefined
-                  : () => {
-                      setMenuOpen(false)
-                      setTyping(true)
-                    },
               mic: micOffered ? mic : undefined,
               touch: touch.offered
                 ? {
@@ -327,14 +304,12 @@ export function PlayScreen({
                 : undefined,
             }}
             facts={{
-              pad,
-              touch: !touch.realPad && touch.offered && touch.shown,
+              pad: touch.realPad ? pad : null,
               keyboard,
-              tv,
               statsKey: statsAllowed,
-              trusted: trust?.ok,
-              status: streamNow,
+              steam: !demo,
             }}
+            status={streamNow}
             onResume={() => setMenuOpen(false)}
             onLeave={leaveSession}
             onEnd={demo ? undefined : endSession}

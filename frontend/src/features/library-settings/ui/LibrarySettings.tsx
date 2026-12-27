@@ -1,17 +1,14 @@
-import { Columns2, GalleryHorizontalEnd, LayoutGrid, SlidersHorizontal } from 'lucide-react'
-import { useState } from 'react'
-import { SORTS, storedSort, storeSort, type SortKey } from '@/entities/game'
+import { ChevronRight, Columns2, GalleryHorizontalEnd, LayoutGrid, Palette, SlidersHorizontal } from 'lucide-react'
 import { usePreference } from '@/shared/lib/interfacePrefs'
 import { Panel } from '@/shared/ui/Panel'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 import './settings.css'
 
 const views = { Reel: GalleryHorizontalEnd, Grid: LayoutGrid, Split: Columns2 }
 
-export function ViewPicker({ compact = false }: { compact?: boolean }) {
+export function ViewPicker() {
   const [view, set] = usePreference('view')
   return (
-    <div role="group" aria-label="Library view" className={compact ? 'lib-views library-choice' : 'library-choice'}>
+    <div role="group" aria-label="Library view" className="lib-views library-choice">
       {Object.entries(views).map(([label, Icon]) => (
         <button
           key={label}
@@ -22,7 +19,7 @@ export function ViewPicker({ compact = false }: { compact?: boolean }) {
           onClick={() => set(label)}
         >
           <Icon aria-hidden size={17} />
-          <span className={compact ? 'max-xl:hidden' : undefined}>{label}</span>
+          <span className="max-xl:hidden">{label}</span>
         </button>
       ))}
     </div>
@@ -45,61 +42,36 @@ function Options({ label, name, items }: { label: string; name: 'density' | 'gri
   )
 }
 
-export function LibrarySettings({ sort, onSort }: { sort?: SortKey; onSort?: (key: SortKey) => void }) {
-  const [order, setOrder] = useState(() => storedSort() ?? 'name')
+// How the library looks. Its view and its order are chosen in its own toolbar. row: opened from a row of
+// the account and not from that toolbar.
+export function LibrarySettings({ row = false }: { row?: boolean }) {
   const title = 'Customize library'
   return (
     <Panel
       title={title}
-      className={onSort ? 'lib-tool lib-icon' : 'account-row'}
+      className={row ? 'account-row' : 'lib-tool lib-icon'}
       trigger={
-        <>
-          <SlidersHorizontal size={19} aria-hidden className="text-muted" />
-          {onSort ? (
+        row ? (
+          <>
+            <SlidersHorizontal size={19} aria-hidden className="text-muted" />
+            <span className="flex-1">{title}</span>
+            <ChevronRight aria-hidden size={16} className="shrink-0 text-faint" />
+          </>
+        ) : (
+          <>
+            <Palette size={19} strokeWidth={1.8} aria-hidden className="text-muted" />
             <span className="sr-only">{title}</span>
-          ) : (
-            <>
-              <span className="flex-1">{title}</span>
-              <span className="rotate-180 text-faint">
-                <PixelArrow back />
-              </span>
-            </>
-          )}
-        </>
+          </>
+        )
       }
     >
       {(close) => (
         <div className="library-settings">
-          <fieldset>
-            <legend>Library view</legend>
-            <ViewPicker />
-          </fieldset>
           <Options name="density" label="Grid density" items={['Compact', 'Balanced', 'Large']} />
           <Options name="light" label="Ambient light" items={['Off', 'Soft', 'Vivid']} />
           <Options name="grid" label="Background grid" items={['Reactive', 'Calm', 'Off']} />
-          <fieldset>
-            <legend>Sort by</legend>
-            <div className="library-choice">
-              {SORTS.map(({ key, label }) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={(sort ?? order) === key}
-                  onClick={() => {
-                    if (onSort) onSort(key)
-                    else {
-                      storeSort(key)
-                      setOrder(key)
-                    }
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <button type="button" className="auth-submit" onClick={close}>
-            Done <PixelArrow compact />
+          <button type="button" className="library-done tap-44" onClick={close}>
+            Done
           </button>
         </div>
       )}

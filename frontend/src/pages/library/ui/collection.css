@@ -47,15 +47,29 @@
   gap: 8px;
   margin-top: 3px;
 }
+/* The twin of the lock in the other corner of the cover. */
 .lib-grid .lib-pin {
   position: absolute;
-  right: 6px;
-  top: 6px;
-  background: color-mix(in srgb, var(--color-ground) 81%, transparent);
-  width: 38px;
-  min-width: 38px;
-  height: 38px;
+  right: 8px;
+  top: 8px;
+  background: color-mix(in srgb, var(--color-ground) 90%, transparent);
+  width: 31px;
+  min-width: 31px;
+  height: 31px;
   border-color: transparent;
+  border-radius: 8px;
+}
+.lib-grid .lib-pin svg {
+  width: 15px;
+  height: 15px;
+}
+@media (pointer: coarse) {
+  /* A finger's size around it. */
+  .lib-grid .lib-pin::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .lib-grid .lib-pin:hover {
@@ -88,12 +102,12 @@
   height: 100%;
   object-fit: cover;
 }
-.lib-art > :is(img, .fade-image) {
+.lib-art > img {
   transition:
     opacity 0.45s,
     filter 0.45s;
 }
-.lib-art[data-locked] > :is(img, .fade-image) {
+.lib-art[data-locked] > img {
   opacity: 0.65;
   filter: grayscale(0.7);
 }

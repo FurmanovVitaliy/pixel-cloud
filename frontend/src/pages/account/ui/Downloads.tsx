@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { stationBinaryUrl, stationsApi, tvApkMetaUrl, tvApkUrl } from '@/shared/api/stations'
 import { when } from '@/shared/lib/when'
 import { Alert, Button, CopyButton, fileLinkClass } from '@/shared/ui'
@@ -76,7 +75,7 @@ export function TvApp() {
     <>
       <p>Install PixelCloud on your TV, then scan its QR code or enter the code here.</p>
       <Link className="auth-submit my-5" to="/tv">
-        Enter TV code <PixelArrow />
+        Enter TV code
       </Link>
       <a className={`${fileLinkClass} w-full touch:hidden`} href={tvApkUrl} download>
         Download the app{version && ' · ' + version}

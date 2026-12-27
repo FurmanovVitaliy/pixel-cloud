@@ -40,7 +40,6 @@ export interface ResumeTarget {
   gameId: string
   name: string
   connected: boolean
-  local: boolean
 }
 
 export function useResumeTarget(user: User | null | undefined): ResumeTarget | null {
@@ -56,14 +55,9 @@ export function useResumeTarget(user: User | null | undefined): ResumeTarget | n
   if (!gameId) return null
   const name = catalog.data?.games.find((g) => g.id === gameId)?.name ?? ''
   if (play) {
-    return {
-      gameId: play.gameId,
-      name,
-      connected: play.connected,
-      local: stored?.gameId === play.gameId,
-    }
+    return { gameId: play.gameId, name, connected: play.connected }
   }
-  return { gameId, name, connected: false, local: true }
+  return { gameId, name, connected: false }
 }
 
 // Re-tapping the currently open section scrolls its inner scroll area back to the top.

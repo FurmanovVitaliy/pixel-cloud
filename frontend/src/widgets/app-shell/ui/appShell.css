@@ -99,6 +99,7 @@
 .site-tab,
 .site-action,
 .site-account,
+.site-steam,
 .site-pad-chip {
   border-radius: calc(var(--ctl-h, 36px) * 0.27);
 }
@@ -110,6 +111,7 @@
   .site-tab,
   .site-action,
   .site-account,
+  .site-steam,
   .site-pad-chip {
     border-radius: calc(var(--ctl-h, 36px) * 0.36);
     corner-shape: superellipse(1.5);
@@ -181,6 +183,64 @@
   transform: scale(0.98);
 }
 
+/* The player's Steam library: a sign alone where the bar is narrow. */
+.site-steam {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--ctl-h, 36px);
+  padding-inline: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--dur-2) var(--ease-out-expo),
+    border-color var(--dur-2) var(--ease-out-expo),
+    background-color var(--dur-2) var(--ease-out-expo),
+    transform var(--dur-1) var(--ease-out-expo);
+}
+.site-steam svg {
+  width: 15px;
+  height: 15px;
+}
+.site-steam:hover:not(:disabled) {
+  color: var(--color-ink);
+  border-color: var(--color-line-hover);
+  background: var(--color-raised);
+}
+.site-steam:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.site-steam:disabled {
+  cursor: default;
+}
+@media (max-width: 1023px) {
+  .site-steam {
+    width: var(--ctl-h, 36px);
+    padding: 0;
+  }
+  .site-steam span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-steam [data-busy] {
+    animation: site-steam-spin 0.8s linear infinite;
+  }
+  @keyframes site-steam-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+}
+
 .site-avatar {
   display: grid;
   place-items: center;
@@ -205,10 +265,6 @@
   max-width: calc(100vw - 32px);
   box-shadow: 0 12px 32px -6px color-mix(in srgb, var(--color-shade) 78%, transparent);
 }
-.site-resume-top {
-  top: calc(env(safe-area-inset-top) + 22px);
-  bottom: auto;
-}
 .site-resume-float:active {
   transform: translateX(-50%) scale(0.985);
 }
@@ -225,11 +281,13 @@
   .site-tab::after,
   .site-dock-tab,
   .site-action,
+  .site-steam,
   .site-account {
     transition: none;
   }
   .site-dock-tab:active,
   .site-action:active,
+  .site-steam:active:not(:disabled),
   .site-account:active {
     transform: none;
   }

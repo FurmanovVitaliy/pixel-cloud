@@ -1,9 +1,8 @@
-import type { LucideIcon } from 'lucide-react'
+import { ChevronRight, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Panel as AccountPanel, type PanelProps } from '@/shared/ui/Panel'
 export { AccountPanel }
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 
 type RowProps = {
   icon: LucideIcon
@@ -17,9 +16,7 @@ function Row({ icon: Icon, label, value }: RowProps) {
       <Icon aria-hidden size={19} strokeWidth={1.7} className="shrink-0 text-muted" />
       <span className="min-w-0 flex-1">{label}</span>
       {value && <span className="text-[13px] font-medium text-muted">{value}</span>}
-      <span aria-hidden className="rotate-180 text-faint">
-        <PixelArrow back />
-      </span>
+      <ChevronRight aria-hidden size={16} className="shrink-0 text-faint" />
     </>
   )
 }

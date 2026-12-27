@@ -20,7 +20,6 @@ const VerifyEmail = lazyPage(pages.verify, (m) => m.VerifyEmailPage)
 const Play = lazyPage(pages.play, (m) => m.PlayPage)
 const DemoPlay = lazyPage(pages.play, (m) => m.DemoPlayPage)
 const Demo = lazyPage(pages.demo, (m) => m.DemoPage)
-const DemoGame = lazyPage(pages.demo, (m) => m.DemoGamePage)
 const Game = lazyPage(pages.game, (m) => m.GamePage)
 const Library = lazyPage(pages.library, (m) => m.LibraryPage)
 const Info = lazyPage(pages.info, (m) => m.InfoPage)
@@ -73,7 +72,8 @@ export const router = createBrowserRouter([
         element: <Layout />,
         children: [
           { path: '/demo', element: <Demo /> },
-          { path: '/demo/game/:id', element: <DemoGame /> },
+          // The demo is one game, so its old page is the demo itself.
+          { path: '/demo/game/:id', element: <Navigate to="/demo" replace /> },
           // The library is for logged-in players.
           {
             path: '/game/:id',

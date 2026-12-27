@@ -4,6 +4,10 @@
   --space: clamp(14px, 7dvh - 40px, 48px);
   --pad: clamp(16px, 1.7vw, 28px);
   --tab: 40px;
+  --title: clamp(30px, min(3vw, 4.7dvh), 44px);
+  --under: clamp(12px, 2.6dvh, 26px);
+  --part: clamp(21px, min(1.72vw, 2.8dvh), 28px);
+  --part-under: clamp(10px, 3dvh - 14px, 20px);
   display: flex;
   flex-direction: column;
   gap: clamp(16px, 2.8dvh, 28px);
@@ -140,10 +144,10 @@
 
 /* The titles of the account's size, closed by the amber pixel. */
 .info .info-title {
-  margin-bottom: clamp(12px, 2.6dvh, 26px);
+  margin-bottom: var(--under);
 }
 .info .info-title :is(h1, h2) {
-  font: 680 clamp(30px, min(3vw, 4.7dvh), 44px)/1.16 var(--font-sans);
+  font: 680 var(--title) / 1.16 var(--font-sans);
   letter-spacing: -0.055em;
   word-spacing: 0.045em;
 }
@@ -161,8 +165,8 @@
   margin-top: clamp(20px, 3.6dvh, 40px);
 }
 .info-part > h2 {
-  margin-bottom: clamp(10px, 3dvh - 14px, 20px);
-  font: 700 clamp(21px, min(1.72vw, 2.8dvh), 28px)/1.2 var(--font-sans);
+  margin-bottom: var(--part-under);
+  font: 700 var(--part) / 1.2 var(--font-sans);
   letter-spacing: -0.04em;
 }
 
@@ -236,7 +240,6 @@
   font-weight: 500;
 }
 .info-row > i {
-  rotate: 180deg;
   color: var(--color-faint);
 }
 .info-row:focus-visible {
@@ -290,15 +293,13 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 10px;
-  height: 10px;
+  width: 16px;
+  height: 16px;
   color: var(--color-faint);
-  /* The site's chevron points back: on, and down once open. */
-  rotate: 180deg;
   transition: rotate var(--dur-4) var(--ease-out-expo);
 }
 .info-ask[open] summary > i {
-  rotate: 270deg;
+  rotate: 90deg;
   color: var(--color-ember);
 }
 .info-ask summary:focus-visible {
@@ -311,7 +312,7 @@
 }
 .info-ask > div {
   /* Under the words of the name. */
-  padding: 0 calc(var(--pad) - 3px) 16px calc(var(--pad) + 19px);
+  padding: 0 calc(var(--pad) - 3px) 16px calc(var(--pad) + 25px);
 }
 .info-ask p + p {
   margin-top: 8px;
@@ -342,14 +343,23 @@
     margin-top: 0;
   }
 }
-/* A wide screen, and a phone on its side: the tabs are a list beside the text, in the middle of its
-   height, and wires run from the picked one to the text (InfoWires). The picked one is marked by the amber pixel its name moves aside for; with the gamepad the focus ring marks it. */
+/* A wide screen, and a phone on its side: the tabs are a list beside the text, and wires run from the picked one
+   to the text (InfoWires). The frames of every tab and the list itself start on one line, so nothing moves up
+   or down as the tabs change. The picked one is marked by the amber pixel its name moves aside for; with the gamepad the focus ring marks it. */
 @media (min-width: 1024px), (min-width: 640px) and (max-height: 500px) {
   .info {
-    --tab: clamp(44px, 5.4dvh, 54px);
+    --tab: 44px;
     display: grid;
     grid-template: minmax(0, 1fr) / clamp(148px, 16vw, 232px) minmax(0, 1fr);
     gap: clamp(36px, 6vw, 104px);
+  }
+  .info-tabs {
+    align-self: start;
+    margin-top: calc(1.16 * var(--title) + var(--under) + 1.2 * var(--part) + var(--part-under));
+  }
+  /* A frame with no name of its own over it keeps the place of one. */
+  .info-list:first-child {
+    margin-top: calc(1.2 * var(--part) + var(--part-under));
   }
   /* The wires go under the frames, which may stand in two columns, and their ends lie over them. */
   .info-pane {

@@ -1,0 +1,49 @@
+/* The terms of the demo, in the frame and the measures of a player's progress (widgets/game-scene). */
+.demo-terms ul {
+  display: grid;
+}
+.demo-terms li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 0.2em 0.7em;
+  white-space: nowrap;
+}
+.demo-terms li svg {
+  color: var(--color-ember);
+}
+.demo-terms li b {
+  font-weight: 650;
+}
+.demo-terms li span {
+  grid-column: 2;
+  overflow: hidden;
+  font-size: var(--t-s);
+  text-overflow: ellipsis;
+  color: var(--color-muted);
+}
+/* A desk: one line across the foot, five equal parts with each entry in the middle of its own. */
+.scene[data-layout='columns'] > .scene-log.demo-terms {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 4fr);
+  column-gap: 0;
+  padding-inline: 0;
+}
+[data-layout='columns'] > .demo-terms header {
+  justify-self: center;
+}
+[data-layout='columns'] > .demo-terms ul {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+[data-layout='columns'] > .demo-terms li {
+  grid-template-columns: auto auto;
+  justify-content: center;
+  height: max(54px, 48 * var(--u));
+  padding-inline: calc(8 * var(--u));
+  border-left: 1px solid var(--color-line);
+}
+/* A tablet held upright: the rows of the frame. */
+[data-layout='tall'] > .demo-terms li {
+  height: max(58px, 64 * var(--u));
+  border-top: 1px solid var(--color-line);
+}

@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, it } from 'vitest'
 import { Button, ButtonLink } from './Button'
-import { chipClass, fileLinkClass, textLinkClass } from './classes'
+import { chipClass, textLinkClass } from './classes'
 import css from '@/app/styles/utilities.css?raw'
 
 afterEach(cleanup)
@@ -28,7 +28,6 @@ it('never breaks the label of a button', () => {
   render(<RouterProvider router={router} />)
   for (const el of [...screen.getAllByRole('button'), screen.getByRole('link')])
     expect(el.className.split(' ')).toContain('whitespace-nowrap')
-  expect(fileLinkClass.split(' ')).toContain('whitespace-nowrap')
 })
 
 // A text link under a form was 18px tall on a phone and changed its colour at once: it keeps a
@@ -44,6 +43,6 @@ it('gives the 36px controls a 44px target under a finger', () => {
   const router = createMemoryRouter([{ path: '/', element: <Button variant="quiet">Quiet</Button> }])
   render(<RouterProvider router={router} />)
   expect(screen.getByRole('button').className.split(' ')).toContain('tap-44')
-  for (const c of [chipClass(false), fileLinkClass]) expect(c.split(' ')).toContain('tap-44')
+  expect(chipClass(false).split(' ')).toContain('tap-44')
   expect(css).toMatch(/@utility tap-44 {\s*@media \(pointer: coarse\) {[^}]*&::before {[^}]*inset: -4px 0;/)
 })

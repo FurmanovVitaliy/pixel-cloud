@@ -16,6 +16,9 @@ export function playState(game: Game, mode: Mode, steam?: SteamLibrary): PlaySta
 // A game the player can press Play on; an unknown one too, for Steam checks it itself.
 export const canPlay = (state: PlayState) => state === 'open' || state === 'owned' || state === 'unknown'
 
+// Whether Steam tells which games are the player's.
+export const steamTells = (steam?: SteamLibrary) => !!steam?.linked && steam.visible && !steam.unavailable
+
 // When Steam was last asked, or null.
 export function refreshedAt(steam?: SteamLibrary): Date | null {
   const seconds = Number(steam?.refreshedAt ?? 0)

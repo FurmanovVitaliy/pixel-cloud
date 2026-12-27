@@ -1,7 +1,3 @@
-.glass:has(> .journal) {
-  display: flex;
-  container: journal / size;
-}
 .journal {
   display: flex;
   flex-direction: column;
@@ -33,17 +29,8 @@
     display: none;
   }
 }
-.glass > .journal > .journal-tools {
-  flex-wrap: nowrap;
-}
-.glass > .journal {
-  flex: 1;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-}
-/* In its block and in the window of a phone the journal dissolves at the head and at the foot while
-   there is more. */
-:is(.glass > .journal, .account-body:has(> .journal)) {
+/* The journal dissolves at the head and at the foot of its window while there is more. */
+.account-body:has(> .journal) {
   mask-image: linear-gradient(transparent, #000 var(--head) calc(100% - var(--foot)), transparent);
   animation:
     journal-head linear both,
@@ -84,17 +71,17 @@
 .journal-lead {
   flex: 1 1 9em;
   align-items: center;
-  min-height: var(--ctl-s);
+  min-height: var(--ctl);
 }
 .journal-add {
   flex: none;
   margin-left: auto;
 }
 .journal-search {
-  height: var(--ctl-s);
+  height: var(--ctl);
   background: var(--color-ground);
   border: 1px solid var(--color-line);
-  border-radius: var(--item);
+  border-radius: calc(var(--ctl) * var(--stage-curve));
 }
 .journal button {
   cursor: pointer;
@@ -109,19 +96,19 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45em;
-  height: var(--ctl-s);
+  height: var(--ctl);
   padding-inline: 1em;
   font-weight: 650;
   white-space: nowrap;
   background: var(--color-raised);
   border: 1px solid var(--color-line);
-  border-radius: var(--item);
+  border-radius: calc(var(--ctl) * var(--stage-curve));
 }
 .journal-switch {
   display: inline-flex;
   align-items: center;
   gap: 0.65em;
-  min-height: var(--ctl-s);
+  min-height: var(--ctl);
   color: var(--color-muted);
   white-space: nowrap;
 }

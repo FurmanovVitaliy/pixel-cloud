@@ -9,8 +9,7 @@ export type TouchGamepadInput = {
   streaming: boolean
   // The game runs (its saved games are open): before that the overlay would cover the questions.
   running: boolean
-  // A panel over the game takes the touches: the text panel, the controls a held Start opened,
-  // the layout editor.
+  // A panel over the game takes the touches: the menu, the layout editor.
   covered: boolean
 }
 
@@ -30,7 +29,7 @@ export type TouchGamepadState = {
 export type LastInput = 'touch' | 'keys'
 
 // inputOf tells what an event says of how the player plays; null when it says nothing. Keys typed
-// into a field (the text panel) are not play, nor is a touch's own mouse emulation.
+// into a field are not play, nor is a touch's own mouse emulation.
 export function inputOf(e: Event): LastInput | null {
   if (e.type === 'keydown') {
     const t = e.target

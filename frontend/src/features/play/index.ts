@@ -1,7 +1,6 @@
 export { GameCursor } from './input/GameCursor'
 export { startKeyboardMouse } from './input/keyboard'
 export { micAsked, useMicrophone } from './input/microphone'
-export { MAX_TEXT, textProblem } from './input/text'
 export { useChrome } from './model/useChrome'
 export { firstStatsLevel, nextStatsLevel } from './model/statsLevel'
 export type { StatsLevel } from './model/statsLevel'

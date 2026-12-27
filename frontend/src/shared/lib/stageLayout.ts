@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-// How a stage (shared/ui/stage.css: Home, the game's page) is laid out on a screen. The page and its
+// How a stage (shared/ui/stage.css: the game's page, the session) is laid out on a screen. The page and its
 // styles both read this one answer, so what is mounted and where it stands never disagree.
 //   columns    a desk, a tablet on its side: the player's blocks beside the game
 //   tall       a tablet held upright: the blocks under the game

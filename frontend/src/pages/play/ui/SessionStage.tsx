@@ -9,7 +9,6 @@ import type { Game } from '@/shared/api/types'
 import { RECONNECT_WINDOW_MS } from '@/shared/config'
 import { GamepadStatus } from '@/shared/pad/GamepadStatus'
 import { PadHint } from '@/shared/pad/PadHint'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { Swap } from '@/shared/ui/Swap'
 import { formatClock, formatCountdown } from '../model/clock'
 import { stepsOf, type SessionView } from '../model/sessionView'
@@ -40,8 +39,7 @@ export interface SessionStageProps extends Pick<
 
 const Go = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
   <button type="button" className="stage-play" onClick={onClick}>
-    <span>{children}</span>
-    <PixelArrow compact />
+    {children}
   </button>
 )
 
@@ -124,8 +122,7 @@ export function SessionStage(p: SessionStageProps) {
         return (
           <div className="play-choice">
             <Link to="/account" className="stage-play">
-              <span>Account</span>
-              <PixelArrow compact />
+              Account
             </Link>
             {toLibrary}
           </div>
@@ -171,8 +168,7 @@ export function SessionStage(p: SessionStageProps) {
           <div className="play-choice">
             {!demo && p.state.phase === 'ended' && p.state.reason === 'login' ? (
               <Link to={`/login?next=/session/${p.gameId}`} className="stage-play">
-                <span>Log in</span>
-                <PixelArrow compact />
+                Log in
               </Link>
             ) : (
               !(p.state.phase === 'ended' && p.state.reason === 'blocked') && <Go onClick={p.onRestart}>Start again</Go>

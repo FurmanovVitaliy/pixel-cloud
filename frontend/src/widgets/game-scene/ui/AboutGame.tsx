@@ -1,7 +1,6 @@
 import { ageTag, ProgressScale } from '@/entities/game'
 import type { Game } from '@/shared/api/types'
 import { Panel } from '@/shared/ui/Panel'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 import './aboutGame.css'
 
 // What the game is, as many lines as the screen has room for; the whole text and every fact are one
@@ -24,15 +23,7 @@ export function AboutGame({
   return (
     <div className="scene-about">
       {game.summary && <p>{game.summary}</p>}
-      <Panel
-        title={game.name}
-        className="scene-more"
-        trigger={
-          <>
-            About the game <PixelArrow compact />
-          </>
-        }
-      >
+      <Panel title={game.name} className="scene-more" trigger="About the game">
         <div className="scene-details">
           {game.summary && <p>{game.summary}</p>}
           {progress && <ProgressScale gameName={game.name} progress={progress} />}

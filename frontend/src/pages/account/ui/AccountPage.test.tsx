@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { storedSort } from '@/entities/game'
 import { authApi } from '@/shared/api/auth'
 import { preference } from '@/shared/lib/interfacePrefs'
 import { AccountPage } from './AccountPage'
@@ -78,7 +77,7 @@ it('counts active sessions, focuses Cancel on confirmation and returns focus on 
   await waitFor(() => expect(document.activeElement).toBe(opener))
 })
 
-it('stores gamepad feedback and uses the library’s existing sort order', async () => {
+it('stores gamepad feedback and how the library looks, and leaves its view and order to its toolbar', () => {
   show()
   const button = screen.getByRole('switch', { name: 'Gamepad sounds' })
   fireEvent.click(button)
@@ -86,13 +85,11 @@ it('stores gamepad feedback and uses the library’s existing sort order', async
   expect(preference('sounds')).toBe('Off')
   expect(preference('haptics')).toBe('On')
   fireEvent.click(screen.getByText('Customize library'))
-  fireEvent.click(screen.getByText('Rating'))
-  expect(storedSort()).toBe('rating')
-  fireEvent.click(screen.getByRole('button', { name: 'Split' }))
+  expect(screen.queryByText('Rating')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Split' })).toBeNull()
   fireEvent.click(screen.getByText('Large'))
   fireEvent.click(screen.getByText('Vivid'))
   fireEvent.click(screen.getByText('Calm'))
-  expect(preference('view')).toBe('Split')
   expect(preference('density')).toBe('Large')
   expect(preference('grid')).toBe('Calm')
   expect(preference('light')).toBe('Vivid')

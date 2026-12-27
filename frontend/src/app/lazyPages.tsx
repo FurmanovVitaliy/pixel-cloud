@@ -1,4 +1,5 @@
 import { use, type ComponentType } from 'react'
+import { wasSignedIn } from '@/entities/viewer'
 import { setPagePreloader } from '@/shared/lib/preload'
 
 // The code of each page is its own file, fetched when the page is first needed — or earlier,
@@ -91,8 +92,12 @@ function pageOf(path: string): (() => Promise<unknown>) | null {
 // The file of the page the site opens on, before the first render: drawn from a file that is
 // already here, the page does not suspend, and React does not hold it back to reveal it later.
 export function firstPage(): Promise<unknown> {
-  return pageOf(window.location.pathname)?.().catch(() => {}) ?? Promise.resolve()
+  return pageOf(firstPath(window.location.pathname))?.().catch(() => {}) ?? Promise.resolve()
 }
+
+// The address the site opens on: the guests' first page sends a player on to the library, so what the
+// library needs is asked for at once when the last visit was logged in.
+export const firstPath = (path: string) => (path === '/' && wasSignedIn() ? '/library' : path)
 
 // The parts of the site that fetch a page ahead (a card, a link of the bar) name its path; this is
 // where the path finds its file.

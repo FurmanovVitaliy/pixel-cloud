@@ -4,6 +4,7 @@ import { authApi } from '@/shared/api/auth'
 import { gamesApi } from '@/shared/api/games'
 import type { User } from '@/shared/api/types'
 import { meQuery } from '@/entities/viewer'
+import { firstPath } from './lazyPages'
 import { prefetchFirst } from './prefetchFirst'
 
 vi.mock('@/shared/api/games', () => ({
@@ -50,21 +51,15 @@ it('asks only for the login on a page without data of the player', () => {
   expect(asked()).toEqual({ me: 1, catalog: 0, current: 0, sessions: 0, stats: 0, game: [] })
 })
 
-it('asks for the data of the home page early only when the last visit was logged in', async () => {
-  const data = { catalog: 1, current: 1, stats: 1 }
-  const none = { catalog: 0, current: 0, stats: 0 }
-  prefetchFirst(new QueryClient(), '/')
-  expect(asked()).toMatchObject({ me: 1, ...none })
+it('opens a player on the library and a guest on the first page', async () => {
+  expect(firstPath('/')).toBe('/')
 
   vi.mocked(authApi.me).mockResolvedValueOnce({ username: 'neo' } as User)
   await new QueryClient().fetchQuery(meQuery)
-  vi.clearAllMocks()
-  prefetchFirst(new QueryClient(), '/')
-  expect(asked()).toMatchObject({ me: 1, ...data })
+  expect(firstPath('/')).toBe('/library')
+  expect(firstPath('/details')).toBe('/details')
 
   // The hub answers that nobody is logged in: the next visit is a guest's again.
   await new QueryClient().fetchQuery(meQuery)
-  vi.clearAllMocks()
-  prefetchFirst(new QueryClient(), '/')
-  expect(asked()).toMatchObject({ me: 1, ...none })
+  expect(firstPath('/')).toBe('/')
 })

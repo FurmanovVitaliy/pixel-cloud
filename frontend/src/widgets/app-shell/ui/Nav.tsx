@@ -4,10 +4,10 @@ import { usePageIntent } from '@/shared/lib/pageIntent'
 import { PadHint } from '@/shared/pad/PadHint'
 import { PadIndicator } from '@/shared/pad/PadIndicator'
 import { Logo } from '@/shared/ui/Logo'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { scrollActivePaneToTop, useDockMode, useResumeTarget, useShowDemo } from '../model/useShellNav'
 import { DockNav } from './DockNav'
 import { ResumePill } from './ResumePill'
+import { SteamChip } from './SteamChip'
 import './appShell.css'
 
 // Navigation bar for desktop, tablet and landscape phones; delegates to the bottom DockNav on
@@ -34,22 +34,17 @@ export function Nav() {
         data-pad-sections
         className="mx-auto flex h-(--nav-h) max-w-[1600px] items-center gap-5 px-5 sm:gap-7 sm:px-10 lg:px-20 ultra:max-w-(--col-ultra)"
       >
-        <Logo compact className="site-logo tap-44" />
+        <Logo compact to={user ? '/library' : '/'} className="site-logo tap-44" />
         {user ? (
-          <>
-            <NavLink to="/" end data-pad-item className="site-tab tap-44" onClick={onSectionClick('/')}>
-              Home
-            </NavLink>
-            <NavLink
-              to="/library"
-              data-pad-item
-              className="site-tab tap-44"
-              onClick={onSectionClick('/library')}
-              {...pageIntent('/library')}
-            >
-              Library
-            </NavLink>
-          </>
+          <NavLink
+            to="/library"
+            data-pad-item
+            className="site-tab tap-44"
+            onClick={onSectionClick('/library')}
+            {...pageIntent('/library')}
+          >
+            Library
+          </NavLink>
         ) : (
           showDemo && (
             <NavLink
@@ -70,7 +65,7 @@ export function Nav() {
           onClick={onSectionClick('/details')}
           {...pageIntent('/details')}
         >
-          Details
+          About
         </NavLink>
         {/* The bumpers step through the sections: their names stand after the last one. */}
         <span className="-ml-2 flex gap-1 sm:-ml-4">
@@ -79,6 +74,7 @@ export function Nav() {
         </span>
         <div className="ml-auto flex min-w-0 items-center gap-2.5 sm:gap-3.5">
           {resume && <ResumePill target={resume} variant="bar" />}
+          {user && <SteamChip />}
           <PadIndicator />
           {user ? (
             <NavLink
@@ -101,7 +97,7 @@ export function Nav() {
             user === null &&
             !onHome && (
               <NavLink to="/login" className="site-action tap-44">
-                Log in <PixelArrow compact />
+                Log in
               </NavLink>
             )
           )}

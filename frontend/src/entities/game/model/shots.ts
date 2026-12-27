@@ -40,6 +40,11 @@ export function gamePictures(pictures: string[] = []) {
 }
 
 const loading = new Set<string>()
+const loaded = new Set<string>()
+
+// Whether a picture has been here already: a page may show it at once and not wait for it.
+export const pictureLoaded = (url?: string) => !!url && loaded.has(url)
+export const keepLoaded = (url: string) => void loaded.add(url)
 
 // Loads a picture ahead of the moment it is shown.
 export function preloadPicture(url: string) {
@@ -48,5 +53,8 @@ export function preloadPicture(url: string) {
   const img = new Image()
   img.decoding = 'async'
   img.src = url
-  void img.decode().catch(() => {})
+  img.decode().then(
+    () => keepLoaded(url),
+    () => {},
+  )
 }

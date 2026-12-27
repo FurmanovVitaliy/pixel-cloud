@@ -25,7 +25,7 @@ export function Field({
           // Compact: the quiet button's height, for a page of small forms (the account page). The
           // full field types at 16px: under that, Safari on a phone zooms the page into it. The
           // field in use takes a warm edge, the one sign of focus a finger or a mouse gets.
-          className={`${compact ? 'h-9 px-3 text-[14px]' : 'h-12 px-4 text-[16px]'} ${secret ? 'pr-12' : ''} w-full rounded-[8px] border border-line bg-surface text-ink placeholder:text-faint transition-colors duration-(--dur-2) hover:border-line-hover focus:border-ember/70 focus:outline-none aria-[invalid=true]:border-danger`}
+          className={`${compact ? 'h-9 px-3 text-[14px]' : 'h-11 px-4 text-[16px]'} ${secret ? 'pr-12' : ''} w-full rounded-[8px] border border-line bg-surface text-ink placeholder:text-faint transition-colors duration-(--dur-2) hover:border-line-hover focus:border-ember/70 focus:outline-none aria-[invalid=true]:border-danger`}
           {...emailInput}
           {...props}
           type={secret && shown ? 'text' : props.type}
@@ -40,7 +40,7 @@ export function Field({
             // Ringed on its own edge: it sits inside the field, against its border.
             data-ring-flush
             onClick={() => setShown((v) => !v)}
-            className={`absolute top-0 right-0 grid place-items-center rounded-r-[8px] text-muted transition-colors duration-(--dur-2) hover:text-ink active:text-ink ${compact ? 'h-9 w-11 before:absolute before:inset-x-0 before:-inset-y-1' : 'h-12 w-12'}`}
+            className={`absolute top-0 right-0 grid place-items-center rounded-r-[8px] text-muted transition-colors duration-(--dur-2) hover:text-ink active:text-ink ${compact ? 'h-9 w-11 before:absolute before:inset-x-0 before:-inset-y-1' : 'size-11'}`}
           >
             {/* The two eyes cross-fade, the leaving one shrinking: the change is seen, not just swapped. */}
             <Eye

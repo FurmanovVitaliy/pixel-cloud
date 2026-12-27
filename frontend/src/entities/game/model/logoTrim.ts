@@ -7,7 +7,7 @@ export interface TrimmedLogo {
   height: number
 }
 
-// Twice the largest box a logo is drawn in (home.css), for sharp screens.
+// Twice the largest box a logo is drawn in (scene.css), for sharp screens.
 export const LOGO_MAX_W = 1200
 const MAX_H = 440
 // The first copy of an original: large enough to cut from, small enough for a tablet's memory.

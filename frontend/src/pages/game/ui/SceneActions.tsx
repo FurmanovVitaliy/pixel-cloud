@@ -6,7 +6,6 @@ import { PLAY_ASK } from '@/features/play'
 import { STEAM_PRIVACY_URL, useSteamLink } from '@/features/steam-link'
 import { steamStoreUrl } from '@/shared/api/games'
 import type { Game } from '@/shared/api/types'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 
 type State = ReturnType<typeof playState>
 
@@ -25,8 +24,7 @@ function Main({ game, state, resume }: { game: Game; state: State; resume: boole
   if (resume || canPlay(state))
     return (
       <Link to={'/session/' + game.id} state={PLAY_ASK} data-pad-landing className="stage-play">
-        <span>{resume ? 'Resume' : 'Play now'}</span>
-        <PixelArrow compact />
+        {resume ? 'Resume' : 'Play now'}
       </Link>
     )
   if (state === 'unlinked')
@@ -38,8 +36,7 @@ function Main({ game, state, resume }: { game: Game; state: State; resume: boole
         disabled={link.isPending}
         onClick={() => link.mutate()}
       >
-        <span>Link Steam to play</span>
-        <PixelArrow compact />
+        Link Steam to play
       </button>
     )
   if (state === 'hidden') return <OutLink href={STEAM_PRIVACY_URL}>Privacy settings</OutLink>

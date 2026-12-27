@@ -32,7 +32,7 @@
   padding: max(12px, env(safe-area-inset-top)) 16px 16px;
 }
 .account-panel.auth-content {
-  --control: 50px;
+  --control: 44px;
   --auth-focus: var(--color-focus);
   --type: var(--font-sans);
   --padding: clamp(18px, 4vw, 28px);
@@ -150,9 +150,6 @@
   margin-bottom: 6px;
 }
 
-.account-body .auth-submit {
-  font-size: clamp(15px, 4cqi, 17px);
-}
 .account-body .auth-note {
   min-height: 22px;
 }
@@ -167,7 +164,6 @@
   .account-panel.auth-content {
     padding-top: 6px;
     --padding: 18px;
-    --control: 44px;
   }
   .account-panel h2 {
     font-size: 20px;

@@ -13,6 +13,8 @@
   flex-direction: column;
   gap: var(--space);
   height: 100%;
+  /* The rows end well above the foot of the screen, so nothing looks cut off and asks to be scrolled. */
+  padding-bottom: min(11cqh, 120px);
   overflow: hidden;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
@@ -22,25 +24,26 @@
 .lib-info > * {
   flex-shrink: 0;
 }
+/* The name, and at the right edge what can be done with the game. */
 .lib-info header {
   display: grid;
-  grid-template: 1fr auto / clamp(84px, min(16.5cqh, 19cqw), 190px) minmax(0, 1fr);
-  gap: clamp(8px, 2cqh, 18px) clamp(14px, 2.8cqw, 34px);
-}
-.lib-info header .lib-art {
-  grid-row: span 2;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px clamp(14px, 2.8cqw, 34px);
 }
 .lib-name {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-/* The name has all the room above the actions, and AuthTitle picks the size that fills it. Its own
-   size is kept out of the layout, so no name moves the rows below. */
+/* The name keeps to one line: AuthTitle makes a long one smaller. Its own size is kept out of the layout,
+   so no name moves the rows below. */
 .lib-details .auth-heading {
   contain: size;
-  flex: 1;
-  min-height: 1.55em;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  height: 1.3em;
   font-size: clamp(25px, min(6.2cqw, 6.8cqh), 66px);
 }
 .lib-details .auth-heading h1 {
@@ -49,10 +52,9 @@
   font-size: inherit;
 }
 .lib-details .auth-heading span {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .lib-details .lib-facts {
   margin-top: clamp(4px, 1.2cqh, 12px);
@@ -249,11 +251,20 @@
   }
 }
 @container (height < 600px) {
-  .lib-details .lib-actions {
-    --control: 44px;
-  }
   .lib-info .game-scale {
     gap: 5px;
+  }
+}
+/* A narrow pane: the name over the actions, and Play still ends at the right edge. */
+@container (width < 560px) {
+  .lib-info header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lib-details .lib-actions {
+    justify-content: flex-end;
+  }
+  .lib-details .lib-main {
+    flex: 1;
   }
 }
 @container (width < 480px) {
@@ -275,21 +286,18 @@
     --space: 8px;
   }
 }
-/* Short (a phone): the cover is in the strip above, the rows keep to one line. */
+/* Short (a phone): the rows keep to one line. */
 @container (height < 460px) {
   .lib-info {
     --space: 6px;
+    padding-bottom: 4cqh;
     font-size: 13px;
-  }
-  .lib-info header {
-    grid-template: auto auto / minmax(0, 1fr);
-    gap: 8px;
-  }
-  .lib-info header .lib-art {
-    display: none;
   }
   .lib-synopsis {
     --lines: 1;
+  }
+  .lib-shots {
+    min-height: 40px;
   }
   .lib-about {
     padding-top: 4px;
@@ -313,11 +321,11 @@
 /* A phone on its side: the first screen is the name, the actions and the time scale. */
 @container (height < 300px) {
   .lib-info header {
-    grid-template: auto / minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
   }
   .lib-info {
+    padding-bottom: 0;
     overflow-y: auto;
   }
   .lib-shots {

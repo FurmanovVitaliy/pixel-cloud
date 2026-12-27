@@ -1,5 +1,6 @@
 import { ArrowRight, Gamepad2 } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
+import { Navigate } from 'react-router'
 import { useMe } from '@/entities/viewer'
 import { useRegistration } from '@/features/auth'
 import { Glow } from '@/shared/ui/Glow'
@@ -7,16 +8,16 @@ import { ButtonLink } from '@/shared/ui'
 import { HeroVideos, useSlides, SLIDE_MS, SLIDES } from '@/widgets/hero'
 import { usePageIntent } from '@/shared/lib/pageIntent'
 import { PLAY_ASK, resumable } from '@/features/play'
-import { PlayerHome } from './PlayerHome'
 import { reducedMotion } from '@/shared/lib/reducedMotion'
 
+// The site's first page for a guest. A player's first page is their library.
 export function HomePage() {
   const { user } = useMe()
   if (user === undefined) {
     return <div className="h-dvh overflow-hidden bg-ground" />
   }
   if (user) {
-    return <PlayerHome />
+    return <Navigate to="/library" replace />
   }
   return <GuestLanding />
 }

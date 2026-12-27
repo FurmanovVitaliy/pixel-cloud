@@ -60,6 +60,16 @@
   --dur-crossfade: 900ms;
   --dur-scene: 1400ms;
 }
+/* The height of a button, one for the whole site: a finger needs a little more than a mouse. A field and
+   the button of its form are 44px for both. */
+:root {
+  --tap: 40px;
+}
+@media (pointer: coarse) {
+  :root {
+    --tap: 44px;
+  }
+}
 /* Navigation heights. Desktop and tablet use the top bar (72px); a landscape phone lowers it
    to 56px; a portrait phone moves navigation into a bottom dock so tabs stay in thumb reach. */
 :root {

@@ -6,25 +6,22 @@ type Layer = { src: string; id: number; focus?: number }
 // A picture whose source changes in place. The old one stays until the new one is loaded, then the
 // new one fades in over it, so the frame never flashes empty. Fills its positioned parent. cors: for a
 // picture whose pixels are read elsewhere, so that both share one cached answer. focus: --focus of this
-// picture alone, for the styles that place it. loaded: the first picture is here already and its place fades
-// in by itself, so it is not faded in a second time.
+// picture alone, for the styles that place it.
 export function FadeImage({
   src,
   cors,
   focus,
-  loaded = false,
   onError,
 }: {
   src: string
   cors?: boolean
   focus?: number
-  loaded?: boolean
   onError?: () => void
 }) {
   // Each change gets a new element: one already loaded would never say so again.
   const [state, setState] = useState<{ front: Layer; ready: boolean; back?: Layer }>({
     front: { src, id: 0, focus },
-    ready: loaded,
+    ready: false,
   })
   if (state.front.src !== src) {
     // A picture skipped before it loaded was never seen: the one under it stays.

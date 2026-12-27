@@ -7,6 +7,32 @@
   color: var(--color-muted);
   font-size: 14px;
 }
+/* It closes the window and changes nothing, so it is no larger than the choices and stands apart. */
+.library-done {
+  position: relative;
+  justify-self: center;
+  min-width: 128px;
+  height: 40px;
+  margin-top: clamp(8px, 2dvh, 18px);
+  padding-inline: 24px;
+  background: var(--color-ember);
+  border-radius: calc(40px * var(--curve));
+  color: var(--color-ground);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    transform 0.2s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .library-done:hover {
+    background: color-mix(in srgb, var(--color-ember), white 21%);
+  }
+}
+.library-done:active {
+  transform: scale(0.98);
+}
 .library-choice {
   position: relative;
   isolation: isolate;
@@ -66,4 +92,20 @@
 }
 .library-choice button[aria-pressed='true'] svg {
   color: var(--color-ember);
+}
+/* A phone on its side: each name beside its choices, so the window needs no scrolling. */
+@media (max-height: 500px) {
+  .library-settings fieldset {
+    display: flex;
+    align-items: center;
+  }
+  .library-settings legend {
+    float: left;
+    flex: none;
+    width: 9em;
+    margin: 0;
+  }
+  .library-settings .library-choice {
+    flex: 1;
+  }
 }

@@ -1,7 +1,7 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useSwipe } from '@/shared/lib/useSwipe'
-import { PixelArrow } from '@/shared/ui/PixelArrow'
 import { AuthTitle } from '@/widgets/auth-scene'
 import type { Collection } from '../model/useCollection'
 import { Actions, Artwork, Facts } from './Artwork'
@@ -91,7 +91,7 @@ export function Reel({ shelf }: { shelf: Collection }) {
         {length > 1 && (
           <div className="lib-step tabular">
             <button type="button" aria-label="Previous game" onClick={() => move(-1)}>
-              <PixelArrow back />
+              <ChevronLeft aria-hidden size={20} />
             </button>
             {String(index + 1).padStart(2, '0')}
             <svg width={8 * ticks - 4} height="6" aria-hidden>
@@ -100,9 +100,7 @@ export function Reel({ shelf }: { shelf: Collection }) {
             </svg>
             <span className="text-muted">{String(length).padStart(2, '0')}</span>
             <button type="button" aria-label="Next game" onClick={() => move(1)}>
-              <span className="rotate-180">
-                <PixelArrow back />
-              </span>
+              <ChevronRight aria-hidden size={20} />
             </button>
           </div>
         )}

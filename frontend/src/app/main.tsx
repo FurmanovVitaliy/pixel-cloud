@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 // The DOM build of the provider: it can apply an update outside a transition (flushSync).
@@ -9,8 +9,8 @@ import { Tooltip } from '@/shared/ui/Tooltip'
 import { PadKeyboard } from '@/shared/pad/PadKeyboard'
 import './styles/index.css'
 import { startPadNavigation } from '@/shared/pad/navigation'
-import { startPageMotion } from '@/shared/lib/pageMotion'
-import { firstPage, preloadLikelyPages } from './lazyPages'
+import { afterPageMotion, startPageMotion } from '@/shared/lib/pageMotion'
+import { firstPage, firstPath, preloadLikelyPages } from './lazyPages'
 import { prefetchFirst } from './prefetchFirst'
 import { router } from './router'
 import { startTvApp } from '@/shared/lib/tvApp'
@@ -30,9 +30,11 @@ document.addEventListener('touchstart', () => {}, { passive: true })
 
 startPadNavigation()
 startPageMotion(router)
+// An answer of the hub draws the page again: one that comes while a page is moving in waits for it to land.
+notifyManager.setScheduler((tell) => afterPageMotion(() => setTimeout(tell, 0)))
 startTvApp()
 preloadLikelyPages()
-prefetchFirst(queryClient, window.location.pathname)
+prefetchFirst(queryClient, firstPath(window.location.pathname))
 
 void firstPage().then(() =>
   createRoot(document.getElementById('root')!).render(

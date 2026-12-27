@@ -1,13 +1,10 @@
-/* A note being written. It is alone in the journal's frame and as high as the frame, so nothing scrolls
+/* A note being written. It is alone in the journal's window and as high as the window, so nothing scrolls
    but the words in their own field. */
 .journal[data-writing] {
   flex: 1;
   height: 100%;
 }
-.glass > .journal[data-writing] {
-  overflow: hidden;
-}
-:is(.glass > .journal[data-writing], .account-body:has(> .journal[data-writing])) {
+.account-body:has(> .journal[data-writing]) {
   mask-image: none;
 }
 /* In the window of a phone: a height of its own, or all that the keyboard leaves. */
@@ -58,7 +55,6 @@
   gap: var(--s-1);
 }
 .journal-extras button {
-  height: max(var(--tap), 36 * var(--u));
   padding-inline: 0.85em;
   font-size: var(--t-s);
   color: var(--color-muted);

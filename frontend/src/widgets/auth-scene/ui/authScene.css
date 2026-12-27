@@ -3,7 +3,7 @@
   --type: var(--font-sans);
   --step: clamp(24px, 4dvh, 42px);
   --edge: clamp(20px, 4vw, 72px);
-  --control: 56px;
+  --control: 44px;
   position: relative;
   isolation: isolate;
   height: 100dvh;
@@ -96,7 +96,8 @@
 .auth-submit {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 12px;
   height: var(--control);
   width: 100%;
   padding: 0 22px;
@@ -104,7 +105,7 @@
   background: var(--color-ember);
   font-weight: 780;
   letter-spacing: -0.02em;
-  font-size: 17px;
+  font-size: 15px;
   cursor: pointer;
   transition:
     background 0.2s,

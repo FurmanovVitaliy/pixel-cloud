@@ -103,6 +103,7 @@
   justify-content: center;
 }
 .lib-caption .lib-actions {
+  justify-content: center;
   margin-top: clamp(6px, 1.7cqh, 16px);
 }
 @media (prefers-reduced-motion: no-preference) {

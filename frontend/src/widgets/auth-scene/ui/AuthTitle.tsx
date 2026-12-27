@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
 
 // A game name has a fixed space between controls: a single line, or two balanced ones. Resize the type within the slot, never the slot around the type.
-function fitTitle(node: HTMLElement) {
+// line: a single one, however small it gets.
+function fitTitle(node: HTMLElement, line: boolean) {
   const box = node.parentElement!
   const words = node.querySelector('span')!
   const fit = () => {
@@ -14,6 +15,10 @@ function fitTitle(node: HTMLElement) {
     if (natural <= box.clientWidth) return
     // One line shrunk to the width, or two as large as the slot takes: whichever reads larger.
     const one = Math.floor((max * (box.clientWidth - 1)) / natural)
+    if (line) {
+      node.style.fontSize = Math.max(16, one) + 'px'
+      return
+    }
     let two = Math.floor(max)
     node.style.fontSize = two + 'px'
     const tails = getComputedStyle(words)
@@ -32,12 +37,12 @@ function fitTitle(node: HTMLElement) {
 }
 
 // A narrow front of loose pixels settles into the actual, selectable heading.
-export function AuthTitle({ title, fit = false }: { title: string; fit?: boolean }) {
+export function AuthTitle({ title, fit = false }: { title: string; fit?: boolean | 'line' }) {
   const duration = fit ? Math.min(820, 260 + title.length * 11) : 440
   const timeline = useRef(0)
   const heading = useRef<HTMLHeadingElement>(null)
   useLayoutEffect(() => {
-    if (fit) return fitTitle(heading.current!)
+    if (fit) return fitTitle(heading.current!, fit === 'line')
   }, [fit, title])
   useLayoutEffect(() => {
     const node = heading.current!

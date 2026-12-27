@@ -1,27 +1,18 @@
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useMe } from '@/entities/viewer'
 import { gamesApi } from '@/shared/api/games'
 import type { SteamAchievement, SteamAchievements } from '@/shared/api/types'
 
-const achievementsQuery = (gameId: string, steamId?: string) =>
-  queryOptions({
-    queryKey: ['achievements', gameId, steamId],
-    queryFn: ({ signal }) => gamesApi.achievements(gameId, signal),
-    staleTime: 300000,
-    retry: false,
-  })
-
 // The player's Steam achievements of a game; null when Steam or the server does not tell them.
 export function useAchievements(gameId: string, enabled: boolean) {
   const { user } = useMe()
-  return useQuery({ ...achievementsQuery(gameId, user?.steamId), enabled })
-}
-
-// Asks for them ahead of the press that will show them.
-export function useAchievementsAhead() {
-  const { user } = useMe()
-  const client = useQueryClient()
-  return (gameId: string) => void client.prefetchQuery(achievementsQuery(gameId, user?.steamId))
+  return useQuery({
+    queryKey: ['achievements', gameId, user?.steamId],
+    queryFn: ({ signal }) => gamesApi.achievements(gameId, signal),
+    staleTime: 300000,
+    retry: false,
+    enabled,
+  })
 }
 
 export function rarityOf(share: number) {
@@ -31,8 +22,6 @@ export function rarityOf(share: number) {
 }
 
 export const percentOf = ({ total, unlocked = 0 }: SteamAchievements) => Math.floor((100 * unlocked) / total) + '%'
-
-export const isRare = (a: SteamAchievement) => a.rarity !== undefined && a.rarity < 15
 
 // Unlocked first, the newest on top. Locked ones follow, the most common first: they are the
 // likeliest to come next.
