@@ -59,8 +59,13 @@
   width: 100%;
   border-radius: var(--btn-corner);
 }
-.account-badge > span {
+.account-badge > :first-child {
   width: min(94%, 44px);
+}
+.account-badge-words,
+.account-badge-detail,
+.account-badge-words i {
+  display: none;
 }
 .account-badge .locked {
   filter: grayscale(1);
@@ -153,5 +158,227 @@
     from {
       transform: perspective(280px) rotateY(-80deg) scale(0.8);
     }
+  }
+}
+
+/* The page's free height goes to this card: first the games get their banners, then the badges say what they
+   are for. The room is as high as the page leaves it, and at least as high as the plain card. */
+@media (min-width: 760px) {
+  .account-play {
+    display: flex;
+    flex-direction: column;
+  }
+  .account-columns:not(:has(.account-device:only-child)) .account-play-room {
+    container: play / size;
+    flex: 1;
+    min-height: 88px;
+    @container (width < 994px) {
+      min-height: 96px;
+    }
+    @container (width < 790px) {
+      min-height: 184px;
+    }
+  }
+}
+/* The card stops short of the page's end, or the page would look cut off and ask to be scrolled. It is no
+   higher than what is in it can use. --banners tells the page to load them. */
+@container play (height >= 300px) {
+  .account-play .account-summary {
+    --banners: 1;
+    --least: 240px;
+    --most: 380px;
+    flex-direction: column;
+    height: clamp(var(--least), 100cqh - clamp(40px, 7dvh, 88px), var(--most));
+    padding: 12px;
+    gap: 14px;
+  }
+  /* Nothing played yet: a line of words, not a picture. */
+  .account-play .account-summary:has([data-empty]) {
+    height: auto;
+  }
+  .account-games {
+    align-items: stretch;
+    gap: 12px;
+    min-height: 0;
+  }
+  .account-games:has([data-empty]) {
+    flex: none;
+  }
+  .account-game:not([data-empty]) {
+    position: relative;
+    align-items: flex-end;
+    overflow: hidden;
+    padding: 12px 16px;
+    background: var(--color-raised);
+  }
+  .account-game .game-poster {
+    display: none;
+  }
+  .account-game > :last-child {
+    position: relative;
+  }
+  .account-game strong {
+    font-size: 18px;
+  }
+  .account-game:not([data-empty]) .text-muted {
+    color: var(--color-muted-lit);
+  }
+  .account-shelf {
+    flex: none;
+    border: 0;
+    border-top: 1px solid var(--color-line);
+    padding: 12px 0 0;
+  }
+  .account-badges {
+    max-width: none;
+  }
+}
+.account-banner {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+/* The main figure of Steam's banner stands in the middle, as far as the picture reaches. */
+.account-banner img {
+  --drawn: max(100cqw, 100cqh * 96 / 31);
+  object-position: clamp(100cqw - var(--drawn), 50cqw - var(--focus, 0.5) * var(--drawn), 0px) 30%;
+}
+.account-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--color-shade) 86%, transparent),
+    color-mix(in srgb, var(--color-shade) 52%, transparent) 72px,
+    transparent 150px
+  );
+}
+@container play (width >= 994px) and (height >= 300px) {
+  .account-play .account-summary {
+    --least: 232px;
+    --most: 320px;
+    flex-direction: row;
+    gap: 20px;
+  }
+  .account-games:has([data-empty]) {
+    flex: 1;
+  }
+  .account-shelf {
+    flex: 1;
+    border: 0;
+    border-left: 1px solid var(--color-line);
+    padding: 0 0 0 20px;
+  }
+}
+/* The badges as a list with their names. */
+@container play ((width >= 994px) and (height >= 300px)) or (height >= 520px) {
+  .account-shelf {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .account-badge-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .account-badges {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: space-between;
+    align-items: start;
+    gap: 0 16px;
+  }
+  .account-badges li {
+    max-width: none;
+    min-height: 44px;
+  }
+  .account-badge {
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 4px 8px;
+    text-align: left;
+  }
+  .account-badge > :first-child {
+    flex: none;
+    width: 32px;
+  }
+  .account-badge-words {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 10px;
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 19px;
+  }
+  .account-badge-words strong {
+    font-size: 14px;
+    font-weight: 650;
+  }
+}
+/* And with what each is for and how far it is. */
+@container play ((width >= 994px) and (height >= 440px)) or (height >= 520px) {
+  .account-badge > :first-child {
+    width: 40px;
+  }
+  .account-badge-detail {
+    display: block;
+    grid-column: 1 / -1;
+    color: var(--color-muted);
+    font-size: 12.5px;
+    line-height: 17px;
+  }
+  .account-badge-words i {
+    display: block;
+    grid-column: 1 / -1;
+    height: 3px;
+    margin-top: 5px;
+    border-radius: 2px;
+    background: linear-gradient(var(--color-ember) 0 0) no-repeat 0 / calc(var(--done) * 100%) 100% var(--color-line);
+  }
+}
+@container play (width >= 994px) and (height >= 440px) {
+  .account-play .account-summary {
+    --least: 330px;
+    --most: 400px;
+  }
+  .account-games {
+    flex-direction: column;
+  }
+}
+@container play (width >= 994px) and (height >= 600px) {
+  .account-play .account-summary {
+    --least: 480px;
+    --most: 580px;
+  }
+  .account-badges {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container play (width < 994px) and (height >= 520px) {
+  .account-play .account-summary {
+    --least: 420px;
+    --most: 540px;
+  }
+}
+@container play (width < 994px) and (height >= 800px) {
+  .account-play .account-summary {
+    --least: 700px;
+    --most: 860px;
+  }
+  .account-games {
+    flex-direction: column;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .account-banner .fade-image {
+    transition: transform var(--dur-5) var(--ease-out-expo);
+  }
+  .account-game:hover .account-banner .fade-image {
+    transform: scale(1.03);
   }
 }

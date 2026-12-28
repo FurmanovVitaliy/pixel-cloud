@@ -88,10 +88,11 @@ account password when needed.
 
 [AccountPage](../../frontend/src/pages/account/ui/AccountPage.tsx) combines the signed-in profile,
 play statistics, badges, connected services, device preferences and library shortcuts.
-[SessionsSection](../../frontend/src/pages/account/ui/SessionsSection.tsx) shows up to three
-active sign-ins, with this device first when identified, then the most recently active devices.
-View all opens the full list and the option to log out everywhere. Ending one session or
-logging out everywhere requires confirmation.
+[SessionsSection](../../frontend/src/pages/account/ui/SessionsSection.tsx) shows as many active
+sign-ins as fit beside the other column, so that both columns end at one line, and three on a narrow
+screen: this device first when identified, then the most recently active devices.
+View all, the last row of the card, tells how many are left out and opens the full list and the
+option to log out everywhere. Ending one session or logging out everywhere requires confirmation.
 [SteamAccount](../../frontend/src/pages/account/ui/SteamAccount.tsx) offers Link Steam or
 Manage and shows the result when Steam redirects back to the account.
 [AccountPanel](../../frontend/src/pages/account/ui/AccountPanel.tsx) opens these tasks above
@@ -99,6 +100,9 @@ the page and restores focus on dismissal.
 
 [Your play](../../frontend/src/pages/account/ui/PlayerStats.tsx) links to the favourite and
 last played games, combining them when they match. A new player can go straight to the library.
+On a screen with height to spare the section grows into it: the games get their banners, and the
+badges their names, goals and progress. The steps are container queries in
+[accountPlay.css](../../frontend/src/pages/account/ui/accountPlay.css).
 Selecting a PixelCloud badge shows its goal, progress or unlocked state and any reward.
 
 The account keeps a newly generated recovery file available across panel dismissals until

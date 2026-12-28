@@ -92,6 +92,12 @@ body:has(.account) .account-body input:not(.auth-input input) + button {
   width: 14px;
   height: 14px;
 }
+/* A pixel of the coin is a pixel of the page; it takes the place of the other two signs. */
+.account-stats img {
+  width: 16px;
+  height: 16px;
+  margin: -1px;
+}
 .account-stats dd {
   margin-top: 2px;
   font-size: 18px;
@@ -114,16 +120,27 @@ body:has(.account) .account-body input:not(.auth-input input) + button {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   grid-template-areas:
-    'sessions steam'
-    'sessions setup'
-    'security prefs'
+    'left right'
     'play play';
   gap: var(--between) clamp(20px, 2.6vw, 42px);
+}
+/* Both end at one line: the right one is as high as its cards, and the sessions take what is left of the
+   left one. */
+.account-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--between);
 }
 .account-sessions {
   grid-area: sessions;
   display: flex;
   flex-direction: column;
+  flex: 1;
+}
+/* It asks for no height of its own, and as many sessions are shown as it has place for. */
+.account-room {
+  flex: 1;
+  contain: size;
 }
 .account-steam {
   grid-area: steam;
@@ -141,13 +158,49 @@ body:has(.account) .account-body input:not(.auth-input input) + button {
   grid-area: play;
 }
 
+/* The page is as high as the window at least, and what it does not need goes to the play summary. */
+@media (min-width: 760px) {
+  .account {
+    display: flex;
+    flex-direction: column;
+  }
+  .account > * {
+    flex: none;
+  }
+  .account > .account-columns {
+    flex: 1 0 auto;
+    grid-template-rows: auto 1fr;
+  }
+}
 /* With one device the whole list fits beside Steam, leaving a column for the two-level play summary. */
 @media (min-width: 760px) {
+  .account > .account-columns:has(.account-device:only-child) {
+    flex: none;
+    grid-template-rows: none;
+  }
   .account-columns:has(.account-device:only-child) {
     grid-template-areas:
       'sessions steam'
       'security setup'
       'play prefs';
+  }
+  .account-columns:has(.account-device:only-child) .account-column {
+    display: contents;
+  }
+  /* Rows of one height, so that their number is known before they are drawn. */
+  .account-room .account-device {
+    padding-block: 5px;
+  }
+  .account-room .account-who {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .account-room .account-who > p:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .account-room .account-who > p:last-child {
+    flex: none;
   }
 }
 .account-steam .account-list {
@@ -155,10 +208,34 @@ body:has(.account) .account-body input:not(.auth-input input) + button {
   min-height: 68px;
 }
 .account-sessions .account-list {
+  --side: 15px;
+  --name: 48px;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--side);
+}
+/* The rows share the few pixels that are not enough for one more. */
+.account-room:is([data-full], :has(.account-device:only-child)) > .account-list {
+  height: 100%;
+}
+.account-sessions ul {
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: 0 15px;
+}
+/* As wide as the rows of the other cards, with its words under the devices' names. */
+.account-list > .account-more {
+  flex: none;
+  width: auto;
+  margin: 0 calc(3px - var(--side)) 3px;
+  padding-inline: calc(var(--side) - 3px + var(--name)) calc(var(--side) - 3px);
+}
+.account-more::before {
+  content: '';
+  position: absolute;
+  height: 1px;
+  inset: 0 calc(var(--side) - 3px) auto;
+  background: var(--color-line);
 }
 .account-device {
   display: grid;
@@ -192,7 +269,7 @@ body:has(.account) .account-body input:not(.auth-input input) + button {
   font: 700 19px/1.2 var(--font-sans);
   letter-spacing: -0.04em;
 }
-.account-columns > section > :is(h2, .account-head) {
+.account-columns section > :is(h2, .account-head) {
   margin-bottom: var(--under);
 }
 .account-list {
@@ -265,6 +342,12 @@ body:has(.account) .account-body input:not(.auth-input input) + button {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'steam' 'sessions' 'play' 'security' 'setup' 'prefs';
   }
+  .account-column {
+    display: contents;
+  }
+  .account-room {
+    contain: none;
+  }
   .account-steam h2 {
     display: none;
   }
@@ -277,7 +360,8 @@ body:has(.account) .account-body input:not(.auth-input input) + button {
     line-height: 1.35;
   }
   .account-sessions .account-list {
-    padding-inline: 10px;
+    --side: 10px;
+    --name: 44px;
   }
   .account-profile {
     flex-wrap: wrap;

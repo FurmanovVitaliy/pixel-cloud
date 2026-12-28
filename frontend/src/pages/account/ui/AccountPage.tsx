@@ -62,26 +62,30 @@ export function AccountPage() {
           </button>
         </header>
         <div className="account-columns">
-          <SessionsSection logout={logout} landing={!!user.steamId} />
-          <SteamAccount steamId={user.steamId} />
-          <section data-pad-column className="account-setup">
-            <h2>Connections &amp; setup</h2>
-            <div className="account-list">
-              <AccountRow icon={Monitor} label="Share your PC" value="Get the station" keep>
-                <StationDownload />
-              </AccountRow>
-              <AccountRow icon={Tv} label="Android TV" value="Pair TV">
-                <TvApp />
-              </AccountRow>
-              {admin && (
-                <AccountRow icon={Shield} label="Admin tools" keep>
-                  <AdminTools />
+          <div className="account-column">
+            <SessionsSection logout={logout} landing={!!user.steamId} />
+            <Security email={user.email} />
+          </div>
+          <div className="account-column">
+            <SteamAccount steamId={user.steamId} />
+            <section data-pad-column className="account-setup">
+              <h2>Connections &amp; setup</h2>
+              <div className="account-list">
+                <AccountRow icon={Monitor} label="Share your PC" value="Get the station" keep>
+                  <StationDownload />
                 </AccountRow>
-              )}
-            </div>
-          </section>
-          <Security email={user.email} />
-          <Preferences />
+                <AccountRow icon={Tv} label="Android TV" value="Pair TV">
+                  <TvApp />
+                </AccountRow>
+                {admin && (
+                  <AccountRow icon={Shield} label="Admin tools" keep>
+                    <AdminTools />
+                  </AccountRow>
+                )}
+              </div>
+            </section>
+            <Preferences />
+          </div>
           {stats.isError ? (
             <section data-pad-column className="account-play">
               <h2>Your play</h2>

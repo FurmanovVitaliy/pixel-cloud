@@ -118,6 +118,25 @@ it('shows this device first and the two most recent others directly on the page'
   expect(screen.queryByText('Old PC')).toBeNull()
 })
 
+it.each([
+  [150, ['Second PC', 'Tablet'], '2 more'],
+  [245, ['Second PC', 'Tablet', 'TV', 'This PC'], ''],
+])('shows as many sessions as a room of %i px holds and tells of the rest', async (height, names, more) => {
+  const styles = window.getComputedStyle
+  vi.stubGlobal('getComputedStyle', (el: Element) =>
+    el.classList.contains('account-room')
+      ? { contain: 'size', getPropertyValue: (name: string) => (name === '--row' ? '36px' : '') }
+      : styles(el),
+  )
+  const high = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(height)
+  show()
+  const all = await screen.findByRole('button', { name: 'View all active sessions' })
+  high.mockRestore()
+  const rows = screen.getAllByRole('listitem').filter((el) => el.classList.contains('account-device'))
+  expect(rows.map((li) => li.querySelector('p')?.textContent)).toEqual(names)
+  expect(all.textContent).toBe('View all' + more)
+})
+
 it('asks before ending a single session and leaves it alone on Cancel', async () => {
   thisDevice.set('a')
   show()

@@ -1,37 +1,16 @@
-import { playDuration } from '@/entities/game'
+import { gamePictures, largeShot, playDuration, useBanner } from '@/entities/game'
 import { Clock3, Server } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { AccountPanel } from './AccountPanel'
 import { sized } from '@/shared/api/games'
 import type { Badge, Game, PlayerStats } from '@/shared/api/types'
-import { pixelPaths } from '@/shared/lib/pixelPaths'
+import { FadeImage } from '@/shared/ui/FadeImage'
+import coin from './pixel-coin.png'
 
-// The pixel coin: an octagon of ember pixels with a cent sign cut in.
-// '#' is the coin, 'c' the sign.
-const COIN = [
-  '....####....',
-  '..########..',
-  '.#####c####.',
-  '.###ccccc##.',
-  '###c########',
-  '###c########',
-  '###c########',
-  '###c########',
-  '.###ccccc##.',
-  '.#####c####.',
-  '..########..',
-  '....####....',
-]
-
-function Coin() {
-  const { fill, cut } = pixelPaths(COIN)
-  return (
-    <svg viewBox="0 0 12 12" shapeRendering="crispEdges" width="24" height="24" aria-hidden>
-      <path d={fill} className="fill-ember" />
-      <path d={cut} className="fill-ground" />
-    </svg>
-  )
+// The coin pixels are counted in: a pixel stamped on it, drawn on a grid of 16.
+function Coin({ size = 16 }: { size?: number }) {
+  return <img src={coin} alt="" width={size} height={size} className="[image-rendering:pixelated]" />
 }
 
 function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: ReactNode }) {
@@ -72,7 +51,7 @@ function BadgeItem({ badge }: { badge: Badge }) {
   const emblem = badges[id] ? (
     <img src={`/badges/${id}.png`} alt="" width={48} height={48} className="[image-rendering:pixelated]" />
   ) : (
-    <Coin />
+    <Coin size={32} />
   )
   return (
     <li>
@@ -83,9 +62,20 @@ function BadgeItem({ badge }: { badge: Badge }) {
         padAction="Badge details"
         label={name + (earned ? ', unlocked' : ', ' + progress + ' / ' + goal)}
         trigger={
-          <span className={earned ? 'earned' : 'locked'} title={name}>
-            {emblem}
-          </span>
+          <>
+            <span className={earned ? 'earned' : 'locked'} title={name}>
+              {emblem}
+            </span>
+            {/* Seen where the card has the room. */}
+            <span className="account-badge-words">
+              <strong className="truncate">{name}</strong>
+              <span className={`tabular ${earned ? 'text-ember' : 'text-muted'}`}>
+                {earned ? 'Unlocked' : `${progress} / ${goal}`}
+              </span>
+              <span className="account-badge-detail">{detail}</span>
+              {!earned && <i style={{ '--done': goal > 0 ? progress / goal : 0 } as CSSProperties} />}
+            </span>
+          </>
         }
       >
         <div className="my-4 grid place-items-center gap-4 text-center">
@@ -101,9 +91,24 @@ function BadgeItem({ badge }: { badge: Badge }) {
   )
 }
 
-function GameLink({ game, label, last }: { game: Game; label: string; last?: PlayerStats['last'] }) {
+// Steam's wide picture of the game behind its words, or the game's own art where Steam has none.
+function Banner({ game }: { game: Game }) {
+  const banner = useBanner(game.steamAppId)
+  const { back } = gamePictures(game.screenshots)
+  const src = banner?.url ?? (banner === null && back ? largeShot(back) : undefined)
+  return (
+    <span className="account-banner" aria-hidden>
+      {src && <FadeImage src={src} cors={!!banner} focus={banner?.focus} />}
+    </span>
+  )
+}
+
+type GameLinkProps = { game: Game; label: string; last?: PlayerStats['last']; banner: boolean }
+
+function GameLink({ game, label, last, banner }: GameLinkProps) {
   return (
     <Link to={'/game/' + game.id} className="account-game">
+      {banner && <Banner game={game} />}
       {game.posterUrl && (
         <img
           className="game-poster"
@@ -129,7 +134,7 @@ function GameLink({ game, label, last }: { game: Game; label: string; last?: Pla
   )
 }
 
-function PlayGames({ stats, games }: { stats: PlayerStats; games: Game[] }) {
+function PlayGames({ stats, games, banners }: { stats: PlayerStats; games: Game[]; banners: boolean }) {
   const { last } = stats
   const recent = games.find((g) => g.id === last?.gameId)
   const favorite = games.find((g) => g.id === stats.favoriteGameId)
@@ -141,11 +146,12 @@ function PlayGames({ stats, games }: { stats: PlayerStats; games: Game[] }) {
           game={favorite}
           label={same ? 'Favourite · Last played' : 'Favourite game'}
           last={same ? last : null}
+          banner={banners}
         />
       )}
-      {recent && !same && <GameLink game={recent} label="Last played" last={last} />}
+      {recent && !same && <GameLink game={recent} label="Last played" last={last} banner={banners} />}
       {!favorite && !recent && (
-        <Link to="/library" className="account-game">
+        <Link to="/library" className="account-game" data-empty>
           <span>
             <strong>Choose a game</strong>
             {!stats.sessions && <span className="block text-[13px] text-muted">Play to unlock your first badge.</span>}
@@ -161,7 +167,25 @@ function PlayGames({ stats, games }: { stats: PlayerStats; games: Game[] }) {
   )
 }
 
+// Whether the card has a place for the banners: accountPlay.css tells by the height the page has left. They
+// are large, so they are not asked for before.
+function useBanners(room: RefObject<HTMLElement | null>) {
+  const [banners, setBanners] = useState(false)
+  useLayoutEffect(() => {
+    const card = room.current?.firstElementChild
+    if (!card) return
+    const measure = () => setBanners(getComputedStyle(card).getPropertyValue('--banners').trim() === '1')
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(room.current!)
+    return () => observer.disconnect()
+  }, [room])
+  return banners
+}
+
 export function PlaySection({ stats, games, loading }: { stats?: PlayerStats; games: Game[]; loading?: boolean }) {
+  const room = useRef<HTMLDivElement>(null)
+  const banners = useBanners(room)
   return (
     <section data-pad-column className="account-play">
       <div className="account-head">
@@ -172,13 +196,15 @@ export function PlaySection({ stats, games, loading }: { stats?: PlayerStats; ga
           </span>
         )}
       </div>
-      <div className="account-list account-summary">
-        {stats && (!loading || !stats.sessions) ? (
-          <PlayGames stats={stats} games={games} />
-        ) : (
-          <div role="status" aria-label="Loading play stats" className="skeleton min-h-12 flex-1 rounded-xl" />
-        )}
-        <BadgeShelf stats={stats} />
+      <div ref={room} className="account-play-room">
+        <div className="account-list account-summary">
+          {stats && (!loading || !stats.sessions) ? (
+            <PlayGames stats={stats} games={games} banners={banners} />
+          ) : (
+            <div role="status" aria-label="Loading play stats" className="skeleton min-h-12 flex-1 rounded-xl" />
+          )}
+          <BadgeShelf stats={stats} />
+        </div>
       </div>
     </section>
   )
