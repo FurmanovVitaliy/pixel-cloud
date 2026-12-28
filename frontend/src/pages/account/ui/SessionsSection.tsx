@@ -207,9 +207,10 @@ function SessionRow({
       >
         <DeviceIcon device={session.device} />
       </span>
-      <div className="min-w-0 [overflow-wrap:anywhere]">
+      {/* One line; what does not fit beside the name goes under it. */}
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 [overflow-wrap:anywhere]">
         <p className="text-[14px] font-semibold">{session.device || 'Unknown device'}</p>
-        <p className="mt-0.5 text-[13px] text-muted" title={time}>
+        <p className="text-[13px] text-muted" title={time}>
           {session.country && session.country + ' · '}
           {precise || Number.isNaN(date.getTime()) ? time : ago(date)}
         </p>

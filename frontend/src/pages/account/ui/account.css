@@ -166,7 +166,6 @@ body:has(.account) .account-body input:not(.auth-input input) + button {
   align-items: center;
   gap: 12px;
   padding-block: 6px;
-  min-height: 56px;
   flex: 1 0 auto;
 }
 .account-device + .account-device {
