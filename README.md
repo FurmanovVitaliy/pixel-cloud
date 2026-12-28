@@ -2,10 +2,10 @@
 
 # PixelCloud
 
-**Your games, on any screen — streamed from your own PC.**
+**Let your friends play the games on your PC, right in their browser.**
 
-A self-hosted cloud gaming system: the games run on your gaming PC and play in any browser or on
-Android TV, for you and the people you invite.
+Self-hosted cloud gaming: the games run on your own Linux gaming PC and stream over WebRTC to any
+browser or to Android TV, for you and the people you invite.
 
 [![CI](https://github.com/FurmanovVitaliy/pixel-cloud/actions/workflows/ci.yml/badge.svg)](https://github.com/FurmanovVitaliy/pixel-cloud/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/FurmanovVitaliy/pixel-cloud?include_prereleases&sort=semver)](https://github.com/FurmanovVitaliy/pixel-cloud/releases)
@@ -13,12 +13,14 @@ Android TV, for you and the people you invite.
 [![Go](https://img.shields.io/github/go-mod/go-version/FurmanovVitaliy/pixel-cloud?filename=services%2Fhub%2Fgo.mod)](go.work)
 [![Discussions](https://img.shields.io/github/discussions/FurmanovVitaliy/pixel-cloud)](https://github.com/FurmanovVitaliy/pixel-cloud/discussions)
 
-[**Try the live demo**](https://pixcl.dev/demo) ·
+[**▶ Try the live demo, no account needed**](https://pixcl.dev/demo)
+
 [Deploy it](docs/deploy/vps.md) ·
+[How it compares](#how-it-compares) ·
 [How it works](#how-it-fits-together) ·
 [Contribute](CONTRIBUTING.md)
 
-<a href="https://youtu.be/hCejbBg6_PY"><img src=".github/assets/play.gif" alt="Forza Horizon 4 streamed to a browser; click to watch the video on YouTube" width="900"></a>
+<img src=".github/assets/hero.webp" alt="The PixelCloud library in a desktop browser, on a tablet and on a phone" width="900">
 
 **~50 ms median frame delay at 1080p on clean Wi-Fi** ·
 H.265 / H.264 / AV1 on AMD and Intel GPUs ·
@@ -26,58 +28,84 @@ browser and Android TV clients
 
 </div>
 
+## What it takes
+
+- **A Linux gaming PC** with an AMD or Intel GPU. The games stay installed there, and it renders and
+  encodes them. NVIDIA is not supported yet
+  ([#5](https://github.com/FurmanovVitaliy/pixel-cloud/issues/5), help wanted).
+- **A small VPS and a domain** for the site, the accounts and the signaling
+  ([guide](docs/deploy/vps.md)), or [everything on one machine](docs/deploy/self-hosted.md).
+- **A browser** on the player's side: desktop, laptop, tablet or phone. Android TV has its own app.
+
+The full list is in [What you need](#what-you-need).
+
+## A look around
+
+<div align="center">
+
+<img src=".github/assets/game.webp" alt="A game's page: its logo, screenshots, the time to beat, achievements and a journal" width="900">
+
+*A game's page: how long it takes to beat and how far you are, Steam achievements, and a journal for
+where you stopped.*
+
+<br>
+
+<img src=".github/assets/split.webp" alt="The Split view of the library: covers beside the selected game's details" width="900">
+
+*The library has three views. This is Split; the first picture shows Reel, and there is a plain Grid.*
+
+<br>
+
+<img src=".github/assets/devices.webp" alt="The library and a game's page on two phones and a tablet" width="900">
+
+*The same site on a phone and a tablet.*
+
+<br>
+
+<a href="https://youtu.be/hCejbBg6_PY"><img src=".github/assets/play.gif" alt="Forza Horizon 4 streamed to a browser; click to watch the video on YouTube" width="720"></a>
+
+*Forza Horizon 4 streamed to a browser at 1440p, with the stream's numbers on screen.
+[Watch the video](https://youtu.be/hCejbBg6_PY).*
+
+</div>
+
+> [!TIP]
+> The [live demo](https://pixcl.dev/demo) streams a DRM-free game for a few minutes, no account
+> needed. It serves one visitor at a time from a CPU-encoded station, so it shows the flow rather
+> than the best picture a GPU station gives.
+
 ## For players
 
-- **Nothing to install.** A browser with WebRTC is enough: desktop, laptop, tablet or phone.
-  Android TV has its own app and signs in with a short code shown on the screen.
-- **Play with a gamepad, a keyboard or a touch screen.** The whole site can be driven with a
-  gamepad; on a phone, a tablet or a laptop's touch screen without one, an on-screen gamepad
-  appears over the game. Drag, resize and hide its buttons, pick a clean or a pixel look, and keep
-  three named layouts that follow your account to every device.
-- **Your saves follow you.** Saves are kept between sessions and on every station of the
-  deployment. They are encrypted under your devices' keys, so the server stores them without being
-  able to read them.
-- **A dropped connection does not end the game.** If the network drops, the session pauses on the
-  station and you can come back to it.
-- **Your own Steam library** in Steam mode: sign in with your Steam account and play the games you
-  own that are installed on the station.
+- **Nothing to install.** A browser with WebRTC is enough. The Android TV app signs in with a short
+  code shown on the screen.
+- **A gamepad, a keyboard or a touch screen.** The whole site can be driven with a gamepad. On a
+  touch screen without one, an on-screen gamepad appears over the game; its layout is yours to edit
+  and follows your account to every device.
+- **Your saves follow you** between sessions and stations. They are encrypted under your devices'
+  keys, so the server stores them without being able to read them.
+- **A dropped connection does not end the game.** The session waits on the station for you to come
+  back.
+- **Your own Steam library** in Steam mode: sign in with Steam and play the games you own that are
+  installed on the station.
 
 ## For hosts
 
-- **Your hardware, your games.** Games stay installed on your own Linux PC. Nothing is uploaded to
-  a third party, and no game store account is shared between players.
+- **Your hardware, your games.** Nothing is uploaded to a third party, and no game store account is
+  shared between players.
+- **Invite-only by default.** Players register with an invitation code; email confirmation and
+  password reset are built in.
 - **Latency first.** The stream gives up frame rate before picture quality, and picture quality
   before delay. Bitrate control was tuned against clean and noisy Wi-Fi, 4G, long-RTT and
   bufferbloat profiles ([methodology and numbers](.agents/engineering/performance.md)).
 - **Modern games, not only retro.** At 1440p over H.265 a station has run Stalker 2 for over half
-  an hour without a capture error. Compiled shaders are cached per station, so a game's second
-  launch on that station does not compile them again.
-- **One clean container per session.** Each session runs in its own Docker container, which is
-  removed when the session ends. In circle mode the container has no network at all.
-- **Invite-only by default.** Players register with an invitation code; email confirmation and
-  password reset are built in.
-- **A cheap VPS is enough for the control plane.** The heavy work happens on the station; the VPS
-  runs the site, accounts, signaling and a TURN relay for players with no direct path.
+  an hour without a capture error. Compiled shaders are cached per station.
+- **One clean container per session**, removed when the session ends. In circle mode it has no
+  network at all.
 - **The VPS is not trusted with your players.** Browsers check each station against a certificate
   signed by the owner's key, which never leaves the owner's PC, so a compromised VPS cannot swap in
   a rogue station.
 - **Operator tooling included.** A local owner panel enrolls and revokes stations, publishes
   signed station releases, manages WireGuard peers and backups, and shows service status and logs.
-
-## Two ways to share games
-
-| | Circle mode (default) | Steam mode (optional) |
-|---|---|---|
-| Games | DRM-free games in folders on the station, such as GOG titles | Steam games installed on the station |
-| Who can play a game | every invited player | a player whose Steam account owns it; the hub checks ownership through the Steam Web API |
-| Player's store account | none | the player's own, linked with Steam sign-in |
-| Session container | no network, read-only root filesystem | own Docker network and a writable root, so Steam can run |
-| Operator needs | nothing beyond the deployment | an own Steam Web API key and compliance with Steam's terms |
-
-In Steam mode the player signs in to Steam inside the stream once. On a station the owner marks as
-trusted, the sign-in is kept for the next session: the browser encrypts it under the player's
-device keys, so the control plane stores it without being able to read it. A deployment runs in
-one mode at a time.
 
 ## How it compares
 
@@ -96,26 +124,20 @@ If you want to stream your own desktop to yourself on a LAN, Sunshine + Moonligh
 choice. PixelCloud is for sharing a gaming PC with a small circle of people over the internet,
 from a browser.
 
-## A look around
+## Two ways to share games
 
-<div align="center">
+| | Circle mode (default) | Steam mode (optional) |
+|---|---|---|
+| Games | DRM-free games in folders on the station, such as GOG titles | Steam games installed on the station |
+| Who can play a game | every invited player | a player whose Steam account owns it; the hub checks ownership through the Steam Web API |
+| Player's store account | none | the player's own, linked with Steam sign-in |
+| Session container | no network, read-only root filesystem | own Docker network and a writable root, so Steam can run |
+| Operator needs | nothing beyond the deployment | an own Steam Web API key and compliance with Steam's terms |
 
-<img src=".github/assets/library.webp" alt="The game library" width="900">
-
-<br><br>
-
-<img src=".github/assets/game.webp" alt="A game's page with its screenshots" width="900">
-
-<br><br>
-
-<img src=".github/assets/devices.webp" alt="The library and a game's page on a phone and a tablet" width="900">
-
-</div>
-
-> [!TIP]
-> The [live demo](https://pixcl.dev/demo) streams a DRM-free game for a few minutes, no account
-> needed. It serves one visitor at a time from a CPU-encoded station, so it shows the flow rather
-> than the best picture a GPU station gives.
+In Steam mode the player signs in to Steam inside the stream once. On a station the owner marks as
+trusted, the sign-in is kept for the next session: the browser encrypts it under the player's
+device keys, so the control plane stores it without being able to read it. A deployment runs in
+one mode at a time.
 
 ## How it fits together
 
