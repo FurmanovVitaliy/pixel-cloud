@@ -7,7 +7,7 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 
-// frontend/src/lib/steam.ts: whether the player may start a game, and if not, why. In the circle
+// frontend/src/entities/game/model/steam.ts: whether the player may start a game, and if not, why. In the circle
 // mode every game is open. In the steam mode a game is the player's when their linked Steam account owns
 // it; when Steam did not answer, the Steam client decides at the start.
 enum class PlayState { OPEN, OWNED, NOT_OWNED, UNLINKED, HIDDEN, UNKNOWN }

@@ -87,6 +87,20 @@ func (s stubSteamLib) Owned(context.Context, int64, uint64, bool) (steam.Library
 	return s.lib, s.err
 }
 
+type stubAchievements struct {
+	calls   int
+	steamID uint64
+	appID   uint32
+	err     error
+}
+
+func (s *stubAchievements) Achievements(_ context.Context, steamID uint64, appID uint32) (*steam.Achievements, error) {
+	s.calls++
+	s.steamID, s.appID = steamID, appID
+
+	return &steam.Achievements{Total: 10, Unlocked: 2, Items: []steam.Achievement{{Name: "Explorer", Unlocked: true, UnlockedAt: 99, Icon: "https://x/i.jpg"}}}, s.err
+}
+
 type stubSessionRouter struct {
 	byOwner map[int64]play.SessionInfo
 	err     error
@@ -403,7 +417,7 @@ func TestLibraryAPI_GameGamesLibraryAndSteamRefresh(t *testing.T) {
 
 	gameID := "00000000-0000-0000-0000-000000000001"
 	missingGameID := "00000000-0000-0000-0000-000000000002"
-	cat := &stubCatalog{games: []library.Game{{ID: gameID, Name: "Doom", SteamAppID: 42}}}
+	cat := &stubCatalog{games: []library.Game{{ID: gameID, Name: "Doom", SteamAppID: 42, TimeToBeat: library.TimeToBeat{Main: 3600, Extras: 7200, Complete: 14400}}}}
 	libSvc := library.NewService(slog.New(slog.DiscardHandler), cat)
 	require.NoError(t, libSvc.SetStationGames(ctx, "st-1", []library.StationGame{{GameID: gameID}}, false))
 
@@ -441,6 +455,9 @@ func TestLibraryAPI_GameGamesLibraryAndSteamRefresh(t *testing.T) {
 	gResp, err := api.Game(authCtx, &pb.GameRequest{Id: gameID})
 	require.NoError(t, err)
 	assert.Equal(t, "Doom", gResp.GetGame().GetName())
+	assert.EqualValues(t, 3600, gResp.GetGame().GetTimeToBeat().GetMainSeconds())
+	assert.EqualValues(t, 7200, gResp.GetGame().GetTimeToBeat().GetExtrasSeconds())
+	assert.EqualValues(t, 14400, gResp.GetGame().GetTimeToBeat().GetCompleteSeconds())
 
 	glResp, err := api.GamesLibrary(authCtx, &pb.GamesLibraryRequest{})
 	require.NoError(t, err)
@@ -450,13 +467,14 @@ func TestLibraryAPI_GameGamesLibraryAndSteamRefresh(t *testing.T) {
 	steamStub := &stubSteamLib{lib: steam.Library{
 		Visible:   true,
 		AppIDs:    []uint32{42},
-		Activity:  map[uint32]steam.GameActivity{42: {PlayedMinutes: 90, LastPlayedAt: 1734500000}},
+		Activity:  map[uint32]steam.GameActivity{42: {PlayedMinutes: 90, LastPlayedAt: 1734500000}, 99: {PlayedMinutes: 3}},
 		FetchedAt: time.Now(),
 	}}
+	ach := &stubAchievements{}
 	steamVerifier := steamPlayers{}
 	pSteam := play.NewService(slog.New(slog.DiscardHandler), libSvc, nil, nil, nil, nil, nil, steamVerifier, nil).
 		WithMode(play.ModeSteam).
-		WithSteamLibraries(steamStub)
+		WithSteamLibraries(steamStub).WithSteamAchievements(ach)
 	apiSteam := NewHubAPI(pSteam, libSvc).(*hubGameAPI)
 
 	stLib, err := apiSteam.RefreshSteamLibrary(authCtx, &pb.RefreshSteamLibraryRequest{})
@@ -469,6 +487,50 @@ func TestLibraryAPI_GameGamesLibraryAndSteamRefresh(t *testing.T) {
 	gResp, err = apiSteam.Game(authCtx, &pb.GameRequest{Id: gameID})
 	require.NoError(t, err)
 	assert.NotNil(t, gResp.GetSteam())
+	assert.True(t, gResp.GetSteam().GetAchievementsSupported())
+	require.Len(t, gResp.GetSteam().GetPlaytime(), 1)
+	assert.Equal(t, (90 * time.Minute).Milliseconds(), gResp.GetSteam().GetPlaytime()[gameID].GetPlayedMs())
+	assert.Nil(t, gResp.GetAchievements())
+	assert.Zero(t, ach.calls)
+
+	req := &pb.GameRequest{Id: gameID, IncludeAchievements: true}
+	gResp, err = apiSteam.Game(authCtx, req)
+	require.NoError(t, err)
+	assert.Equal(t, 1, ach.calls)
+	assert.EqualValues(t, 76561198000000000, ach.steamID)
+	assert.EqualValues(t, 42, ach.appID)
+	assert.EqualValues(t, 10, gResp.GetAchievements().GetTotal())
+	assert.EqualValues(t, 2, gResp.GetAchievements().GetUnlocked())
+	require.Len(t, gResp.GetAchievements().GetItems(), 1)
+	assert.Equal(t, "Explorer", gResp.GetAchievements().GetItems()[0].GetName())
+	assert.EqualValues(t, 99, gResp.GetAchievements().GetItems()[0].GetUnlockedAt())
+	assert.Equal(t, "https://x/i.jpg", gResp.GetAchievements().GetItems()[0].GetIcon())
+	assert.Nil(t, gResp.GetAchievements().GetItems()[0].Rarity)
+
+	ach.err = errors.New("private stats")
+	gResp, err = apiSteam.Game(authCtx, req)
+	require.NoError(t, err)
+	assert.Nil(t, gResp.GetAchievements())
+	assert.Equal(t, "Doom", gResp.GetGame().GetName())
+	assert.Equal(t, 2, ach.calls)
+	ach.err = nil
+
+	steamStub.lib.Visible = false
+	gResp, err = apiSteam.Game(authCtx, req)
+	require.NoError(t, err)
+	assert.False(t, gResp.GetSteam().GetAchievementsSupported())
+	assert.Empty(t, gResp.GetSteam().GetPlaytime())
+	assert.Nil(t, gResp.GetAchievements())
+
+	steamStub.lib.Visible = true
+	steamStub.lib.AppIDs = nil
+	gResp, err = apiSteam.Game(authCtx, req)
+	require.NoError(t, err)
+	assert.Empty(t, gResp.GetSteam().GetPlaytime())
+	assert.Nil(t, gResp.GetAchievements())
+	assert.Equal(t, 2, ach.calls)
+
+	steamStub.lib.AppIDs = []uint32{42}
 
 	steamStub.err = errors.New("steam down")
 	gResp, err = apiSteam.Game(authCtx, &pb.GameRequest{Id: gameID})

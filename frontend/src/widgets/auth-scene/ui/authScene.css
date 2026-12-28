@@ -1,0 +1,183 @@
+.auth-scene {
+  --auth-focus: var(--color-focus);
+  --type: var(--font-sans);
+  --step: clamp(24px, 4dvh, 42px);
+  --edge: clamp(20px, 4vw, 72px);
+  --control: 44px;
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  overflow: clip;
+  color: var(--color-ink);
+  background: radial-gradient(ellipse 75% 75% at 50% 0%, var(--color-glow) 0%, transparent 85%), var(--color-ground);
+  font-family: var(--type);
+}
+.auth-brand {
+  position: absolute;
+  top: max(env(safe-area-inset-top), clamp(18px, 4dvh, 56px));
+  left: max(env(safe-area-inset-left), var(--edge));
+  z-index: 1;
+}
+.auth-brand a {
+  gap: 10px;
+}
+.auth-brand svg {
+  width: 26px;
+  height: 26px;
+}
+.auth-brand span {
+  font-size: 21px;
+  font-weight: 780;
+  letter-spacing: -0.05em;
+  text-transform: none;
+}
+.auth-main {
+  display: grid;
+  height: 100%;
+  padding: 12px var(--edge);
+  place-items: center;
+}
+.auth-content {
+  width: min(100%, 440px);
+  min-width: 0;
+  container-type: inline-size;
+}
+/* Let the curvature build gradually from the straight edges. The continuous curve
+   needs a longer run than a circular arc for the same apparent rounding. */
+.auth-content {
+  --corner: calc(var(--control) * 0.27);
+}
+.auth-input,
+.auth-submit,
+.auth-result :is(button, input, a) {
+  border-radius: var(--corner);
+}
+@supports (corner-shape: superellipse(1.5)) {
+  .auth-content {
+    --corner: calc(var(--control) * 0.36);
+  }
+  .auth-input,
+  .auth-submit,
+  .auth-result :is(button, input, a) {
+    corner-shape: superellipse(1.5);
+  }
+}
+.auth-heading {
+  margin-bottom: var(--step);
+}
+.auth-heading h1 {
+  font-size: clamp(36px, 13cqi, 60px);
+  line-height: 1.08;
+  letter-spacing: -0.055em;
+  word-spacing: 0.045em;
+  font-weight: 680;
+  text-wrap: balance;
+}
+.auth-heading h1 i {
+  display: inline-block;
+  width: 0.155em;
+  height: 0.155em;
+  margin-left: 0.105em;
+  background: var(--color-ember);
+}
+.auth-heading p,
+.auth-alert {
+  font: 500 15px/1.45 var(--type);
+  color: var(--color-muted);
+  margin-top: 14px;
+}
+.auth-alert {
+  color: var(--color-danger);
+  font-size: 14px;
+}
+.auth-actions {
+  margin-top: 12px;
+}
+.auth-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: var(--control);
+  width: 100%;
+  padding: 0 22px;
+  color: var(--color-ground);
+  background: var(--color-ember);
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .auth-submit:hover {
+    background: color-mix(in srgb, var(--color-ember), white 21%);
+  }
+}
+.auth-submit:active {
+  transform: scale(0.987);
+}
+.auth-loading {
+  color: var(--color-ember);
+}
+.auth-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: var(--step);
+  color: var(--color-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+.auth-switch :is(a, button) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 750;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--color-line-hover);
+  cursor: pointer;
+  transition: color 0.18s;
+}
+.auth-switch :is(a, button):hover {
+  color: var(--auth-focus);
+}
+.auth-switch button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.auth-scene ::selection {
+  background: var(--color-ember);
+  color: var(--color-ground);
+}
+.auth-scene input {
+  caret-color: var(--auth-focus);
+}
+.auth-scene input:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-ink);
+  box-shadow: 0 0 0 100px var(--color-surface) inset;
+}
+.auth-submit:disabled {
+  cursor: wait;
+}
+.auth-switch :is(a, button)::before {
+  content: '';
+  position: absolute;
+  inset: -12px -5px;
+}
+.auth-scene .auth-brand svg {
+  overflow: visible;
+}
+.auth-scene .auth-brand:hover rect:nth-child(2) {
+  transform: translateY(-3px);
+}
+.auth-scene .auth-brand rect:nth-child(2) {
+  fill: var(--color-ember);
+  transition: transform 0.28s var(--ease-out-expo);
+}

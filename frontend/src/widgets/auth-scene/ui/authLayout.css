@@ -1,0 +1,345 @@
+/* The stage follows the visible viewport, including the space left above a software keyboard. */
+.auth-scene {
+  container: stage / size;
+}
+.auth-main {
+  padding-left: max(var(--edge), env(safe-area-inset-left));
+  padding-right: max(var(--edge), env(safe-area-inset-right));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+@container stage (width < 880px) {
+  .auth-main {
+    padding-top: max(76px, calc(env(safe-area-inset-top) + 52px));
+  }
+  .auth-brand {
+    top: max(24px, env(safe-area-inset-top));
+  }
+}
+@container stage (height < 820px) {
+  .auth-main {
+    --step: 26px;
+  }
+  .auth-heading h1 {
+    font-size: min(12.8cqi, 50px);
+  }
+  .auth-label {
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  .auth-fields form {
+    row-gap: 2px;
+  }
+  .auth-note {
+    padding-top: 2px;
+    min-height: 20px;
+  }
+  .auth-actions {
+    margin-top: 14px;
+  }
+}
+@container stage (height < 720px) {
+  .auth-main {
+    --step: 18px;
+  }
+  .auth-brand {
+    top: max(14px, env(safe-area-inset-top));
+  }
+  .auth-brand span {
+    font-size: 19px;
+  }
+  .auth-heading h1 {
+    font-size: min(12cqi, 44px);
+  }
+  .auth-main {
+    padding-top: max(58px, calc(env(safe-area-inset-top) + 42px));
+  }
+  .auth-label {
+    margin-bottom: 5px;
+    line-height: 18px;
+  }
+  .auth-actions {
+    margin-top: 10px;
+  }
+  .auth-switch {
+    font-size: 14px;
+  }
+}
+@container stage (height < 640px) {
+  .auth-brand {
+    display: none;
+  }
+  .auth-main {
+    padding-block: 10px;
+    --step: 15px;
+  }
+  .auth-heading h1 {
+    font-size: min(12cqi, 38px);
+  }
+  .auth-alert {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  .auth-label,
+  .auth-link {
+    font-size: 13px;
+  }
+  .auth-fields form {
+    row-gap: 0;
+  }
+  .auth-note {
+    min-height: 18px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+}
+@container stage (width < 390px) {
+  .auth-label,
+  .auth-link {
+    font-size: 13px;
+  }
+  .auth-note {
+    font-size: 12px;
+  }
+  .auth-input input::placeholder {
+    font-size: 14px;
+  }
+  .auth-passwords > div:first-child {
+    gap: 10px;
+  }
+}
+@container stage (height < 550px) and (width >= 560px) {
+  .auth-main {
+    --edge: 16px;
+  }
+  .auth-content:has(.auth-fields) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(39%, 280px);
+    grid-template-rows: 1fr auto auto auto 1fr;
+    column-gap: clamp(20px, 5vw, 52px);
+    width: min(840px, 100%);
+  }
+  .auth-heading {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+  }
+  .auth-heading h1 {
+    font-size: clamp(25px, 3.8vw, 40px);
+  }
+  .auth-fields {
+    grid-column: 1;
+    grid-row: 1/-1;
+    align-self: center;
+  }
+  .auth-alert {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .auth-actions {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .auth-switch {
+    grid-column: 2;
+    grid-row: 4;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .auth-heading p {
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  .auth-submit {
+    padding: 0 12px;
+  }
+  .auth-passwords > div:first-child {
+    gap: 10px;
+  }
+}
+@container stage (height < 390px) and (width >= 560px) {
+  .auth-main {
+    padding-block: 6px;
+    --step: 10px;
+  }
+  .auth-fields:has(#register-form) .auth-label {
+    line-height: 16px;
+    margin-bottom: 1px;
+  }
+  #register-form .auth-note {
+    min-height: 16px;
+    padding-top: 0;
+  }
+}
+@container stage (height < 550px) and (width >= 560px) {
+  .auth-alternatives {
+    flex-direction: column;
+    gap: 0;
+    margin-top: 8px;
+  }
+  .auth-alternatives button {
+    min-height: 40px;
+  }
+  .auth-alternatives button::before {
+    inset: 0;
+  }
+}
+
+@container stage (width < 560px) and (height < 550px) {
+  .auth-content:has(#register-form) {
+    --page-row: 1/1;
+    --pager: flex;
+    --submit: none;
+    --field-in: auth-message 150ms ease-out;
+  }
+}
+@container stage ((width < 560px) and (height < 410px)) or ((width >= 560px) and (height < 320px)) {
+  .auth-content {
+    --page-row: 1/1;
+    --pager: flex;
+    --submit: none;
+    --field-in: auth-message 150ms ease-out;
+  }
+}
+.auth-fields form > * {
+  grid-area: var(--page-row, auto);
+}
+.auth-pager {
+  display: var(--pager, none);
+  align-items: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.auth-pager button:first-child {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+.auth-pager span {
+  margin-inline: 2px 12px;
+}
+.auth-pager:has(.auth-submit) {
+  flex: 1;
+}
+.auth-pager:has(.auth-submit) + .auth-submit {
+  display: var(--submit, flex);
+}
+.auth-pager button:disabled {
+  opacity: 0.32;
+}
+.auth-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+.auth-actions .auth-submit {
+  min-width: 0;
+  gap: 4px;
+  flex: 1;
+}
+.auth-alternatives {
+  width: 100%;
+}
+@container stage ((width < 560px) and (height < 550px)) or ((width >= 560px) and (height < 320px)) {
+  .auth-content:has(#register-form) form > :not([data-current]) {
+    opacity: 0;
+    pointer-events: none;
+    animation: none;
+  }
+  .auth-submit {
+    padding: 0 12px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .auth-heading p {
+    margin-top: 5px;
+    font-size: 13px;
+  }
+}
+@container stage ((width < 560px) and (height < 410px)) or ((width >= 560px) and (height < 320px)) {
+  .auth-fields form > :not([data-current]) {
+    opacity: 0;
+    pointer-events: none;
+    animation: none;
+  }
+  .auth-main {
+    --step: 10px;
+    padding-block: 4px;
+  }
+  .auth-heading h1 {
+    font-size: 28px;
+  }
+  .auth-switch {
+    margin-top: 10px;
+  }
+  .auth-alternatives {
+    margin-top: 10px;
+  }
+  .auth-submit {
+    padding: 0 10px;
+  }
+}
+@container stage (width >= 560px) and (height < 320px) {
+  .auth-content:has(.auth-fields) {
+    grid-template-columns: minmax(0, 1fr) min(46%, 310px);
+    column-gap: 18px;
+  }
+  .auth-pager span {
+    margin-inline: 0 2px;
+  }
+  .auth-alternatives {
+    flex-direction: row;
+    gap: 12px;
+    margin-top: 0;
+  }
+}
+@container stage (height < 300px) {
+  .auth-actions {
+    margin-top: 0;
+  }
+  .auth-heading {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .auth-heading h1 {
+    width: 1px;
+    height: 1px;
+  }
+  .auth-alert {
+    font-size: 12px;
+    line-height: 15px;
+    margin-block: 0 3px;
+  }
+  .auth-switch {
+    margin-top: 6px;
+    font-size: 13px;
+  }
+}
+@container stage ((width < 560px) and (height < 236px)) or ((width >= 560px) and (height < 170px)) {
+  .auth-switch,
+  .auth-alternatives {
+    display: none;
+  }
+}
+@container stage (width < 360px) {
+  .auth-main {
+    --edge: 14px;
+  }
+  .auth-passwords .auth-input input {
+    padding-left: 10px;
+    padding-right: 37px;
+  }
+  .auth-passwords .auth-input button {
+    width: 38px;
+  }
+}
+
+[data-pad-connected] .auth-scene {
+  padding-bottom: var(--pad-foot);
+}

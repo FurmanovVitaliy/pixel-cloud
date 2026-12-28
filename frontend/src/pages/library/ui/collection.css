@@ -1,0 +1,194 @@
+/* Written on every scroll and used on the box itself: inherited, each write would restyle all the covers. */
+@property --leading {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --trailing {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.lib-grid {
+  --tile: clamp(164px, 12vw, 210px);
+  --gutter: clamp(14px, 1.7vw, 32px);
+  --reach: min(12%, 76px);
+  overflow-x: hidden;
+  scroll-padding-block: var(--reach);
+  mask-image: linear-gradient(
+    var(--direction, to bottom),
+    transparent,
+    #000 min(var(--leading), var(--reach)),
+    #000 calc(100% - min(var(--trailing), var(--reach))),
+    transparent
+  );
+}
+.lib-grid[data-density='Compact'] {
+  --tile: clamp(104px, 9vw, 162px);
+  --gutter: 14px;
+}
+.lib-grid[data-density='Large'] {
+  --tile: clamp(208px, 17vw, 310px);
+}
+.lib-covers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile, 160px)), 1fr));
+  gap: var(--gap) var(--gutter, 20px);
+}
+.lib-covers a,
+.lib-covers li > button:first-child {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  border-radius: var(--frame);
+}
+.lib-grid .lib-facts {
+  font-size: 13px;
+  gap: 8px;
+  margin-top: 3px;
+}
+/* The twin of the lock in the other corner of the cover. */
+.lib-grid .lib-pin {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  background: color-mix(in srgb, var(--color-ground) 90%, transparent);
+  width: 31px;
+  min-width: 31px;
+  height: 31px;
+  border-color: transparent;
+  border-radius: 8px;
+}
+.lib-grid .lib-pin svg {
+  width: 15px;
+  height: 15px;
+}
+@media (pointer: coarse) {
+  /* A finger's size around it. */
+  .lib-grid .lib-pin::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .lib-grid .lib-pin:hover {
+    background: var(--color-surface);
+  }
+  .lib-covers li:not(:hover, :focus-within) .lib-pin[aria-pressed='false'] {
+    opacity: 0;
+  }
+}
+.lib-art {
+  display: block;
+  position: relative;
+  aspect-ratio: 3/4;
+  overflow: hidden;
+  border-radius: min(var(--frame), 10%);
+  corner-shape: superellipse(1.5);
+  background: var(--color-raised);
+  box-shadow: 0 14px 28px -17px #000b;
+}
+.lib-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  border: 1px solid #ffffff24;
+}
+.lib-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lib-art > img {
+  transition:
+    opacity 0.45s,
+    filter 0.45s;
+}
+.lib-art[data-locked] > img {
+  opacity: 0.65;
+  filter: grayscale(0.7);
+}
+.lib-covers [aria-pressed='true'] .lib-art {
+  outline: 3px solid var(--color-ember);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lib-covers .lib-art {
+    transition: transform 0.16s var(--ease-out-expo);
+  }
+  [data-input='gamepad'] .lib-covers li [data-pad-focus] .lib-art {
+    transform: scale(1.035);
+  }
+  .lib-details {
+    animation: fade-in var(--dur-3);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lib-covers li:hover .lib-art {
+    transform: translateY(-3px);
+  }
+}
+[data-view='Split'] .lib-grid {
+  flex: 0 0 26%;
+  --tile: clamp(66px, 6.3vw, 108px);
+  --gutter: 12px;
+}
+[data-view='Split'] [data-density='Compact'] {
+  --tile: clamp(52px, 4.8vw, 80px);
+}
+[data-view='Split'] [data-density='Large'] {
+  --tile: clamp(105px, 11vw, 200px);
+}
+[data-view='Split'] .lib-covers {
+  row-gap: 12px;
+}
+@media (width<760px) and (height>500px) {
+  [data-view='Split'] .lib-collection {
+    flex-direction: column;
+    gap: 0;
+  }
+  [data-view='Split'] .lib-grid {
+    --direction: to right;
+    --reach: min(12%, 44px);
+    scroll-padding-inline: var(--reach);
+    scroll-padding-block: 0;
+    flex: none;
+    overflow: auto hidden;
+    padding-block: 9px;
+  }
+  [data-view='Split'] .lib-covers {
+    display: flex;
+    width: max-content;
+  }
+  [data-view='Split'] .lib-covers li {
+    width: clamp(44px, 7.6dvh, 76px);
+  }
+}
+@media (width<640px) {
+  .lib-grid {
+    --tile: calc((100% - 14px) / 2);
+  }
+  .lib-grid[data-density='Compact'] {
+    --tile: calc((100% - 28px) / 3);
+  }
+  .lib-grid[data-density='Large'] {
+    --tile: min(100%, 210px);
+  }
+  .lib-grid h3 {
+    font-size: 14px;
+  }
+  .lib-grid .lib-facts {
+    font-size: 12px;
+  }
+}
+@media (height<=500px) {
+  [data-view='Split'] .lib-collection {
+    gap: 16px;
+  }
+  [data-view='Split'] .lib-covers {
+    grid-template-columns: 1fr 1fr;
+  }
+}

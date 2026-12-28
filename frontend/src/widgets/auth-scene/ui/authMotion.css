@@ -1,0 +1,154 @@
+.auth-heading h1 {
+  position: relative;
+  display: flow-root;
+}
+/* The lines stand closer than the letters are tall, and a long name is cut to its place: the padding keeps
+   the tails of g and y out of the cut, and the margin takes it back, so nothing moves. */
+.auth-heading h1 span {
+  display: block;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+.auth-heading canvas {
+  position: absolute;
+  top: -40px;
+  inset-inline: 0;
+  pointer-events: none;
+}
+html[data-nav='morph']::view-transition-old(page) {
+  animation: none;
+  opacity: 0;
+}
+html[data-nav='morph']::view-transition-new(page) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Keep the snapshot at viewport size so the old form never jumps to the new height. */
+  html[data-nav='morph'] .auth-main {
+    view-transition-name: auth-form;
+  }
+  html[data-nav='morph']::view-transition-group(auth-form) {
+    animation: none;
+  }
+  html[data-nav='morph']::view-transition-old(auth-form) {
+    animation: auth-out 130ms ease-in both;
+    mix-blend-mode: normal;
+    height: auto;
+    width: auto;
+  }
+  html[data-nav='morph']::view-transition-new(auth-form) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  .auth-content {
+    --delay: 40ms;
+  }
+  html[data-nav='morph'] .auth-content {
+    --delay: 130ms;
+  }
+  .auth-heading p,
+  .auth-fields form > *,
+  .auth-result,
+  .auth-actions,
+  .auth-switch {
+    --entrance: auth-in 360ms var(--ease-out-expo) calc(var(--delay) + var(--row, 0) * 32ms) backwards;
+    animation: var(--entrance);
+  }
+  /* When the keyboard leaves one row, show the next input as soon as it gains focus. */
+  .auth-fields form > * {
+    animation: var(--field-in, var(--entrance));
+  }
+  .auth-fields form > :first-child {
+    --row: 1;
+  }
+  .auth-fields form > :nth-child(2) {
+    --row: 2;
+  }
+  .auth-fields form > :nth-child(3) {
+    --row: 3;
+  }
+  .auth-fields form > :nth-child(4) {
+    --row: 4;
+  }
+  .auth-actions {
+    --row: 4;
+  }
+  .auth-switch {
+    --row: 5;
+  }
+  html[data-nav='cut'] .auth-content * {
+    animation: none;
+  }
+  .auth-alert,
+  .auth-note:not(:empty) {
+    animation: auth-message 160ms ease-out;
+  }
+  .auth-submit > span:first-child {
+    animation: auth-in 200ms var(--ease-out-expo);
+  }
+  .auth-input:focus-within::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: calc(var(--corner) - 1px);
+    corner-shape: inherit;
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+    animation: auth-scan 480ms ease-out both;
+  }
+}
+@keyframes auth-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    clip-path: inset(0 0 28%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(-14px);
+  }
+}
+@keyframes auth-out {
+  to {
+    opacity: 0;
+    transform: translateY(-9px);
+    clip-path: inset(0 0 15%);
+  }
+}
+@keyframes auth-message {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@keyframes auth-scan {
+  from {
+    clip-path: inset(0 100% 0 -1%);
+  }
+  to {
+    clip-path: inset(0 -1% 0 100%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-heading h1 i {
+    animation: auth-spark 520ms var(--ease-out-expo) 380ms;
+  }
+}
+@keyframes auth-spark {
+  from {
+    box-shadow: 0 0 22px 4px color-mix(in srgb, var(--color-ember) 52%, transparent);
+    background: var(--color-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-scene *,
+  .auth-scene *::before {
+    transition: none !important;
+  }
+  .auth-scene .auth-submit:active,
+  .auth-scene .auth-brand:hover rect {
+    transform: none;
+  }
+}

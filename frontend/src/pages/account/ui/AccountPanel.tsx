@@ -1,0 +1,27 @@
+import { ChevronRight, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Panel as AccountPanel, type PanelProps } from '@/shared/ui/Panel'
+export { AccountPanel }
+
+type RowProps = {
+  icon: LucideIcon
+  label: string
+  value?: ReactNode
+}
+
+function Row({ icon: Icon, label, value }: RowProps) {
+  return (
+    <>
+      <Icon aria-hidden size={19} strokeWidth={1.7} className="shrink-0 text-muted" />
+      <span className="min-w-0 flex-1">{label}</span>
+      {value && <span className="text-[13px] font-medium text-muted">{value}</span>}
+      <ChevronRight aria-hidden size={16} className="shrink-0 text-faint" />
+    </>
+  )
+}
+
+export function AccountRow({ icon, label, value, ...panel }: RowProps & Omit<PanelProps, 'trigger' | 'title'>) {
+  return (
+    <AccountPanel padKey={label} {...panel} title={label} trigger={<Row icon={icon} label={label} value={value} />} />
+  )
+}

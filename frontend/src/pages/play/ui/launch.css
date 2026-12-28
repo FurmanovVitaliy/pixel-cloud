@@ -1,0 +1,406 @@
+/* The screens around the game: the words on the left, the game's hero on the right, the clock and the way
+   out at the foot. The label and the logo keep their place through every one of them. */
+.play-stage {
+  position: absolute;
+  inset: 0;
+  --words: calc(560 * var(--u));
+}
+[data-layout='columns'] .play-stage {
+  --top: calc(0.2 * var(--h));
+  --logo: calc(150 * var(--u));
+}
+[data-layout='tall'] .play-stage {
+  --top: calc(0.44 * var(--h));
+  --logo: calc(150 * var(--u));
+}
+[data-layout='phone'] .play-stage {
+  --top: calc(0.36 * var(--h));
+  --logo: calc(104 * var(--u));
+}
+[data-layout='phone-low'] .play-stage {
+  --top: calc(0.24 * var(--h));
+  --logo: calc(76 * var(--u));
+}
+[data-layout='side'] .play-stage {
+  --top: max(calc(0.07 * var(--h)), env(safe-area-inset-top));
+  --logo: calc(78 * var(--u));
+  --words: calc(480 * var(--u));
+}
+/* The game that ran stands still behind the words. */
+.play-stage:is([data-kind='lost'], [data-kind='ending'], [data-kind='stuck'])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-ground) 72%, transparent),
+      color-mix(in srgb, var(--color-ground) 10%, transparent) 75%
+    ),
+    color-mix(in srgb, var(--color-ground) 66%, transparent);
+}
+
+.play-words {
+  width: min(var(--words), 100% - 2 * var(--edge));
+  margin: var(--top) var(--edge) 0;
+}
+.play-label .swap {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 70%, transparent);
+}
+.play-label i {
+  flex: none;
+  width: 1.7em;
+  height: 1.5px;
+  background: var(--color-ember);
+}
+.play-words > .game-mark {
+  height: var(--logo);
+  margin-top: calc(18 * var(--u));
+}
+.play-words > .game-mark,
+.play-words .game-mark-face {
+  place-items: center start;
+}
+.play-words .game-mark-name {
+  text-align: left;
+}
+.play-told {
+  margin-top: calc(28 * var(--u));
+}
+.play-told h2 {
+  font-size: max(1.375rem, 30 * var(--u));
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.play-told p {
+  max-width: 34em;
+  margin-top: calc(8 * var(--u));
+  font-size: max(0.9375rem, 16 * var(--u));
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: color-mix(in srgb, var(--color-muted), var(--color-ink) 40%);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 60%, transparent);
+}
+.play-act {
+  margin-top: calc(30 * var(--u));
+}
+.play-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.play-choice > .stage-play {
+  min-width: calc(174 * var(--u));
+}
+.play-choice > .stage-btn {
+  min-width: calc(130 * var(--u));
+  max-width: 100%;
+}
+[data-layout='side'] :is(.play-told, .play-words > .game-mark) {
+  margin-top: calc(10 * var(--u));
+}
+[data-layout='side'] .play-act {
+  margin-top: calc(16 * var(--u));
+}
+/* The steps say one line or two: on a phone the place is always of two, so that nothing under moves. */
+[data-layout^='phone'] [data-kind='steps'] .play-told p {
+  min-height: 3em;
+}
+[data-layout^='phone'] .play-choice > * {
+  flex: 1 1 auto;
+}
+[data-layout^='phone'] .play-told h2 {
+  font-size: max(1.375rem, 24 * var(--u));
+}
+/* One row, clear of the way out beside it: a long name of the other game is cut. */
+[data-layout='side'] .play-choice {
+  flex-wrap: nowrap;
+}
+[data-layout='side'] .play-choice > * {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+/* The steps, on one wire. */
+.play-steps {
+  --node: max(22px, 26 * var(--u));
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+.play-steps li {
+  position: relative;
+  min-width: 0;
+}
+.play-steps i {
+  display: grid;
+  place-items: center;
+  width: var(--node);
+  aspect-ratio: 1;
+  color: var(--color-ground);
+  background: color-mix(in srgb, var(--color-ground) 40%, transparent);
+  border: max(1.5px, 1.5 * var(--u)) solid rgb(255 255 255 / 0.3);
+  border-radius: 50%;
+  transition:
+    background-color var(--dur-5) var(--ease-move),
+    border-color var(--dur-5) var(--ease-move);
+}
+.play-steps svg {
+  width: 0.62em !important;
+  height: 0.62em !important;
+  font-size: var(--node);
+  stroke-width: 3.4;
+  animation: wire-reached var(--dur-4) var(--ease-out-expo);
+}
+.play-steps [data-state='now'] i,
+.play-steps [data-state='done'] i {
+  border-color: var(--color-ember);
+}
+.play-steps [data-state='done'] i {
+  background: var(--color-ember);
+}
+/* The mark's own pixel beats in the step that runs. */
+.play-steps [data-state='now'] i::before {
+  content: '';
+  width: round(0.34 * var(--node), 1px);
+  aspect-ratio: 1;
+  background: var(--color-ember);
+  animation: pixel-wait 1.2s ease-in-out infinite;
+}
+.play-steps b,
+.play-run {
+  position: absolute;
+  top: calc(var(--node) / 2 - 1px);
+  right: calc(var(--s-1) + 1px);
+  left: calc(var(--node) + var(--s-1));
+  height: 2px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.2);
+}
+/* The last wire runs on into the game. */
+.play-steps li:last-child b {
+  mask-image: linear-gradient(90deg, #000, #0000);
+}
+.play-steps b::before,
+.play-steps b::after,
+.play-run::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.play-steps b::before {
+  background: var(--color-ember);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-crossfade) var(--ease-move);
+}
+.play-steps [data-state='done'] b::before {
+  transform: none;
+}
+.play-steps [data-state='now'] b::after,
+.play-run::after {
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--color-ember));
+  animation: play-run 1.5s var(--ease-move) infinite;
+}
+@keyframes play-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+.play-steps li > span {
+  display: block;
+  margin-top: 0.7em;
+  padding-right: 0.5em;
+  font-size: var(--t-s);
+  font-weight: 640;
+  line-height: 1.35;
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 70%, transparent);
+  color: color-mix(in srgb, var(--color-muted), var(--color-ink) 20%);
+  transition: color var(--dur-3);
+}
+.play-steps li[data-state='now'] > span {
+  color: var(--color-ink);
+}
+.play-run {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: min(100%, 320 * var(--u));
+}
+
+/* The five minutes a paused game waits. */
+.play-wait {
+  max-width: calc(420 * var(--u));
+}
+.play-wait p {
+  font-size: var(--t-m);
+  color: color-mix(in srgb, var(--color-muted), var(--color-ink) 40%);
+}
+.play-wait b {
+  margin-right: 0.2em;
+  font-size: max(1.5rem, 34 * var(--u));
+  font-weight: 720;
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
+}
+.play-wait > span {
+  display: block;
+  height: max(3px, 3 * var(--u));
+  margin-top: var(--s-2);
+  background: rgb(255 255 255 / 0.18);
+}
+.play-wait i {
+  display: block;
+  height: 100%;
+  background: var(--color-ember);
+  transform-origin: left;
+  animation: play-deplete linear forwards;
+}
+@keyframes play-deplete {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* The clock, the gamepad, the way out */
+.play-foot {
+  position: absolute;
+  right: var(--edge);
+  bottom: max(var(--pad), env(safe-area-inset-bottom));
+  left: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: var(--tap);
+  font-size: var(--t-s);
+  font-weight: 560;
+  color: color-mix(in srgb, var(--color-muted), var(--color-ink) 20%);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 70%, transparent);
+}
+.play-time {
+  flex: none;
+  white-space: nowrap;
+}
+.play-pad {
+  flex: 1;
+  min-width: 0;
+  max-width: 600px;
+}
+.play-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  height: var(--tap);
+  margin-left: auto;
+  font-size: var(--t-m);
+  font-weight: 650;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.play-leave svg {
+  color: var(--color-ember);
+}
+
+/* On a low screen what can be done needs the place of the clock. */
+[data-layout='side'] .play-stage:not([data-kind='steps']) .play-time {
+  display: none;
+}
+
+/* The form that opens the saves: beside the words where there is room, else in the logo's place. */
+.play-card {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:is([data-layout='columns'], [data-layout='side']) .play-card {
+  position: absolute;
+  top: 50%;
+  right: var(--edge);
+  width: var(--card);
+  max-height: calc(100% - 2 * var(--pad));
+  translate: 0 -50%;
+}
+[data-layout='columns'] .play-stage {
+  --card: clamp(360px, 440 * var(--u), 560px);
+}
+[data-layout='side'] .play-stage {
+  --card: min(360px, 54vw);
+}
+[data-layout='columns'] [data-kind='locked'] .play-words {
+  width: min(calc(440 * var(--u)), 100% - 2 * var(--edge));
+}
+[data-layout='side'] [data-kind='locked'] {
+  --words: calc(100% - 2 * var(--edge) - var(--card) - var(--s-4));
+}
+[data-layout='side'] [data-kind='locked'] .play-foot {
+  right: calc(var(--edge) + var(--card) + var(--s-4));
+}
+:is([data-layout='tall'], [data-layout^='phone']) [data-kind='locked'] .play-words {
+  --words: calc(520 * var(--u));
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - 3 * var(--pad) - var(--tap) - env(safe-area-inset-top));
+  margin-top: calc(var(--pad) + env(safe-area-inset-top));
+}
+:is([data-layout='tall'], [data-layout^='phone']) [data-kind='locked'] .play-act {
+  min-height: 0;
+  margin-top: var(--s-3);
+}
+:is([data-layout='tall'], [data-layout^='phone']) [data-kind='locked'] .play-act > .swap {
+  display: grid;
+  min-height: 0;
+}
+[data-layout='tall'] [data-kind='locked'] .play-words {
+  justify-content: center;
+}
+:where(.play-over)[data-layout^='phone'] [data-kind='locked'] .game-mark {
+  display: none;
+}
+[data-layout^='phone'] [data-kind='locked'] .play-told {
+  margin-top: var(--s-2);
+}
+.play-card .press,
+.play-card input {
+  border-radius: calc(44px * var(--stage-curve));
+}
+.play-card .press {
+  min-height: 44px;
+}
+.play-card .press.border,
+.play-card input {
+  background: color-mix(in srgb, var(--color-shade) 36%, transparent);
+  border-color: var(--color-line);
+}
+.play-card input:focus {
+  border-color: var(--color-focus);
+}
+@supports (corner-shape: superellipse(1.5)) {
+  .play-card input {
+    corner-shape: superellipse(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-steps [data-state='now'] :is(i::before, b::after),
+  .play-steps svg,
+  .play-run::after {
+    animation: none;
+  }
+  .play-steps :is(i, b::before) {
+    transition: none;
+  }
+}

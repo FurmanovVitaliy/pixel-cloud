@@ -46,6 +46,7 @@ type IGDBClient interface {
 	GetGenres(ctx context.Context, game *igdb.Game) ([]string, error)
 	GetDevAndPub(ctx context.Context, game *igdb.Game) (string, string, error)
 	GetRatingPEGI(ctx context.Context, game *igdb.Game) (string, error)
+	GetTimeToBeat(ctx context.Context, gameID int) (main, extras, complete uint32)
 }
 
 // New creates an IGDB client and verifies the connection with a test search.
@@ -196,8 +197,6 @@ func (c *Client) GetVideoURLs(ctx context.Context, game *igdb.Game, limit int) (
 }
 
 // GetScreenshotURLs returns up to max screenshot URLs of the game.
-//
-//nolint:dupl // mirrors GetVideoURLs
 func (c *Client) GetScreenshotURLs(ctx context.Context, game *igdb.Game, limit int) ([]string, error) {
 	_, cancel := context.WithTimeout(ctx, c.config.QueryTimeout)
 	defer cancel()
@@ -223,36 +222,6 @@ func (c *Client) GetScreenshotURLs(ctx context.Context, game *igdb.Game, limit i
 	}
 
 	return screenshotsURLs, nil
-}
-
-// GetArtworkURLs returns up to max artwork URLs of the game.
-//
-//nolint:dupl // mirrors GetVideoURLs
-func (c *Client) GetArtworkURLs(ctx context.Context, game *igdb.Game, limit int) ([]string, error) {
-	_, cancel := context.WithTimeout(ctx, c.config.QueryTimeout)
-	defer cancel()
-
-	artworksURLs := []string{}
-
-	if len(game.Artworks) > 0 {
-		localArtworks := []string{}
-
-		count := min(limit, len(game.Artworks))
-		for i := range count {
-			a := game.Artworks[i]
-
-			artwork, err := c.client.Artworks.Get(a, igdb.SetFields("url"))
-			if err != nil {
-				continue
-			}
-
-			localArtworks = append(localArtworks, artwork.URL)
-		}
-
-		artworksURLs = localArtworks
-	}
-
-	return artworksURLs, nil
 }
 
 // GetGenres returns the names of the game's genres.

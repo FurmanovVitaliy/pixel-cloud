@@ -18,7 +18,7 @@ import (
 	"github.com/pion/webrtc/v4"
 )
 
-// wireMessage is the signaling WebSocket's JSON (frontend/src/play/signaling.ts).
+// wireMessage is the signaling WebSocket's JSON (frontend/src/features/play/session/signaling.ts).
 type wireMessage struct {
 	SessionID          string           `json:"session_id,omitempty"`
 	MessageType        string           `json:"message_type"`

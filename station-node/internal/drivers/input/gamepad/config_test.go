@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The browser sends every pad in the Standard Gamepad layout (frontend/src/play/gamepad.ts):
+// The browser sends every pad in the Standard Gamepad layout (frontend/src/shared/pad/gamepad.ts):
 // face buttons btn0–btn3, triggers btn6/btn7, sticks axes0/axes1. Every shipped configuration
 // reads those names, or the pad's buttons go nowhere.
 func TestShippedConfigs_ReadWhatTheBrowserSends(t *testing.T) {

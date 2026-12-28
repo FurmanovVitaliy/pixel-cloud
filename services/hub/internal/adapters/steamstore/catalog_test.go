@@ -34,6 +34,7 @@ func storeAnswering(t *testing.T, body string) *Catalog {
 
 	c := NewCatalog(server.URL, "english", time.Second)
 	c.coverBaseURL = server.URL
+	c.apiBaseURL = "http://127.0.0.1:1"
 
 	return c
 }

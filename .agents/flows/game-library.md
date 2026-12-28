@@ -54,7 +54,7 @@ sequenceDiagram
 1. `station-node` learns the deployment mode (`circle` or `steam`) when it registers with `hub`.
 2. In **circle mode**, `station-node` scans `scanner_search.catalogs` for executables/images matching `target_extensions` and `target_names`. In **steam mode**, it scans `scanner_search.steam_libraries`.
 3. `station-node` sends the discovered game list to `hub` over `StreamData`.
-4. `hub` (`domain/library`) updates the game-to-station mapping in `redis-hub` (`library:game:<id>:stations`, `library:station:<id>:games`) and enriches missing metadata from IGDB (`igdb.id`/`token`) or Steam Store when configured.
+4. `hub` (`domain/library`) updates the game-to-station mapping in `redis-hub` (`library:game:<id>:stations`, `library:station:<id>:games`) and enriches missing metadata from IGDB (`igdb.id`/`token`) or Steam Store when configured. Artworks that IGDB types as having a logo or other words are left out, and the ones without a type come last ([artworks.go](../../common/utils/clients/igdb/artworks.go)). A game IGDB has no score for takes the critics' score of the store, then the share of positive Steam reviews; one without a PEGI age takes the store's ([fallbacks.go](../../services/hub/internal/adapters/steamstore/fallbacks.go)).
 5. Signed-in players query `GamesLibrary` and `Game` via `gateway` (`/games`). In Steam mode, players can also trigger `RefreshSteamLibrary` to sync their owned Steam games.
 
 ## Failures and recovery

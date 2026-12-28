@@ -28,7 +28,7 @@ import java.math.BigInteger
 import java.security.SecureRandom
 import java.util.Base64
 
-// frontend/src/keys/crypto.ts and steamSignIn.ts on the TV: the same bytes as the
+// frontend/src/entities/keys/lib/crypto.ts and steamSignIn.ts on the TV: the same bytes as the
 // browser and common/trust — playerdata.go, so the hub checks what the TV signs and the station opens
 // what it seals. WebCrypto's forms are kept: raw uncompressed P-256 public keys, PKCS#8 private keys,
 // ECDSA signatures as r | s of 32 bytes each.

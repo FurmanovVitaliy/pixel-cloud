@@ -1,0 +1,10 @@
+// The stage and the parts of the sign-in screens: login, registration, recovery, verification and TV.
+export { AuthStage } from './ui/AuthStage'
+export { AuthTitle } from './ui/AuthTitle'
+export { AuthScene } from './ui/AuthScene'
+export { AuthLoading } from './ui/AuthLoading'
+export { ConfirmEmail } from './ui/ConfirmEmail'
+export { PasswordPair } from './ui/PasswordPair'
+export { AuthSwitch } from './ui/AuthSwitch'
+export { AuthAction } from './ui/AuthAction'
+export { AuthField } from './ui/AuthField'

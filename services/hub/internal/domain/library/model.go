@@ -30,7 +30,13 @@ type Game struct {
 	// SteamAppID is the game's Steam app id in the steam mode; 0 in the circle mode.
 	SteamAppID uint32
 	// Logo is a transparent title logo URL, populated from SteamGridDB when configured.
-	Logo string
+	Logo       string
+	TimeToBeat TimeToBeat
+}
+
+// TimeToBeat is catalog metadata, in seconds. A zero estimate is unknown.
+type TimeToBeat struct {
+	Main, Extras, Complete uint32
 }
 
 // gameIDSpace is the namespace of the library's game ids.

@@ -381,7 +381,7 @@ message SetSteamSignInResponse {}
 message TouchLayoutsRequest {}
 
 message TouchLayoutsResponse {
-    // layouts is a JSON object of the player's browser (frontend/src/play/touch/layout.ts); the hub
+    // layouts is a JSON object of the player's browser (frontend/src/features/touch-gamepad/lib/layout.ts); the hub
     // keeps it as given and reads nothing in it.
     string layouts = 1;
 }
@@ -516,12 +516,36 @@ message SteamLibrary {
     bool unavailable = 5;
     // playtime: Steam playtime and last-played timestamp per library game_id.
     map<string, SteamGamePlaytime> playtime = 6;
+    // Whether the client may opt in to achievements for a game in owned_game_ids.
+    bool achievements_supported = 7;
+}
+
+message SteamAchievements {
+    uint32 total = 1;
+    uint32 unlocked = 2;
+    // Every achievement of the game, in Steam's order.
+    repeated SteamAchievement items = 3;
+}
+
+message SteamAchievement {
+    string name = 1;
+    // Empty when Steam keeps it secret.
+    string description = 2;
+    bool unlocked = 3;
+    // Unix seconds, if reported by Steam.
+    uint32 unlocked_at = 4;
+    // Icon URLs, empty when Steam did not tell them.
+    string icon = 5;
+    string icon_locked = 6;
+    // The share of the game's players who have it, in percent; absent when Steam did not tell it.
+    optional float rarity = 7;
 }
 
 message RefreshSteamLibraryRequest {}
 
 message GameRequest {
     string id = 1 [(validate.rules).string = {uuid: true}];
+    bool include_achievements = 2;
 }
 
 message GameResponse {
@@ -529,6 +553,8 @@ message GameResponse {
     Mode mode = 2;
     // steam: the logged-in player's Steam games, in the steam mode only.
     SteamLibrary steam = 3;
+    // Only on explicit request for the signed-in player's own game.
+    SteamAchievements achievements = 4;
 }
 
 /* Messages for StationNodeHub Service 

@@ -196,7 +196,7 @@ func TestIdentitySignature(t *testing.T) {
 	require.Error(t, err)
 }
 
-// The browser builds the same recovery message (frontend/src/keys/crypto.test.ts).
+// The browser builds the same recovery message (frontend/src/entities/keys/lib/crypto.test.ts).
 func TestRecoveryMessage(t *testing.T) {
 	t.Parallel()
 

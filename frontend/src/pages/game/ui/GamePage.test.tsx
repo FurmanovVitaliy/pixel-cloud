@@ -1,0 +1,131 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { ApiError } from '@/shared/api/client'
+import { GamePage } from './GamePage'
+
+const get = vi.hoisted(() => vi.fn())
+
+vi.mock('@/shared/api/games', () => ({
+  gamesApi: {
+    get,
+    current: vi.fn(async () => null),
+    stats: vi.fn(async () => null),
+    achievements: vi.fn(async () => null),
+  },
+  absoluteUrl: (url: string) => url,
+  sized: (url: string) => url,
+  steamStoreUrl: (app: number) => '/store/' + app,
+}))
+
+vi.mock('@/shared/api/auth', () => ({
+  authApi: { me: vi.fn(async () => ({ username: 'player' })) },
+}))
+
+beforeEach(() => {
+  // The layout of a desk: jsdom knows no media and scrolls nothing.
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }))
+  vi.stubGlobal('innerWidth', 1440)
+  vi.stubGlobal('innerHeight', 900)
+  Element.prototype.scrollTo = () => {}
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  cleanup()
+  get.mockReset()
+})
+
+function open() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const router = createMemoryRouter([{ path: '/game/:id', element: <GamePage /> }], {
+    initialEntries: ['/game/g1'],
+  })
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+}
+
+it('says a game the hub does not know is gone from the library', async () => {
+  get.mockRejectedValue(new ApiError(404, { message: 'not found' }))
+  open()
+  expect(await screen.findByText('This game is gone')).toBeTruthy()
+})
+
+// A hub that is down does not mean the game was removed: the player is asked to try again.
+it('offers another try when the hub fails', async () => {
+  get.mockRejectedValue(new ApiError(500, { message: 'internal' }))
+  open()
+  expect(await screen.findByText('The game did not load')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy()
+  expect(screen.queryByText('This game is gone')).toBeNull()
+})
+
+const game = {
+  id: 'g1',
+  name: 'Valheim',
+  url: '',
+  posterUrl: '',
+  platform: 'Windows',
+  rating: 87.1,
+  summary: 'A survival game.',
+  trailers: ['https://www.youtube.com/watch?v=abcdef12345'],
+  screenshots: ['/one.jpg', '/two.jpg', '/three.jpg'],
+  genres: ['Action', 'Adventure', 'Indie'],
+  releaseDate: 2026,
+  ageRating: '12+',
+  publisher: 'Coffee Stain',
+  developer: 'Iron Gate',
+}
+const steam = { linked: true, visible: true, unavailable: false, ownedGameIds: [] }
+
+it('puts the year and the store before the genres, which a narrow line cuts', async () => {
+  get.mockResolvedValue({ game, mode: 'MODE_CIRCLE' })
+  open()
+  expect(await screen.findByText('2026 · 12+ · Windows · Action, Adventure, Indie')).toBeTruthy()
+  expect(screen.getByRole('heading', { level: 1, name: 'Valheim' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Play now' }).getAttribute('href')).toBe('/session/g1')
+})
+
+it('shows the first picture behind the page while the carousel turns', async () => {
+  get.mockResolvedValue({ game, mode: 'MODE_CIRCLE' })
+  open()
+  const second = await screen.findByRole('button', { name: 'Screenshot 2' })
+  const behind = () => document.querySelector('.game-back-picture img:last-child')?.getAttribute('src')
+  expect(behind()).toBe('/one.jpg')
+  fireEvent.click(second)
+  expect(second.getAttribute('aria-current')).toBe('true')
+  expect(screen.getByRole('img', { name: 'Valheim, screenshot 2 of 2' }).getAttribute('src')).toBe('/three.jpg')
+  expect(behind()).toBe('/one.jpg')
+})
+
+// A game the player does not own has nothing to tell about their progress, and Play would only fail.
+it('leads to the store from a game that is not owned, and shows no progress', async () => {
+  get.mockResolvedValue({ game: { ...game, steamAppId: 892970 }, mode: 'MODE_STEAM', steam })
+  open()
+  expect((await screen.findByRole('link', { name: 'Steam store' })).getAttribute('href')).toBe('/store/892970')
+  expect(screen.getByText('This game is not in your Steam library.')).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Play now' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Your progress' })).toBeNull()
+})
+
+// The trailer plays where the screenshots are, with nothing laid over the page.
+it('plays the trailer in the place of the carousel and gives the same shot back', async () => {
+  get.mockResolvedValue({ game, mode: 'MODE_CIRCLE' })
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: 'Screenshot 2' }))
+  expect(document.querySelector('iframe')).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Watch the trailer' }))
+  const player = document.querySelector('.scene-shots iframe')
+  expect(player?.getAttribute('src')).toContain('youtube-nocookie.com/embed/abcdef12345')
+  expect(screen.queryByRole('region', { name: 'Valheim screenshots' })).toBeNull()
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Close the trailer' }))
+  expect(document.querySelector('iframe')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Screenshot 2' }).getAttribute('aria-current')).toBe('true')
+})

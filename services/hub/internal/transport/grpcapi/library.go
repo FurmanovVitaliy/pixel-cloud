@@ -49,11 +49,13 @@ func (a *hubGameAPI) steamLibrary(ctx context.Context, player *play.Player, refr
 	}
 
 	out := &pb.SteamLibrary{
-		Linked:       lib.Linked,
-		Visible:      lib.Visible,
-		OwnedGameIds: lib.OwnedGameIDs,
-		Unavailable:  lib.Unavailable,
+		Linked:                lib.Linked,
+		Visible:               lib.Visible,
+		OwnedGameIds:          lib.OwnedGameIDs,
+		Unavailable:           lib.Unavailable,
+		AchievementsSupported: lib.AchievementsSupported,
 	}
+
 	if !lib.RefreshedAt.IsZero() {
 		out.RefreshedAt = lib.RefreshedAt.Unix()
 	}
@@ -119,7 +121,25 @@ func (a *hubGameAPI) Game(ctx context.Context, req *pb.GameRequest) (*pb.GameRes
 		return nil, err
 	}
 
-	return &pb.GameResponse{Game: FromGameToProto(game), Mode: toProtoMode(a.play.Mode()), Steam: steam}, nil
+	out := &pb.GameResponse{Game: FromGameToProto(game), Mode: toProtoMode(a.play.Mode()), Steam: steam}
+	if req.GetIncludeAchievements() {
+		if stats := a.play.PlayerAchievements(ctx, *player, game, steam.GetOwnedGameIds()); stats != nil {
+			out.Achievements = &pb.SteamAchievements{Total: stats.Total, Unlocked: stats.Unlocked}
+			for _, item := range stats.Items {
+				out.Achievements.Items = append(out.Achievements.Items, &pb.SteamAchievement{
+					Name:        item.Name,
+					Description: item.Description,
+					Unlocked:    item.Unlocked,
+					UnlockedAt:  item.UnlockedAt,
+					Icon:        item.Icon,
+					IconLocked:  item.IconLocked,
+					Rarity:      item.Rarity,
+				})
+			}
+		}
+	}
+
+	return out, nil
 }
 
 func (a *hubGameAPI) GamesLibrary(ctx context.Context, req *pb.GamesLibraryRequest) (*pb.GamesLibraryResponse, error) {

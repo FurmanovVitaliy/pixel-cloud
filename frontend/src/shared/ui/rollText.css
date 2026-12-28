@@ -1,0 +1,51 @@
+.roll-text {
+  display: grid;
+  overflow: hidden;
+}
+.roll-text > span {
+  grid-area: 1/1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.roll-text[data-block] {
+  width: 100%;
+}
+.roll-text[data-block] > span {
+  display: -webkit-box;
+  -webkit-line-clamp: var(--lines, 2);
+  -webkit-box-orient: vertical;
+  align-self: start;
+  white-space: normal;
+}
+.roll-out {
+  visibility: hidden;
+}
+.roll-out::before {
+  content: attr(data-text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .roll-in {
+    animation: roll-in 0.42s var(--ease-out-expo);
+  }
+  .roll-out {
+    animation: roll-out 0.42s var(--ease-out-expo);
+  }
+}
+@keyframes roll-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+@keyframes roll-out {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: visible;
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}

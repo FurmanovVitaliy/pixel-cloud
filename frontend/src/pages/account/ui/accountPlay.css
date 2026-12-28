@@ -1,0 +1,157 @@
+/* The play summary can occupy a column or the full row. Let its own width decide where the badges fit. */
+.account-play {
+  container-type: inline-size;
+}
+.account-play .account-summary {
+  display: flex;
+  padding: 8px;
+  gap: 12px;
+}
+.account-games,
+.account-shelf,
+.account-game,
+.account-badges,
+.account-badge {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.account-games,
+.account-game,
+.account-shelf {
+  flex: 1;
+}
+.account-game {
+  gap: 12px;
+  padding: 4px 8px;
+  border-radius: calc(var(--curve) * 36px);
+}
+.account-game strong {
+  font: 720 17px/1.35 var(--font-sans);
+  letter-spacing: -0.035em;
+}
+.account-game .game-poster {
+  height: 56px;
+  aspect-ratio: 3/4;
+  flex: none;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.account-shelf {
+  justify-content: space-between;
+  gap: 12px;
+  border-left: 1px solid var(--color-line);
+  padding-left: 20px;
+}
+.account-badges {
+  flex: 1;
+  justify-content: space-between;
+  max-width: 440px;
+}
+.account-badges li {
+  flex: 1;
+  min-width: 0;
+  max-width: 56px;
+}
+.account-badge {
+  justify-content: center;
+  min-height: 44px;
+  width: 100%;
+  border-radius: var(--btn-corner);
+}
+.account-badge > span {
+  width: min(94%, 44px);
+}
+.account-badge .locked {
+  filter: grayscale(1);
+  opacity: 0.58;
+}
+@container (width < 994px) {
+  .account-shelf {
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 6px 0 12px;
+  }
+  .account-badge-count,
+  .account-badges {
+    width: 100%;
+  }
+  .account-badge-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .account-game {
+    padding-inline: 5px;
+    gap: 8px;
+  }
+  .account-game strong {
+    font-size: 15px;
+  }
+}
+@container (width < 790px) {
+  .account-play .account-summary {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .account-shelf {
+    border-left: 0;
+    border-top: 1px solid var(--color-line);
+    padding: 10px 4px 0;
+  }
+  .account-badges {
+    max-width: none;
+  }
+}
+@container (width < 420px) {
+  .account-game .game-poster {
+    height: 44px;
+  }
+  .account-game {
+    gap: 6px;
+    padding-inline: 3px;
+  }
+  .account-game span span {
+    font-size: 12px;
+  }
+}
+@container (width < 340px) {
+  .account-game .game-poster {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .account-badges {
+    flex-wrap: wrap;
+    justify-content: space-around;
+  }
+  .account-badges li {
+    min-width: 44px;
+  }
+  @container (width < 334px) {
+    .account-badges {
+      justify-content: center;
+    }
+    .account-badges li {
+      flex: 0 0 25%;
+      max-width: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .account-badge img {
+    transition: transform var(--dur-4) var(--ease-out-expo);
+  }
+  .account-badge:is(:focus-visible, :hover) img,
+  [data-input='gamepad'] .account-badge[data-pad-focus] img {
+    transform: translateY(-3px);
+  }
+  .account-panel img {
+    animation: collect-badge 450ms var(--ease-out-expo);
+  }
+  @keyframes collect-badge {
+    from {
+      transform: perspective(280px) rotateY(-80deg) scale(0.8);
+    }
+  }
+}

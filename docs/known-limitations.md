@@ -8,7 +8,7 @@
 >   - `station-node/internal/drivers/**`
 >   - `station-node/internal/app/**`
 >   - `deploy/vps/**`
->   - `frontend/src/play/touch/**`
+>   - `frontend/src/features/touch-gamepad/**`
 > Related docs:
 >   - [`../README.md`](../README.md)
 >   - [`../SECURITY.md`](../SECURITY.md)

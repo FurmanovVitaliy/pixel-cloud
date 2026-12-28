@@ -1,0 +1,350 @@
+.site-bar {
+  background: color-mix(in srgb, var(--color-ground) 86%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent);
+  backdrop-filter: blur(14px);
+}
+
+.site-dock {
+  display: flex;
+  flex-direction: column;
+  height: var(--dock-h);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: color-mix(in srgb, var(--color-ground) 92%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--color-line) 75%, transparent);
+  backdrop-filter: blur(16px);
+}
+
+/* Keep every focusable item in the top bar on one height so FocusRing never jumps vertically. */
+.site-logo {
+  height: var(--btn);
+  margin: 0 0 0 -8px;
+  padding: 0 8px;
+}
+
+.site-logo > span,
+.site-tab {
+  font-size: 14px;
+}
+.site-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: var(--btn);
+  padding-inline: 10px;
+  margin-inline: -10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+  white-space: nowrap;
+  transition: color var(--dur-2) var(--ease-out-expo);
+}
+.site-tab:hover,
+.site-tab[aria-current='page'] {
+  color: var(--color-ink);
+}
+/* PixelCloud active marker: crisp 5px amber pixel centered under the active section.
+   Leaves faster than it enters so section switches never feel sluggish. */
+.site-tab::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 5px;
+  height: 5px;
+  background: var(--color-ember);
+  opacity: 0;
+  transform: translateX(-50%) scale(0);
+  transition:
+    transform var(--dur-1) var(--ease-in-quick),
+    opacity var(--dur-1) var(--ease-in-quick);
+}
+.site-tab[aria-current='page']::after,
+.site-account-marker[data-current]::after {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+  transition:
+    transform var(--dur-2) var(--ease-out-expo),
+    opacity var(--dur-2) var(--ease-out-expo);
+}
+.site-sections {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2vw, 28px);
+  position: relative;
+}
+[data-pad-connected] .site-sections:has(.pad-hint) {
+  margin-inline: 24px;
+}
+.site-sections .pad-hint {
+  position: absolute;
+  pointer-events: none;
+}
+.site-sections [data-pad-button='lb'] {
+  right: calc(100% + 12px);
+}
+.site-sections [data-pad-button='rb'] {
+  left: calc(100% + 12px);
+}
+@media (max-width: 760px) {
+  [data-pad-connected] .site-sections:has(.pad-hint) {
+    margin-inline: 18px;
+  }
+  .site-sections .pad-hint {
+    min-width: 26px;
+  }
+}
+
+.site-dock .pad-hint[data-shape='bumper'] {
+  position: absolute;
+  top: 10px;
+  min-width: 24px;
+  padding-inline: 3px;
+  font-size: 10px;
+  pointer-events: none;
+}
+.site-dock [data-pad-button='lb'] {
+  left: 4px;
+}
+.site-dock [data-pad-button='rb'] {
+  right: 4px;
+}
+
+.site-dock-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  font-size: 12px;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+  color: var(--color-faint);
+  transition:
+    color var(--dur-2) var(--ease-out-expo),
+    transform var(--dur-1) var(--ease-out-expo);
+}
+.site-dock-tab[aria-current='page'] {
+  color: var(--color-ink);
+}
+.site-dock-tab:active {
+  transform: scale(0.95);
+}
+.site-dock-login {
+  color: var(--color-ember);
+}
+
+/* Continuous curves shared across every navigation control. */
+.site-logo,
+.site-tab,
+.site-action,
+.site-account,
+.site-steam,
+.site-pad-chip {
+  border-radius: var(--btn-corner);
+}
+.site-dialog {
+  border-radius: 18px;
+}
+@supports (corner-shape: superellipse(1.5)) {
+  .site-logo,
+  .site-tab,
+  .site-action,
+  .site-account,
+  .site-steam,
+  .site-pad-chip {
+    corner-shape: superellipse(1.5);
+  }
+  .site-dialog {
+    border-radius: 22px;
+    corner-shape: superellipse(1.5);
+  }
+}
+
+.site-pad-chip {
+  height: var(--btn);
+}
+@media (max-width: 767px) {
+  .site-pad-chip {
+    width: var(--btn);
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+.site-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: var(--btn);
+  padding-inline: 15px;
+  background: var(--color-ember);
+  color: var(--color-ground);
+  font-size: 14px;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-2) var(--ease-out-expo),
+    transform var(--dur-1) var(--ease-out-expo);
+}
+.site-action:hover {
+  background: color-mix(in srgb, var(--color-ember), white 21%);
+}
+.site-action:active {
+  transform: scale(0.985);
+}
+
+.site-account {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--btn);
+  padding: 0 12px 0 7px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+  transition:
+    border-color var(--dur-2) var(--ease-out-expo),
+    background-color var(--dur-2) var(--ease-out-expo),
+    transform var(--dur-1) var(--ease-out-expo);
+}
+.site-account:hover,
+.site-account[aria-current='page'] {
+  border-color: var(--color-line-hover);
+  background: var(--color-raised);
+}
+.site-account:active {
+  transform: scale(0.98);
+}
+
+/* The player's Steam library: a sign alone where the bar is narrow. */
+.site-steam {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--btn);
+  padding-inline: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--dur-2) var(--ease-out-expo),
+    border-color var(--dur-2) var(--ease-out-expo),
+    background-color var(--dur-2) var(--ease-out-expo),
+    transform var(--dur-1) var(--ease-out-expo);
+}
+.site-steam svg {
+  width: 15px;
+  height: 15px;
+}
+.site-steam:hover:not(:disabled) {
+  color: var(--color-ink);
+  border-color: var(--color-line-hover);
+  background: var(--color-raised);
+}
+.site-steam:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.site-steam:disabled {
+  cursor: default;
+}
+@media (max-width: 1023px) {
+  .site-steam {
+    width: var(--btn);
+    padding: 0;
+  }
+  .site-steam span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-steam [data-busy] {
+    animation: site-steam-spin 0.8s linear infinite;
+  }
+  @keyframes site-steam-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+}
+
+.site-avatar {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 760;
+  text-transform: uppercase;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.site-resume-float {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--dock-h) + var(--pad-foot, 0px) + 12px);
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  box-shadow: 0 12px 32px -6px color-mix(in srgb, var(--color-shade) 78%, transparent);
+}
+.site-resume-float:active {
+  transform: translateX(-50%) scale(0.985);
+}
+
+@media (max-width: 639px), (max-width: 767px) and (max-height: 500px) {
+  .site-account {
+    width: var(--btn);
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-tab::after,
+  .site-dock-tab,
+  .site-action,
+  .site-steam,
+  .site-account {
+    transition: none;
+  }
+  .site-dock-tab:active,
+  .site-action:active,
+  .site-steam:active:not(:disabled),
+  .site-account:active {
+    transform: none;
+  }
+  .site-resume-float:active {
+    transform: translateX(-50%);
+  }
+}
+
+.site-account-marker {
+  display: none;
+  pointer-events: none;
+}
+@media (min-width: 1030px) {
+  [data-input='gamepad'] .site-sections .site-account-marker {
+    display: inline-flex;
+  }
+  .site-account-marker[data-current] {
+    color: var(--color-ink);
+  }
+}

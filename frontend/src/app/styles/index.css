@@ -1,0 +1,14 @@
+@import '@fontsource-variable/manrope';
+@import 'tailwindcss' source('../../');
+@source not '../../**/*.test.{ts,tsx}';
+
+/* The site's styles in the order of the cascade. tokens: colours, type, durations and the
+   layout's sizes. base: the elements themselves. utilities: the custom variants, utilities and
+   the small keyframes of controls. layout: the stages and scroll areas of the pages. motion: the
+   moves between pages and tabs. inputs: last and outside the layers, so it wins. */
+@import './tokens.css';
+@import './base.css';
+@import './utilities.css';
+@import './layout.css';
+@import './motion.css';
+@import './inputs.css';

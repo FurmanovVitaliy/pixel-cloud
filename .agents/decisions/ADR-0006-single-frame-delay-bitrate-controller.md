@@ -12,7 +12,7 @@ Cloud gaming over consumer Wi-Fi and 4G faces sudden bandwidth cliffs, deep oper
 
 ## Decision
 
-Standardize on **one browser-side frame-delay bitrate controller** (`frontend/src/play/bitrate.ts`) paired with station-side enforcement (`station-node/internal/domain/sessions/video_control.go`), optimizing strictly in order: **latency > picture quality > frame rate**.
+Standardize on **one browser-side frame-delay bitrate controller** (`frontend/src/features/play/rate/bitrate.ts`) paired with station-side enforcement (`station-node/internal/domain/sessions/video_control.go`), optimizing strictly in order: **latency > picture quality > frame rate**.
 
 - Detect queue growth from inter-frame arrival delay relative to the recent minimum (`BITRATE.queueMs: 30`, `deepQueueMs: 100`) and cut early before packet loss occurs.
 - Drain deep queues aggressively (`drainMs: 2000`), while ignoring post-stall keyframe bursts (`stallShare: 0.1`) so a brief network pause does not collapse bitrate.
@@ -21,7 +21,7 @@ Standardize on **one browser-side frame-delay bitrate controller** (`frontend/sr
 ## Consequences
 
 - One single source of truth governs bitrate requests, avoiding oscillation between competing controllers.
-- Contributors have a single module (`frontend/src/play/bitrate.ts`) and paired A/B evaluation framework ([`../engineering/performance.md`](../engineering/performance.md)) for tuning.
+- Contributors have a single module (`frontend/src/features/play/rate/bitrate.ts`) and paired A/B evaluation framework ([`../engineering/performance.md`](../engineering/performance.md)) for tuning.
 
 ## Alternatives considered and rejected
 

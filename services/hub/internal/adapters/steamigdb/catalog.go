@@ -59,6 +59,7 @@ func (c *Catalog) DescribeApp(ctx context.Context, appID uint32) (library.Game, 
 // artworks.
 func merge(steam, igdb library.Game) library.Game {
 	game := steam
+	game.TimeToBeat = igdb.TimeToBeat
 
 	fill(&game.Name, igdb.Name)
 	fill(&game.URL, igdb.URL)

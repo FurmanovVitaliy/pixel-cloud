@@ -1,0 +1,129 @@
+/* The stream's numbers over the game. No blur behind them: they stand on a moving picture all through the
+   game, and a filter would be drawn anew with every frame. */
+.hud {
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  min-width: 0;
+  max-height: 100%;
+  font-size: 12px;
+  font-weight: 620;
+  line-height: 1.5;
+  color: var(--color-ink);
+  pointer-events: none;
+}
+.hud-pill,
+.hud-list {
+  background: color-mix(in srgb, var(--color-ground) 76%, transparent);
+  border: 1px solid rgb(255 255 255 / 0.13);
+}
+.hud-pill {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  height: 30px;
+  padding-inline: 12px;
+  border-radius: 15px;
+  white-space: nowrap;
+}
+.hud-pill > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 9px;
+  color: var(--color-faint);
+  background: currentcolor;
+  border-radius: 50%;
+  transition: color var(--dur-3);
+}
+.hud-pill > i[data-health] {
+  box-shadow: 0 0 8px currentcolor;
+}
+.hud-pill > i[data-health='good'] {
+  color: var(--color-ok);
+}
+.hud-pill > i[data-health='fair'] {
+  color: var(--color-ember);
+}
+.hud-pill > i[data-health='bad'] {
+  color: var(--color-danger);
+}
+.hud-pill > b {
+  font-weight: 760;
+}
+.hud-pill > :is(b, span) + span {
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid rgb(255 255 255 / 0.16);
+  line-height: 1.1;
+}
+.hud kbd {
+  margin: 0 -5px 0 11px;
+  padding: 0 7px;
+  font: inherit;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-muted);
+  background: rgb(255 255 255 / 0.1);
+  border-radius: 10px;
+}
+.hud-list {
+  display: flex;
+  flex-direction: column;
+  width: 264px;
+  max-width: 100%;
+  min-height: 0;
+  max-height: 100%;
+  padding: 10px 14px 12px;
+  border-radius: 15px;
+}
+.hud-list header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  margin-bottom: 4px;
+  font-weight: 720;
+}
+.hud-list button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -8px -13px -8px 0;
+  color: var(--color-muted);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.hud-list dl {
+  min-height: 0;
+  overflow-y: auto;
+}
+.hud-list dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+.hud-list dt {
+  font-weight: 520;
+  color: var(--color-muted);
+}
+.hud-list dd {
+  text-align: right;
+}
+/* A phone keeps the corner for the game: what matters in it, and the list in two columns on its side. */
+@media (max-width: 639px) {
+  .hud-more,
+  .hud kbd {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .hud-list {
+    width: 460px;
+  }
+  .hud-list dl {
+    columns: 2;
+    column-gap: 26px;
+  }
+}

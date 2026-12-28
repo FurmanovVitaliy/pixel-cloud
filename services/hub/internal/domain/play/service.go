@@ -27,18 +27,19 @@ type PlayerStats interface {
 // Service orchestrates player play sessions, signaling, Steam ownership, saves grants, and
 // owner admin operations.
 type Service struct {
-	log            *slog.Logger
-	mode           Mode
-	library        *library.Service
-	metadata       *stations.MetadataService
-	commands       *stations.CommandService
-	lifecycle      *stations.Lifecycle
-	sessions       SessionRouter
-	players        PlayerVerifier
-	steamLibraries SteamLibraries
-	identy         IdentityGenerator
-	grants         *saves.Grants
-	locker         PlayerLocker
+	log               *slog.Logger
+	mode              Mode
+	library           *library.Service
+	metadata          *stations.MetadataService
+	commands          *stations.CommandService
+	lifecycle         *stations.Lifecycle
+	sessions          SessionRouter
+	players           PlayerVerifier
+	steamLibraries    SteamLibraries
+	steamAchievements SteamAchievements
+	identy            IdentityGenerator
+	grants            *saves.Grants
+	locker            PlayerLocker
 
 	stationCerts  func(ctx context.Context, address string) ([]byte, error)
 	stats         PlayerStats

@@ -4,7 +4,7 @@ import org.pixelcloud.tv.model.Game
 import java.text.Collator
 import java.util.Locale
 
-// frontend/src/lib/library.ts: the library's search, filters and order; the list is small, so the app does it.
+// frontend/src/entities/game/model/library.ts: the library's search, filters and order; the list is small, so the app does it.
 
 enum class SortKey(val key: String, val label: String) {
     NAME("name", "Name"),

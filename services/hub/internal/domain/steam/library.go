@@ -32,6 +32,22 @@ type Library struct {
 	FetchedAt time.Time               `json:"fetched_at"`
 }
 
+// Achievements is the on-demand response for one player and game. It is not cached with Library.
+type Achievements struct {
+	Total, Unlocked uint32
+	Items           []Achievement
+}
+
+// Achievement is one achievement of a game as the player has it. The icons and Rarity are of the
+// game, not of the player, and are missing when Steam did not tell them.
+type Achievement struct {
+	Name, Description string
+	Unlocked          bool
+	UnlockedAt        uint32 // Unix seconds
+	Icon, IconLocked  string
+	Rarity            *float32 // percent of the game's players
+}
+
 // Owns tells whether the library has the app.
 func (l Library) Owns(appID uint32) bool {
 	return slices.Contains(l.AppIDs, appID)

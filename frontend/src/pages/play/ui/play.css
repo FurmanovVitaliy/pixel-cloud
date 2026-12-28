@@ -1,0 +1,298 @@
+@import './launch.css';
+@import './playMenu.css';
+
+/* The game's screen: the picture behind the session's steps, the game over it, and over the game the stage
+   with everything of the page. */
+.play {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background: #000;
+}
+.play[data-idle] {
+  cursor: none;
+}
+/* The game comes in over the picture its start was shown on. */
+.play-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity var(--dur-crossfade) var(--ease-move);
+}
+.play-video[data-on] {
+  opacity: 1;
+}
+
+.play-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse 72% 68% at 50% 0%, var(--color-glow) 0%, transparent 82%), var(--color-ground);
+  animation: fade-in var(--dur-slow) var(--ease-move);
+}
+.play-back[data-leaving] {
+  animation: fade-out var(--dur-crossfade) linear forwards;
+}
+.play-picture {
+  --hero: 69cqw;
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  mask-image: linear-gradient(#000 56%, #000a 78%, #0003 94%, #0000);
+}
+/* The picture draws back as the game comes near. */
+.play-picture > div {
+  position: absolute;
+  inset: 0;
+  animation: play-draw-back 18s cubic-bezier(0.16, 0.7, 0.3, 1);
+}
+@keyframes play-draw-back {
+  from {
+    transform: scale(1.075);
+  }
+}
+.play-picture img {
+  /* The game's hero stands beside the words, wherever the artist put them, as far as the picture
+     reaches: its edges never come in. All of Steam's banners have this shape. */
+  --drawn: max(100cqw, 100cqh * 96 / 31);
+  object-position: clamp(100cqw - var(--drawn), var(--hero) - var(--focus) * var(--drawn), 0px) 30%;
+}
+.play-picture:not([data-banner]) img {
+  object-position: 50% 30%;
+}
+.play-picture::before,
+.play-picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.play-picture::before {
+  background: var(--color-ground);
+  opacity: calc(0.5 - 0.44 * var(--lit));
+  transition: opacity 1.2s var(--ease-move);
+}
+.play-picture::after {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-ground) 92%, transparent),
+    color-mix(in srgb, var(--color-ground) 74%, transparent) 32%,
+    color-mix(in srgb, var(--color-ground) 18%, transparent) 62%,
+    color-mix(in srgb, var(--color-ground) 34%, transparent)
+  );
+}
+@media (max-aspect-ratio: 1/1) {
+  .play-picture {
+    --hero: 50cqw;
+    bottom: 32%;
+  }
+  .play-picture::after {
+    background: linear-gradient(
+      color-mix(in srgb, var(--color-ground) 42%, transparent),
+      color-mix(in srgb, var(--color-ground) 12%, transparent) 30%,
+      color-mix(in srgb, var(--color-ground) 66%, transparent) 70%,
+      color-mix(in srgb, var(--color-ground) 84%, transparent)
+    );
+  }
+}
+
+/* The stage takes the whole screen: there is no navigation here. What is not of the page goes through
+   it to the game. */
+.play-over.stage {
+  --nav-h: 0px;
+  --dock-h: 0px;
+  --edge: max(var(--nav-edge), env(safe-area-inset-left), env(safe-area-inset-right));
+  --side: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --rim: max(14px, env(safe-area-inset-top));
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  overflow: hidden;
+  font-size: var(--t-m);
+  color: var(--color-ink);
+  pointer-events: none;
+}
+.play-over > :is(.play-cover, .play-menu, .menu-shade) {
+  pointer-events: auto;
+}
+.play-cover {
+  position: absolute;
+  inset: 0;
+  animation: fade-in var(--dur-slow) var(--ease-move) backwards;
+}
+.play-cover[data-leaving] {
+  pointer-events: none;
+  animation: fade-out var(--dur-slow) var(--ease-move) forwards;
+}
+
+/* The way into the menu */
+.play-chrome,
+.play-demo {
+  position: absolute;
+  top: var(--rim);
+  opacity: 0;
+  translate: 0 -8px;
+  transition:
+    opacity var(--dur-4) var(--ease-out-expo),
+    translate var(--dur-4) var(--ease-out-expo);
+}
+:is(.play-chrome, .play-demo)[data-shown] {
+  opacity: 1;
+  translate: none;
+}
+.play-chrome {
+  --ctl: var(--btn);
+  left: var(--side);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.play-chrome[data-shown] {
+  pointer-events: auto;
+}
+.play-chrome > p {
+  margin-left: 6px;
+  font-size: var(--t-s);
+  font-weight: 560;
+  color: var(--color-muted-lit);
+  text-shadow: 0 1px 6px color-mix(in srgb, var(--color-shade) 90%, transparent);
+}
+.play-demo {
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 30px;
+  margin-top: 3px;
+  padding-inline: 13px;
+  font-size: var(--t-s);
+  font-weight: 720;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--color-ground) 76%, transparent);
+  border: 1px solid rgb(255 255 255 / 0.13);
+  border-radius: 15px;
+  transform: translateX(-50%);
+}
+.play-demo svg {
+  color: var(--color-ember);
+}
+.play-demo span {
+  font-weight: 540;
+  color: var(--color-muted-lit);
+}
+[data-layout^='phone'] > .play-chrome .stage-btn {
+  width: var(--ctl);
+  padding: 0;
+}
+[data-layout^='phone'] > .play-chrome :is(.stage-btn span, p) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[data-layout^='phone'] > .play-demo {
+  top: calc(var(--rim) + var(--btn) + 8px);
+  left: var(--side);
+  transform: none;
+}
+
+.play-hud {
+  position: absolute;
+  top: calc(var(--rim) + 3px);
+  right: var(--side);
+  display: grid;
+  max-width: calc(100% - 2 * var(--side));
+  max-height: calc(100% - 2 * var(--rim) - 3px);
+}
+/* A phone held upright has its width for one of them and its height for both. */
+[data-layout^='phone'] > .play-hud {
+  top: calc(var(--rim) + var(--btn) + 13px);
+}
+[data-layout^='phone'] > .play-hud .hud-list {
+  max-width: calc(100vw - 2 * var(--side));
+}
+
+/* What the page has to say over the game */
+.play-notice,
+.play-nopad {
+  position: absolute;
+  left: 50%;
+  width: min(var(--wide), 100% - 2 * var(--side));
+  translate: -50% 0;
+  animation: play-notice var(--dur-4) var(--ease-out-expo);
+}
+@keyframes play-notice {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.play-notice {
+  background: color-mix(in srgb, var(--color-ground) 86%, transparent);
+}
+.play-notice,
+.play-nopad {
+  bottom: max(22px, env(safe-area-inset-bottom));
+}
+/* One word at a time at the foot, and on a low screen no list beside it. */
+.play-over:has(> .play-notice) > .play-nopad,
+[data-layout='side']:has(> .play-notice) .hud-list {
+  display: none;
+}
+@media (max-height: 660px) {
+  [data-layout^='phone']:has(> .play-notice) .hud-list {
+    display: none;
+  }
+}
+.play-notice {
+  --wide: 580px;
+  display: flex;
+  gap: 12px;
+  padding: 14px 18px;
+  font-size: var(--t-s);
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.play-notice svg {
+  width: 1.5em !important;
+  height: 1.5em !important;
+  color: var(--color-ember);
+}
+.play-notice b {
+  display: block;
+  font-size: var(--t-m);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.play-nopad {
+  --wide: 600px;
+  padding: 11px 18px;
+  background: color-mix(in srgb, var(--color-ground) 76%, transparent);
+  border-radius: 22px;
+  backdrop-filter: none;
+}
+.play-nopad p {
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-video,
+  .play-chrome,
+  .play-demo,
+  .play-picture::before {
+    transition: none;
+  }
+  .play-picture > div,
+  .play-notice,
+  .play-nopad {
+    animation: none;
+  }
+  .play-cover:is(div) {
+    animation-duration: 1ms;
+  }
+}

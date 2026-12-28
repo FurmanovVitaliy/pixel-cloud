@@ -59,6 +59,10 @@ func (f *fakeClient) GetRatingPEGI(context.Context, *igdbLib.Game) (string, erro
 	return "7", nil
 }
 
+func (f *fakeClient) GetTimeToBeat(context.Context, int) (uint32, uint32, uint32) {
+	return 3600, 7200, 10800
+}
+
 var limits = Limits{Screenshots: 5, Artworks: 5, Videos: 5}
 
 // Steam has the screenshots; IGDB adds its artworks, not its screenshots.
@@ -76,6 +80,7 @@ func TestDescribeSteamAppTakesTheGame(t *testing.T) {
 	assert.Equal(t, []string{"https://www.youtube.com/watch?v=x"}, game.Trailers)
 	assert.Equal(t, []string{"art1"}, game.Screenshots)
 	assert.Equal(t, "7", game.AgeRating)
+	assert.Equal(t, uint32(7200), game.TimeToBeat.Extras)
 	assert.Zero(t, client.screenshots, "IGDB's screenshots are not asked for")
 }
 

@@ -12,7 +12,7 @@ import java.io.File
 class CryptoTest {
     private fun b(s: String) = Crypto.unb64(s)
 
-    // Made by common/trust, the same as frontend/src/keys/crypto.test.ts takes.
+    // Made by common/trust, the same as frontend/src/entities/keys/lib/crypto.test.ts takes.
     private val go =
         mapOf(
             "dataKey" to "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI=",
@@ -25,7 +25,7 @@ class CryptoTest {
             "wrapped" to "BHEHQG/Pty5zBxs0iwF7CQn+twiOnf1WgEec9ul9mXQgk3AYtEF9v+mcvQ/fDuG3Uay5mxp+sPjSB2C5VgxUndjXpjqOxXGfAE1WZvLO0pQcjTtHu2GtziSb9AdEWYtcgtNiF4UApRTZgELHU199zfflbQdT319bVMpBxzo=",
         )
 
-    // Made by the browser's own code (frontend/src/keys/crypto.ts under Node's WebCrypto).
+    // Made by the browser's own code (frontend/src/entities/keys/lib/crypto.ts under Node's WebCrypto).
     private val web =
         mapOf(
             "loginValue" to "4991bdec0770348e2cfbb476733834d72c87c85cdccd69f3cb00b4bb61546163",

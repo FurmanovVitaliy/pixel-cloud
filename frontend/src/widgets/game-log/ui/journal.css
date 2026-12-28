@@ -1,0 +1,263 @@
+.journal {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+  min-width: 0;
+  font-size: var(--t-m);
+}
+@supports (corner-shape: superellipse(1.5)) {
+  .journal :is(button, textarea, .journal-search, .journal-left, .journal-composer, img) {
+    corner-shape: superellipse(1.5);
+  }
+}
+.journal > * {
+  flex: none;
+}
+@property --head {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --foot {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+/* A narrow block keeps the search and leaves the filter out, unless it is on. */
+@container journal (width < 26rem) {
+  .journal-switch[aria-checked='false'] {
+    display: none;
+  }
+}
+/* The journal dissolves at the head and at the foot of its window while there is more. */
+.account-body:has(> .journal) {
+  mask-image: linear-gradient(transparent, #000 var(--head) calc(100% - var(--foot)), transparent);
+  animation:
+    journal-head linear both,
+    journal-foot linear both;
+  animation-timeline: scroll(self);
+  animation-range:
+    0 2.4em,
+    calc(100% - 2.4em) 100%;
+}
+@keyframes journal-head {
+  to {
+    --head: 2.4em;
+  }
+}
+@keyframes journal-foot {
+  from {
+    --foot: 2.4em;
+  }
+}
+.journal ::placeholder {
+  color: var(--color-faint);
+  opacity: 1;
+}
+.journal textarea {
+  display: block;
+  width: 100%;
+  resize: none;
+  background: transparent;
+  outline: none;
+  line-height: 1.45;
+}
+.journal-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) calc(12 * var(--u));
+}
+.journal-lead {
+  flex: 1 1 9em;
+  align-items: center;
+  min-height: var(--ctl);
+}
+.journal-add {
+  flex: none;
+  margin-left: auto;
+}
+.journal-search {
+  --ring-gap: -2px;
+  height: var(--ctl);
+  background: var(--color-ground);
+  border: 1px solid var(--color-line);
+  border-radius: calc(var(--ctl) * var(--stage-curve));
+}
+.journal button {
+  cursor: pointer;
+}
+.journal button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.journal-add,
+.journal-extras button,
+.journal-done button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  height: var(--ctl);
+  padding-inline: 1em;
+  font-weight: 650;
+  white-space: nowrap;
+  background: var(--color-raised);
+  border: 1px solid var(--color-line);
+  border-radius: calc(var(--ctl) * var(--stage-curve));
+}
+@media (pointer: coarse) {
+  :is(.journal-add, .journal-extras button, .journal-done button)::before {
+    content: '';
+    position: absolute;
+    inset: var(--reach);
+  }
+}
+.journal-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65em;
+  min-height: var(--ctl);
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.journal-switch i {
+  width: 2.6em;
+  height: 1.45em;
+  padding: 0.22em;
+  background: var(--color-raised);
+  border: 1px solid var(--color-line);
+  border-radius: 1em;
+  transition: background-color var(--dur-2);
+}
+.journal-switch i::before {
+  content: '';
+  display: block;
+  height: 100%;
+  aspect-ratio: 1;
+  background: var(--color-ink);
+  border-radius: 50%;
+  transition: translate var(--dur-2) var(--ease-out-expo);
+}
+.journal-switch[aria-checked='true'] {
+  color: var(--color-ink);
+}
+.journal-switch[aria-checked='true'] i {
+  background: var(--color-ember);
+}
+.journal-switch[aria-checked='true'] i::before {
+  translate: 1.15em;
+}
+
+.journal-left {
+  --ring-gap: -2px;
+  padding: 0.85em 1em;
+  background: color-mix(in srgb, var(--color-ember) 8%, var(--color-ground));
+  border: 1px solid color-mix(in srgb, var(--color-ember) 32%, transparent);
+  border-radius: var(--item);
+}
+.journal-left .swaps {
+  /* Two lines of words, there or not. */
+  min-height: 2.9em;
+}
+.journal-left > span {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-bottom: 0.4em;
+  font-size: var(--t-xs);
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ember);
+}
+
+.journal-picks img,
+.journal-shot img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  border-radius: 8%/14%;
+}
+.journal-empty {
+  color: var(--color-muted);
+}
+.journal-days:empty {
+  display: none;
+}
+.journal-days {
+  display: grid;
+  gap: var(--s-3);
+}
+.journal-days h3 {
+  margin-bottom: 0.6em;
+  font-size: var(--t-s);
+  font-weight: 650;
+  color: var(--color-muted);
+}
+.journal-days ul {
+  display: grid;
+  gap: calc(12 * var(--u));
+}
+.journal-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(12 * var(--u));
+}
+.journal-entry > div {
+  flex: 1;
+  min-width: 0;
+}
+.journal-entry p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+.journal-entry[data-kind='session'] p {
+  color: var(--color-muted);
+}
+.journal-entry small {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-top: 0.25em;
+  font-size: var(--t-xs);
+  color: var(--color-faint);
+}
+.journal-entry small svg {
+  margin-left: 0.5em;
+}
+.journal-shot {
+  flex: none;
+  width: calc(116 * var(--u));
+}
+.journal-act {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: var(--tap);
+  height: var(--tap);
+  border-radius: 0.65em;
+  color: var(--color-faint);
+}
+.journal-act + .journal-act {
+  /* Two buttons side by side: the air is in them already. */
+  margin-left: calc(-12 * var(--u));
+}
+.journal-remove[data-asked] {
+  padding-inline: 0.7em;
+  font-weight: 650;
+  color: var(--color-danger);
+}
+@media (hover: hover) {
+  .journal-act:hover {
+    color: var(--color-ink);
+  }
+  .journal-remove:hover {
+    color: var(--color-danger);
+  }
+  .journal :is(.journal-add, .journal-extras button):hover:not(:disabled) {
+    border-color: var(--color-line-hover);
+  }
+}

@@ -1,0 +1,64 @@
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    /* A phone paints its own grey flash over a tapped control, over the control's own press. */
+    -webkit-tap-highlight-color: transparent;
+    /* No font inflation when a phone turns on its side. */
+    -webkit-text-size-adjust: 100%;
+  }
+  /* A tap is a click at once: no wait to see whether a second tap zooms. */
+  a,
+  button,
+  label,
+  summary,
+  [role='button'],
+  [role='checkbox'],
+  [role='radio'],
+  [role='option'] {
+    touch-action: manipulation;
+  }
+  /* A finger held on a control does not select its label or open the callout. Text stays
+     selectable everywhere else. */
+  button,
+  [role='button'],
+  [role='option'] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* The scroll areas keep scrolling by wheel, touch and keys, but draw no bar: inside the
+     centred page column a bar would stand in the middle of a wide screen. */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  /* No page scrolls: every screen fits the viewport, and the library scrolls only its grid. */
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  ::selection {
+    background: var(--color-ember);
+    color: var(--color-ground);
+  }
+  /* The focus ring is drawn by FocusRing over the page, the same for every control. */
+  :focus,
+  :focus-visible {
+    outline: none;
+  }
+  input {
+    caret-color: var(--color-focus);
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+}

@@ -1,0 +1,169 @@
+/* A touch screen: a finger is its main pointer. Downloads for a computer hide there, with a word on where
+   to find them instead. Not hover: none, which a desktop browser answers too when it sees no mouse. */
+@custom-variant touch (@media (pointer: coarse));
+
+/* An ultrawide screen (21:9 and wider at a desktop width): the account takes three columns. */
+@custom-variant ultra (@media (min-width: 1920px) and (min-aspect-ratio: 2/1));
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The press of every control: it gives under the finger, the mouse or the gamepad's A at once and
+   comes back at the control's own pace. A transform, so it never moves the layout; the control's
+   transition must list transform. The pad's A marks its control data-pressed for a moment. */
+@utility press {
+  &:active:not(:disabled),
+  &[data-pressed] {
+    transform: scale(0.97);
+    transition-duration: var(--dur-1);
+    transition-timing-function: var(--ease-out-expo);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active:not(:disabled),
+    &[data-pressed] {
+      transform: none;
+    }
+  }
+}
+
+/* A small text link or control keeps its look, but a finger gets a target near 44px tall: an
+   unseen area around it takes the tap. Not for an element that draws its own ::before. */
+@utility hit-area {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -12px -6px;
+  }
+}
+
+/* A 36px control reaches 44px under a finger, and a sign as narrow as it is high does so to the sides
+   too (--reach). Controls in a column stand 8px apart, so the targets of neighbours meet and never
+   overlap. A mouse keeps the drawn box. */
+@utility tap-44 {
+  @media (pointer: coarse) {
+    position: relative;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: var(--reach);
+    }
+  }
+}
+
+/* A notice arrives where it is shown. */
+@keyframes alert-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+/* A menu leaves the way it came, quicker. */
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+/* The one authored entrance: the home page and the sign-in screens rise into place once, on
+   load. Opacity and a short lift only: a blur in the keyframes made every frame of it costly.
+   Already visible under reduced motion, since the animation is the only thing that hides it. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@utility rise {
+  animation: rise 0.4s var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@utility skeleton {
+  background: linear-gradient(90deg, var(--color-surface) 30%, var(--color-raised) 50%, var(--color-surface) 70%) 0 0 /
+    200% 100%;
+  animation: shimmer 1.6s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* A hand-drawn line draws itself once; the path carries pathLength="1". The arrowhead waits
+   for the line, then appears. */
+@keyframes draw-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@utility draw-in {
+  stroke-dasharray: 1;
+  animation: draw-in 0.7s var(--ease-out-expo) 0.3s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility draw-in-tip {
+  animation: fade-in 0.2s ease-out 0.85s both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes carousel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* PixelDots: each pixel lights up in turn, the wait of the redesigned screens. */
+@keyframes pixel-wait {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@utility pixel-wait {
+  animation: pixel-wait 900ms ease-in-out infinite both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    opacity: 0.6;
+  }
+}

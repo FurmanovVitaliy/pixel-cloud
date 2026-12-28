@@ -1,0 +1,132 @@
+/* Dark by use scene: played on a couch or at a desk with the room lights low. */
+@theme {
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-text: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale: each step shrinks with the screen down to its phone size. */
+  --text-h2: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  --text-h2--line-height: 1.25;
+
+  --color-ground: #0b0c0e;
+  --color-glow: #1e2125;
+  --color-surface: #17191c;
+  --color-raised: #24272b;
+  --color-line: #393d43;
+  --color-line-hover: #6d737c;
+  --color-ink: #f7f8f9;
+  --color-muted: #b9bdc4;
+  --color-faint: #969ba3;
+  /* The same two over a picture, and the dark of the veils and shadows there. */
+  --color-muted-lit: #d6d9de;
+  --color-faint-lit: #bfc3ca;
+  --color-shade: #050506;
+  /* The ground is a neutral graphite, so the colour on a page is the game's. Amber marks what to do next;
+     white marks where focus is now. */
+  --color-ember: #ffac33;
+  --color-focus: #ffffff;
+  --color-spark: #ffd166;
+  --color-danger: #ff858d;
+  --color-ok: #6fd39a;
+
+  /* Motion. Everything that comes in or moves settles on ease-out-expo; what leaves the screen
+     speeds up on ease-in-quick; a shared element that travels (a cover, a switch's marker) moves
+     on ease-move. */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-quick: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  /* The iOS navigation curve: fast out of the hand, then it settles. Sheets and pages. */
+  --ease-nav: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* The colours of what is told apart by colour: the three estimates of a game's length, the rarity of an
+   achievement. They go with the amber and with each other. */
+:root {
+  --tone-leaf: #90da88;
+  --tone-azure: #73bafd;
+  --tone-violet: #ba9ff9;
+}
+
+/* The durations, one scale for the whole site (used as duration-(--dur-2)). A response to a press
+   is the shortest; a leaving element is about a third shorter than its entrance. */
+:root {
+  --dur-1: 100ms; /* a press, a small element leaving */
+  --dur-2: 160ms; /* hover, colour, a menu or a tooltip coming in, a value changing */
+  --dur-3: 220ms; /* a menu leaving a list, a panel's content coming in */
+  --dur-4: 280ms; /* a popover, a sheet leaving */
+  --dur-5: 360ms; /* the longest move inside a screen */
+  --dur-move: 340ms; /* a shared marker travelling: a switch's light, the active indicator */
+  --dur-slow: 500ms; /* a dot growing into the progress bar, a cover's light changing */
+  /* Moves no input asked for: the shot that changes on its own, the home page's next clip. */
+  --dur-crossfade: 900ms;
+  --dur-scene: 1400ms;
+}
+/* A button, one for the whole site and drawn alike for a mouse and a finger: the controls of the bar at the
+   top are the model. A finger gets more than it sees: --reach is the inset of an unseen ::before that
+   brings a control to 44px each way, and is nothing where the control is that large already.
+   A field and the buttons of its form share the height of the field. */
+:root {
+  --btn: 36px;
+  --btn-corner: calc(var(--btn) * 0.27);
+  --reach: min(0px, (100% - 44px) / 2);
+}
+@supports (corner-shape: superellipse(1.5)) {
+  :root {
+    --btn-corner: calc(var(--btn) * 0.36);
+  }
+}
+/* The focus ring's distance from its control (shared/ui/FocusRing.tsx). Where controls touch each other or the
+   frame around them, the frame sets it to -2px, minus the ring's line: the ring lies on the control's own edge. */
+:root {
+  --ring-gap: 2px;
+}
+/* The height of words that are pressed and have no frame: it is all air, so it is a finger's own. */
+:root {
+  --tap: 40px;
+}
+@media (pointer: coarse) {
+  :root {
+    --tap: 44px;
+  }
+}
+/* Navigation heights. Desktop and tablet use the top bar (72px); a landscape phone lowers it
+   to 56px; a portrait phone moves navigation into a bottom dock so tabs stay in thumb reach. */
+:root {
+  --nav-h: 72px;
+  --dock-h: 0px;
+}
+@media (max-height: 500px) {
+  :root {
+    --nav-h: 56px;
+  }
+}
+@media (max-width: 639px) and (min-height: 501px) {
+  :root {
+    --nav-h: 0px;
+    --dock-h: calc(64px + env(safe-area-inset-bottom));
+  }
+}
+/* The site's column on an ultrawide screen: as wide as the height allows (a 16:9 stage with the
+   page's side padding), so the bar, the library, Details, the account and the game share one pair
+   of edges. Read by Nav and Layout. */
+:root {
+  --col-ultra: calc(100dvh * 1.75 + 10rem);
+  /* Where the bar's content starts from the screen's left edge: Nav's padding (px-5 sm:px-10
+     lg:px-20) beside its centred column (1600px, --col-ultra on an ultrawide screen). The home
+     page's words line up with it. Keep in step with Nav. */
+  --nav-edge: 1.25rem;
+}
+@media (min-width: 640px) {
+  :root {
+    --nav-edge: 2.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --nav-edge: calc(max(0px, (100vw - 1600px) / 2) + 5rem);
+  }
+}
+@media (min-width: 1920px) and (min-aspect-ratio: 2/1) {
+  :root {
+    --nav-edge: calc(max(0px, (100vw - var(--col-ultra)) / 2) + 5rem);
+  }
+}

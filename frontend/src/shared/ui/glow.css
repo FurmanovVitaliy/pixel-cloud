@@ -1,0 +1,9 @@
+/* The light comes up once it has its first picture. Only the layer's opacity moves: nothing is drawn anew. */
+.glow[data-lit] {
+  animation: fade-in var(--dur-scene) var(--ease-move) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow[data-lit] {
+    animation: none;
+  }
+}

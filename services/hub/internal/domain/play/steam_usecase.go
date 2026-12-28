@@ -3,8 +3,10 @@ package play
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"time"
 
+	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/domain/library"
 	"github.com/FurmanovVitaliy/pixel-cloud/services/hub/internal/domain/steam"
 )
 
@@ -25,14 +27,41 @@ type SteamGamePlaytime struct {
 	LastPlayedAt time.Time
 }
 
+// SteamAchievements reads the signed-in player's progress for one game on demand.
+type SteamAchievements interface {
+	Achievements(ctx context.Context, steamID uint64, appID uint32) (*steam.Achievements, error)
+}
+
+// WithSteamAchievements enables on-demand progress for owned games in Steam mode.
+func (s *Service) WithSteamAchievements(api SteamAchievements) *Service {
+	s.steamAchievements = api
+	return s
+}
+
+// PlayerAchievements uses the same ownership snapshot that the game response returns.
+// If Steam cannot disclose stats, the game itself stays available.
+func (s *Service) PlayerAchievements(ctx context.Context, player Player, game library.Game, owned []string) *steam.Achievements {
+	if s.mode != ModeSteam || s.steamAchievements == nil || player.SteamID == 0 || game.SteamAppID == 0 || !slices.Contains(owned, game.ID) {
+		return nil
+	}
+
+	stats, err := s.steamAchievements.Achievements(ctx, player.SteamID, game.SteamAppID)
+	if err != nil {
+		return nil
+	}
+
+	return stats
+}
+
 // SteamLibraryDTO is the player's Steam games as the catalog shows them.
 type SteamLibraryDTO struct {
-	Linked       bool
-	Visible      bool
-	OwnedGameIDs []string
-	Playtime     map[string]SteamGamePlaytime
-	RefreshedAt  time.Time
-	Unavailable  bool
+	Linked                bool
+	Visible               bool
+	OwnedGameIDs          []string
+	RefreshedAt           time.Time
+	Unavailable           bool
+	AchievementsSupported bool
+	Playtime              map[string]SteamGamePlaytime
 }
 
 // PlayerSteamLibrary returns which of the library's games the player owns.
@@ -52,6 +81,11 @@ func (s *Service) PlayerSteamLibrary(ctx context.Context, player Player, refresh
 	}
 
 	out.Visible, out.RefreshedAt = lib.Visible, lib.FetchedAt
+	if !lib.Visible {
+		return out, nil
+	}
+
+	out.AchievementsSupported = s.steamAchievements != nil
 
 	games, err := s.library.GamesLibrary(ctx)
 	if err != nil {

@@ -1,0 +1,495 @@
+/* The game's page: the words beside the carousel, both in the middle of the height, and the player's
+   progress at the foot. Every part is a place of one grid; the free rows take what the screen has left,
+   then the logo and the carousel give way, so nothing is laid over anything. */
+.scene {
+  display: grid;
+  --stage-foot: var(--pad-foot, 0px);
+  height: calc(100% - var(--stage-foot));
+  padding-block: var(--pad);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--t-m);
+  /* The words stand on the light of a picture of any brightness. */
+  --color-muted: var(--color-muted-lit);
+  --color-faint: var(--color-faint-lit);
+  --lines: 4;
+  /* The air between the parts: it grows with the height the screen has to spare. */
+  --air: calc(10 * var(--u));
+  /* The main button is never wider, however much room its row has. */
+  --main: calc(10.9 * var(--t-l));
+}
+.scene > *,
+:is(.scene-lead, .scene-rest) > * {
+  min-width: 0;
+}
+.scene-words {
+  grid-area: words;
+}
+.scene :is(.scene-lead, .scene-rest) {
+  display: contents;
+}
+.scene .game-mark {
+  grid-area: mark;
+  place-items: end start;
+}
+.scene .game-mark-face {
+  justify-items: start;
+}
+.scene .game-mark-name {
+  text-align: left;
+}
+
+/* The carousel is 16:9 and as large as its place lets it be, less the row of dots under it. */
+.scene-shots {
+  grid-area: shots;
+  display: grid;
+  place-content: center;
+  container-type: size;
+}
+.scene-shots > div {
+  width: min(100cqw, (100cqh - 40px) * 16 / 9);
+}
+/* The trailer plays in the very place of the shots: the row of the dots stays empty under it. */
+.scene-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 40px;
+  background: #000;
+  border-radius: 16px;
+  box-shadow: 0 30px 70px -20px rgb(0 0 0 / 0.8);
+  animation: fade-in var(--dur-3) var(--ease-out-expo);
+}
+.scene-back {
+  grid-area: bar;
+  z-index: 1;
+  justify-self: start;
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  height: var(--tap);
+  /* A finger's height, and the words where the page begins. */
+  margin: calc((1.5 * var(--t-xs) - var(--tap)) / 2) 0 calc((1.5 * var(--t-xs) - var(--tap)) / 2) -0.3em;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 70%, transparent);
+}
+.scene-facts {
+  grid-area: facts;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin-top: max(var(--s-2), 0.65 * var(--air));
+  line-height: 1.5;
+  font-weight: 560;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+.scene-facts b {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.scene-facts svg {
+  fill: var(--color-ember);
+  color: var(--color-ember);
+}
+.scene-facts > span,
+.scene-credits dd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scene-about {
+  grid-area: about;
+  margin-top: max(var(--s-2), 0.65 * var(--air));
+}
+.scene-about > p {
+  display: -webkit-box;
+  -webkit-line-clamp: var(--lines);
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-width: 62ch;
+  font-size: max(0.9375rem, 15 * var(--u));
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.scene-more {
+  display: inline-flex;
+  align-items: center;
+  height: var(--tap);
+  /* A finger's height around one line of words. */
+  margin-block: calc((2.1 * var(--t-s) - var(--tap)) / 2);
+  font-size: var(--t-s);
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--color-ember);
+  cursor: pointer;
+}
+.scene-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  max-width: calc(480 * var(--u));
+  margin-top: var(--air);
+}
+.scene-actions > :first-child {
+  flex: 1;
+  max-width: var(--main);
+}
+.scene-note {
+  flex: 1 0 100%;
+  line-height: 1.45;
+  text-wrap: pretty;
+  color: var(--color-muted);
+}
+.scene-note[data-live] {
+  font-weight: 650;
+  color: var(--color-ink);
+}
+.scene-pad {
+  grid-area: pad;
+  margin-top: max(var(--s-2), 0.65 * var(--air));
+  font-size: max(0.8125rem, 13.5 * var(--u));
+  line-height: 1.5;
+}
+.scene-pad p {
+  font-size: inherit;
+}
+.scene-credits {
+  display: flex;
+  gap: var(--s-1) var(--s-4);
+  margin-top: var(--air);
+  font-size: var(--t-s);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.scene-credits > div {
+  min-width: 0;
+}
+.scene-credits dt {
+  font-size: var(--t-xs);
+  color: var(--color-faint);
+}
+.scene-credits dd {
+  font-weight: 650;
+}
+
+/* The player's own frame */
+.scene :is(.stage-btn, .stage-pin),
+.scene .openers[data-look='tiles'] .opener {
+  background: color-mix(in srgb, var(--color-ground) 62%, transparent);
+}
+.scene-log {
+  grid-area: log;
+}
+:is([data-layout='columns'], [data-layout='tall']) > .scene-log {
+  --color-line: rgb(255 255 255 / 0.15);
+  display: grid;
+  background: color-mix(in srgb, var(--color-ground) 62%, transparent);
+  border: 1px solid var(--color-line);
+  border-radius: var(--stage-frame);
+  corner-shape: superellipse(1.5);
+  backdrop-filter: blur(7px) saturate(1.35);
+}
+.scene-log header h2 {
+  font-size: var(--t-h);
+  font-weight: 720;
+  line-height: 1.4;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.scene-log header p {
+  font-size: var(--t-s);
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+.scene .game-scale {
+  --bar: max(4px, 4 * var(--u));
+  font-size: var(--t-xs);
+}
+
+/* A desk. The line that opens the whole text is the axis: it stands level with the middle of the
+   picture, the logo and the text over it, the button and the rest under it. */
+.scene[data-layout='columns'] {
+  --air: clamp(8 * var(--u), 0.1 * (var(--h) - 500px), 32 * var(--u));
+  --gap: calc(64 * var(--u));
+  column-gap: var(--gap);
+  grid-template:
+    'bar bar' auto
+    'lift lift' var(--lift, 0px)
+    'words shots' minmax(0, 1fr)
+    'log log' auto
+    '. .' var(--foot, 0px)
+    / minmax(0, 5fr) minmax(0, 8fr);
+}
+/* With the player's frame the height the carousel at its full size leaves is shared out equally: over the
+   words and the picture, between them and the frame, and under the frame (--third). */
+.scene[data-layout='columns'][data-framed] {
+  --back: calc(1.5 * var(--t-xs));
+  --shots: calc((var(--w) - var(--gap)) * 8 / 13 * 9 / 16 + 40px);
+  --log: calc(max(78px, 72 * var(--u)) + 24 * var(--u));
+  /* The logo, the facts and the text, and how far they reach over the top of the picture. */
+  --lead: calc(
+    150 * var(--u) + 2 * max(var(--s-2), 0.65 * var(--air)) + 1.5 * var(--t-m) + var(--lines) * 1.55 *
+      max(0.9375rem, 15 * var(--u)) + 2.1 * var(--t-s)
+  );
+  --over: max(0px, var(--lead) - (var(--shots) - 40px) / 2 - 1.05 * var(--t-s) - 32 * var(--u));
+  /* The dots stand 10px over the foot of their row. */
+  --third: calc((var(--h) - var(--pad) - var(--back) - var(--over) - var(--shots) + 10px - var(--log)) / 3);
+  --fall: max(var(--air), var(--third) - 10px);
+  --foot: max(0px, var(--third) - var(--pad));
+  --lift: max(0px, var(--h) - 2 * var(--pad) - var(--back) - var(--shots) - var(--fall) - var(--log) - var(--foot));
+}
+[data-layout='columns'] > .scene-words {
+  /* The logo may grow into the air. */
+  grid-row: 2 / 4;
+  display: grid;
+  grid-template: var(--lift, 0px) 1fr 1fr / minmax(0, 1fr);
+  /* Two equal halves meet under the line and not at its middle, and the picture's middle is over the
+     middle of its place by half of the row of dots. */
+  padding-bottom: calc(40px - 2.1 * var(--t-s));
+}
+/* There is more over the line than under it: a little lower, the words as a whole stand level with the
+   picture. */
+[data-layout='columns'] :is(.scene-lead, .scene-rest) {
+  position: relative;
+  top: calc(32 * var(--u));
+}
+[data-layout='columns'] .scene-lead {
+  grid-row: 1 / 3;
+  display: grid;
+  grid-template:
+    'mark' minmax(calc(56 * var(--u)), 1fr)
+    'facts' auto
+    'about' auto
+    / minmax(0, 1fr);
+}
+[data-layout='columns'] .scene-rest {
+  display: block;
+  align-self: start;
+}
+:where(.scene)[data-layout='columns'] .game-mark {
+  align-self: end;
+  height: 100%;
+  max-height: calc(150 * var(--u));
+}
+/* A low window: a line less, and who made the game is told where the whole text is. */
+@media (max-height: 640px) {
+  .scene[data-layout='columns'] {
+    --lines: 3;
+  }
+  [data-layout='columns'] .scene-credits {
+    display: none;
+  }
+}
+/* The progress is one quiet line across the foot. */
+[data-layout='columns'] > .scene-log {
+  grid-auto-flow: column;
+  grid-template-columns: auto;
+  grid-auto-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: calc(32 * var(--u));
+  margin-top: var(--fall, var(--air));
+  padding: calc(12 * var(--u)) calc(6 * var(--u)) calc(12 * var(--u)) calc(22 * var(--u));
+}
+[data-layout='columns'] > .scene-log:not(:has(.game-scale)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.scene[data-layout='columns'] .openers {
+  grid-auto-flow: column;
+  /* The name and the count stand on one line, whatever the count is. */
+  grid-template-columns: minmax(calc(212 * var(--u)), max-content) max(238px, 262 * var(--u));
+}
+.scene[data-layout='columns'] .openers:not(:has(> :nth-child(2))) {
+  grid-template-columns: max(238px, 262 * var(--u));
+}
+.scene[data-layout='columns'] .openers .opener {
+  padding-inline: calc(18 * var(--u)) calc(14 * var(--u));
+  border-top: 0;
+  border-left: 1px solid var(--color-line);
+}
+/* A narrow desk: the journal is its name alone, and the scale keeps its place. */
+@media (max-width: 1100px) {
+  .scene[data-layout='columns'] .openers:has(> :nth-child(2)) {
+    grid-template-columns: max-content max-content;
+  }
+  .scene[data-layout='columns'] .openers .opener > .swaps {
+    display: none;
+  }
+}
+
+/* A tablet held upright: the logo in the middle, the words beside the player's frame under it, and the
+   carousel at the foot. The free row before the carousel also takes what a frame longer than the words needs,
+   so the words never spread. */
+.scene[data-layout='tall'] {
+  --lines: 5;
+  --air: clamp(14 * var(--u), 0.1 * (var(--h) - 760 * var(--u)), 28 * var(--u));
+  column-gap: calc(40 * var(--u));
+  grid-template:
+    'bar bar' auto
+    '. .' minmax(var(--s-2), 1fr)
+    'mark mark' calc(112 * var(--u))
+    'facts log' auto
+    'about log' auto
+    'actions log' auto
+    'pad log' auto
+    'credits log' auto
+    '. log' minmax(min-content, 1fr)
+    '. .' var(--s-3)
+    'shots shots' minmax(0, calc(var(--w) * 9 / 16 + 40px))
+    / minmax(0, 1fr) minmax(0, 1fr);
+}
+[data-layout='tall'] > .scene-words {
+  display: contents;
+}
+[data-layout='tall'] .scene-credits {
+  grid-area: credits;
+}
+[data-layout='tall']:not([data-framed]) :is(.scene-facts, .scene-about, .scene-actions, .scene-pad, .scene-credits) {
+  grid-column: 1 / -1;
+}
+.scene:is([data-layout='tall'], [data-layout^='phone']) :is(.game-mark, .game-mark-face) {
+  place-items: center;
+}
+.scene:is([data-layout='tall'], [data-layout^='phone']) .game-mark-name {
+  text-align: center;
+}
+[data-layout='tall'] .scene-facts {
+  margin-top: var(--s-3);
+}
+/* The frame begins level with the star of the facts, which is less high than their line. */
+[data-layout='tall'] > .scene-log {
+  align-self: start;
+  gap: var(--s-3);
+  margin-top: calc(var(--s-3) + 0.175em);
+  padding: calc(18 * var(--u)) calc(20 * var(--u)) 0;
+}
+/* The rows take the whole width of the frame. */
+.scene[data-layout='tall'] .openers {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A phone: the logo in the middle, the buttons and the words under it, the player's frame as two tiles, and
+   the carousel at the foot. */
+.scene[data-layout^='phone'] {
+  --lines: 3;
+  --air: clamp(10 * var(--u), 0.15 * (var(--h) - 620 * var(--u)), 20 * var(--u));
+  grid-template:
+    'bar' auto
+    '.' minmax(var(--s-2), 1fr)
+    'mark' minmax(calc(44 * var(--u)), calc(96 * var(--u)))
+    'facts' auto
+    'actions' auto
+    'pad' auto
+    'about' auto
+    'log' auto
+    '.' minmax(var(--s-2), 1fr)
+    'shots' minmax(0, calc(var(--w) * 9 / 16 + 40px))
+    / minmax(0, 1fr);
+}
+.scene[data-layout='phone-low'] {
+  --lines: 2;
+  grid-template-rows:
+    auto var(--s-2) minmax(calc(44 * var(--u)), calc(62 * var(--u))) repeat(5, auto)
+    minmax(var(--s-2), 1fr) minmax(0, calc(var(--w) * 9 / 16 + 40px));
+}
+/* An unfolded phone: the width is there for a large picture, the height is not for a large logo. */
+@media (min-width: 640px) {
+  .scene[data-layout='phone'] {
+    --lines: 2;
+    grid-template-rows:
+      auto var(--s-2) minmax(calc(44 * var(--u)), calc(62 * var(--u))) repeat(5, auto)
+      minmax(var(--s-2), 1fr) minmax(0, calc(var(--w) * 9 / 16 + 40px));
+  }
+  .scene[data-layout='phone'] .scene-pad {
+    display: none;
+  }
+}
+/* The lowest phones: the picture before the text, which is one press away. */
+@media (max-height: 600px) {
+  [data-layout='phone-low'] .scene-about > p {
+    display: none;
+  }
+}
+[data-layout^='phone'] > .scene-words {
+  display: contents;
+}
+:where(.scene)[data-layout^='phone'] :is(.game-mark, .scene-facts) {
+  margin-top: var(--s-2);
+}
+/* One column, and everything in it stands about its middle. */
+[data-layout^='phone'] :is(.scene-facts, .scene-actions, .scene-pad p) {
+  justify-content: center;
+}
+[data-layout^='phone'] .scene-actions {
+  max-width: none;
+}
+[data-layout^='phone'] :is(.scene-about, .scene-note) {
+  text-align: center;
+}
+[data-layout^='phone'] .scene-about > p {
+  margin-inline: auto;
+}
+/* The trailer is a picture of itself where the button beside it needs the width. */
+:is([data-layout^='phone'], [data-layout='side']) .scene-trailer {
+  width: var(--ctl);
+  padding: 0;
+}
+:is([data-layout^='phone'], [data-layout='side']) .scene-trailer > span {
+  display: none;
+}
+.scene .openers[data-look='tiles'] {
+  margin-top: var(--air);
+}
+/* The journal's words are longer than a count. */
+.scene .openers[data-look='tiles']:has(> :nth-child(2)) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr);
+}
+
+/* A phone on its side: the same two columns; the text and the player's frame are a press away. */
+.scene[data-layout='side'] {
+  column-gap: var(--s-4);
+  grid-template:
+    'bar shots' auto
+    'words shots' minmax(0, 1fr)
+    'log shots' auto
+    / minmax(0, 5fr) minmax(0, 7fr);
+}
+[data-layout='side'] > .scene-words {
+  display: grid;
+  align-content: center;
+  grid-template:
+    'mark' minmax(calc(36 * var(--u)), calc(96 * var(--u)))
+    'facts' auto
+    'about' auto
+    'actions' auto
+    / minmax(0, 1fr);
+}
+[data-layout='side'] :is(.scene-facts, .scene-actions) {
+  margin-top: var(--s-2);
+}
+[data-layout='side'] .scene-actions {
+  gap: var(--s-1);
+}
+[data-layout='side'] .scene-note {
+  font-size: var(--t-s);
+  line-height: 1.35;
+}
+[data-layout='side'] .scene-about {
+  margin-top: 0;
+}
+[data-layout='side'] .scene-about > p {
+  display: none;
+}
+.scene .openers[data-look='words'] {
+  justify-content: flex-start;
+}
+.scene .openers[data-look='words'] .opener {
+  margin-block: 0;
+}

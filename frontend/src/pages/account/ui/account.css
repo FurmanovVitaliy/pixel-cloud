@@ -1,0 +1,364 @@
+@import './accountPlay.css';
+
+/* The rows, the buttons and the fields of the account and of its windows have the height of the controls in
+   the site's bar. A finger needs more. */
+.account {
+  --space: clamp(8px, 7dvh - 42px, 30px);
+  --row: 36px;
+  /* Between a heading and its section, and between the sections. */
+  --under: clamp(7px, 3dvh - 15px, 14px);
+  --between: clamp(12px, 7dvh - 36px, 32px);
+  height: calc(100% - var(--pad-foot, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: min(var(--space), 18px) 6px;
+  margin-inline: -6px;
+  padding-bottom: max(min(var(--space), 20px), env(safe-area-inset-bottom));
+}
+body:has(.account) .account-panel {
+  --control: 36px;
+  --tap: 36px;
+}
+/* A plain field and the eye inside it. */
+body:has(.account) .account-body input:not(.auth-input input),
+body:has(.account) .account-body input:not(.auth-input input) + button {
+  height: var(--control);
+}
+@media (pointer: coarse) {
+  .account {
+    --row: 44px;
+  }
+  body:has(.account) .account-panel {
+    --control: 44px;
+    --tap: 44px;
+  }
+}
+.account-profile,
+.account-logout,
+.account-stats,
+.account-stats dt,
+.account-row {
+  display: flex;
+  align-items: center;
+}
+.account-profile {
+  gap: 12px;
+  padding-bottom: min(var(--space), 14px);
+  border-bottom: 1px solid var(--color-line);
+  margin-bottom: var(--space);
+}
+.account-avatar {
+  width: 44px;
+  aspect-ratio: 1;
+  background: var(--color-raised);
+  border: 1px solid var(--color-line-hover);
+  overflow: hidden;
+  border-radius: calc(44px * var(--curve));
+}
+.account-profile .auth-heading {
+  margin-bottom: 0;
+}
+.account-profile h1 {
+  font: 680 24px/1.16 var(--font-sans);
+  letter-spacing: -0.045em;
+}
+.account-profile p {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.account-profile h1 span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.account-stats {
+  flex: none;
+  margin-right: clamp(4px, 1vw, 16px);
+}
+.account-stats > div {
+  padding-inline: clamp(14px, 1.6vw, 26px);
+  line-height: 1.25;
+}
+.account-stats > div + div {
+  border-left: 1px solid var(--color-line);
+}
+.account-stats dt {
+  color: var(--color-muted);
+  font-size: 12px;
+  gap: 6px;
+  font-weight: 580;
+}
+.account-stats svg {
+  width: 14px;
+  height: 14px;
+}
+.account-stats dd {
+  margin-top: 2px;
+  font-size: 18px;
+  letter-spacing: -0.04em;
+  font-weight: 720;
+}
+.account-logout {
+  justify-content: center;
+  flex: none;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  border-radius: calc(36px * var(--curve));
+  font-size: 13px;
+  font-weight: 640;
+}
+.account-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-areas:
+    'sessions steam'
+    'sessions setup'
+    'security prefs'
+    'play play';
+  gap: var(--between) clamp(20px, 2.6vw, 42px);
+}
+.account-sessions {
+  grid-area: sessions;
+  display: flex;
+  flex-direction: column;
+}
+.account-steam {
+  grid-area: steam;
+}
+.account-setup {
+  grid-area: setup;
+}
+.account-security {
+  grid-area: security;
+}
+.account-preferences {
+  grid-area: prefs;
+}
+.account-play {
+  grid-area: play;
+}
+
+/* With one device the whole list fits beside Steam, leaving a column for the two-level play summary. */
+@media (min-width: 760px) {
+  .account-columns:has(.account-device:only-child) {
+    grid-template-areas:
+      'sessions steam'
+      'security setup'
+      'play prefs';
+  }
+}
+.account-steam .account-list {
+  padding: 10px 15px;
+  min-height: 68px;
+}
+.account-sessions .account-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 0 15px;
+}
+.account-device {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding-block: 6px;
+  min-height: 56px;
+  flex: 1 0 auto;
+}
+.account-device + .account-device {
+  border-top: 1px solid var(--color-line);
+}
+[data-input='gamepad'] .account-device:has([data-pad-focus]) {
+  border-radius: var(--btn-corner);
+  background: var(--color-raised);
+}
+[data-input='gamepad'] .account-device {
+  padding-inline: 8px;
+  margin-inline: -8px;
+}
+.account-device > button {
+  justify-self: end;
+}
+.account-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.account h2 {
+  font: 700 19px/1.2 var(--font-sans);
+  letter-spacing: -0.04em;
+}
+.account-columns > section > :is(h2, .account-head) {
+  margin-bottom: var(--under);
+}
+.account-list {
+  --ring-gap: -2px;
+  border: 1px solid var(--color-line);
+  border-radius: calc(var(--curve) * var(--row) + 4px);
+  background: var(--color-surface);
+  padding: 3px;
+}
+.account-row,
+.account-badge,
+.account-game,
+.account-logout {
+  cursor: pointer;
+  transition:
+    background-color 0.18s,
+    border-color 0.18s,
+    transform 0.2s var(--ease-out-expo);
+}
+.account-row {
+  position: relative;
+  gap: 11px;
+  padding: 4px 12px;
+  width: 100%;
+  min-height: var(--row, var(--control));
+  background-color: var(--color-surface);
+  font: 630 14px/1.35 var(--font-sans);
+  letter-spacing: -0.012em;
+  border-radius: calc(var(--curve) * var(--row, var(--control)));
+  text-align: left;
+}
+.account-row > svg:first-child {
+  width: 17px;
+  height: 17px;
+}
+.account-list .account-row + .account-row::before {
+  content: '';
+  position: absolute;
+  height: 1px;
+  left: 40px;
+  right: 12px;
+  top: 0;
+  background: var(--color-line);
+}
+.account-row:is(:focus-visible, [aria-pressed='true']),
+[data-input='gamepad'] .account-row[data-pad-focus] {
+  color: var(--color-focus);
+  background-color: var(--color-raised);
+}
+@media (hover: hover) {
+  :is(.account-row, .account-logout, .account-badge, .account-game):hover {
+    background-color: var(--color-raised);
+    border-color: var(--color-line-hover);
+  }
+  .account-row:hover :is(svg, span:last-child) {
+    color: var(--color-focus);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.account-row, .account-logout, .account-badge, .account-game):is(:active, [data-pressed]) {
+    transform: scale(0.987);
+  }
+}
+@media (max-width: 759px) {
+  .account {
+    --space: 14px;
+    --between: 18px;
+  }
+  .account-columns {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'steam' 'sessions' 'play' 'security' 'setup' 'prefs';
+  }
+  .account-steam h2 {
+    display: none;
+  }
+  .account-steam .account-list {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .account-device {
+    gap: 8px;
+    line-height: 1.35;
+  }
+  .account-sessions .account-list {
+    padding-inline: 10px;
+  }
+  .account-profile {
+    flex-wrap: wrap;
+  }
+  .account-stats {
+    order: 1;
+    flex-basis: 100%;
+    margin: 4px 0 0;
+  }
+  .account-stats > div {
+    flex: 1;
+    padding: 0;
+    display: grid;
+    justify-items: center;
+  }
+}
+@media (max-width: 639px) {
+  .account-logout {
+    padding: 0;
+  }
+  .account-row > :nth-child(3) {
+    font-size: 12px;
+  }
+  body:has(.site-resume-float) .account {
+    padding-bottom: 84px;
+  }
+}
+
+.account-row[role='switch'] i {
+  width: 38px;
+  padding: 4px;
+  background: var(--color-line-hover);
+  border-radius: 8px;
+  transition: background 0.16s;
+}
+.account-row[role='switch'] i::before {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--color-ink);
+  transition: transform 0.24s var(--ease-out-expo);
+}
+.account-row[aria-checked='true'] i {
+  background: var(--color-focus);
+}
+.account-row[aria-checked='true'] i::before {
+  transform: translateX(16px);
+  background: var(--color-ground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account *,
+  .account *::before,
+  .account-panel * {
+    transition: none;
+  }
+  .account-panel .auth-submit:active {
+    transform: none;
+  }
+}
+@media (min-width: 760px) and (max-height: 780px) {
+  .account {
+    --space: 8px;
+    --under: 6px;
+    --between: clamp(8px, 3dvh, 18px);
+  }
+  .account-profile {
+    padding-block: 0 6px;
+    margin-bottom: 8px;
+    border: 0;
+  }
+}
+@media (min-width: 760px) and (max-height: 754px) and (pointer: coarse) {
+  .account {
+    --between: clamp(8px, 20dvh - 136px, 18px);
+  }
+  .account-steam .account-list {
+    min-height: 60px;
+    padding-block: 6px;
+  }
+}

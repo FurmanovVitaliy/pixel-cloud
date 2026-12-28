@@ -46,7 +46,7 @@ func igdbGame() library.Game {
 	return library.Game{
 		Name: "Hollow Knight", URL: "https://igdb/hk", Poster: "ip", Summary: "i", Rating: 91.5,
 		AgeRating: "12", Trailers: []string{"t"}, Screenshots: []string{"a1"}, Genres: []string{"Platform"},
-		Developer: "TC", Publisher: "TC", ReleaseDate: 2016,
+		Developer: "TC", Publisher: "TC", ReleaseDate: 2016, TimeToBeat: library.TimeToBeat{Main: 97200},
 	}
 }
 
@@ -68,6 +68,7 @@ func TestDescribeAppMergesFields(t *testing.T) {
 
 	want := steamGame()
 	want.Rating = 91.5
+	want.TimeToBeat = library.TimeToBeat{Main: 97200}
 	want.AgeRating = "12"
 	want.Trailers = []string{"t"}
 	want.Screenshots = []string{"h", "s1", "a1"}

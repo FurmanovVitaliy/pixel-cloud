@@ -1,0 +1,296 @@
+@import './collection.css';
+@import './reel.css';
+
+.library {
+  --gap: clamp(14px, 2.6dvh, 32px);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-top: var(--gap);
+}
+.lib-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+.lib-search,
+.lib-tool {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  min-width: var(--btn);
+  height: var(--btn);
+  font: 650 14px/1 var(--font-sans);
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--btn-corner);
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s;
+}
+@media (pointer: coarse) {
+  :is(.lib-search, .lib-tool, .lib-main .auth-submit)::before {
+    content: '';
+    position: absolute;
+    inset: var(--reach);
+  }
+}
+.lib-tool {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.lib-tool:disabled {
+  color: var(--color-muted);
+  cursor: default;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lib-tool:hover:not(:disabled),
+  .lib-search:hover {
+    background: var(--color-raised);
+    border-color: var(--color-line-hover);
+  }
+}
+.lib-tool:active {
+  transform: scale(0.97);
+}
+.lib-pin,
+.lib-icon {
+  width: var(--btn);
+  padding: 0;
+}
+.lib-search {
+  --ring-gap: -2px;
+  flex: 1;
+  max-width: 380px;
+  color: var(--color-muted);
+  cursor: text;
+}
+.lib-search input {
+  flex: 1;
+  height: 100%;
+  font-size: 16px;
+  min-width: 0;
+  color: var(--color-ink);
+}
+.lib-search input::placeholder {
+  color: var(--color-muted);
+}
+.lib-search:focus-within {
+  border-color: var(--color-focus);
+  color: var(--color-focus);
+}
+.lib-search kbd {
+  border: 1px solid var(--color-line-hover);
+  border-radius: 5px;
+  padding: 3px 6px;
+  font-size: 12px;
+}
+.lib-tabs {
+  width: 226px;
+  min-height: var(--btn);
+}
+.lib-tabs button > span {
+  font-weight: 550;
+  color: var(--color-muted);
+}
+.lib-views {
+  width: 252px;
+}
+.lib-filter {
+  margin-left: auto;
+}
+.lib-trigger-hints,
+.lib-filter-hint {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.lib-trigger-hints {
+  left: calc(100% + 13px);
+  display: flex;
+  gap: 5px;
+}
+.lib-filter-hint {
+  right: calc(100% + 13px);
+}
+.lib-notices {
+  display: flex;
+  flex-direction: column;
+  max-height: 30%;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+.lib-notices > .w-full {
+  padding-top: 6px;
+}
+.lib-collection,
+.lib-scroll {
+  min-height: 0;
+  flex: 1;
+}
+.lib-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--gap) 6px 24px;
+}
+.lib-collection {
+  display: flex;
+  gap: clamp(20px, 2.8vw, 54px);
+}
+.lib-facts {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 550;
+}
+.lib-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+}
+.lib-actions > * {
+  height: var(--btn);
+  border-radius: var(--btn-corner);
+  white-space: nowrap;
+}
+/* One place for the main action: Play and the step a locked game offers dissolve into each other in it,
+   and nothing beside them moves. */
+.lib-main {
+  width: min(174px, 42vw);
+  max-width: 174px;
+}
+.lib-main :is(.auth-submit, .lib-tool) {
+  position: relative;
+  width: 100%;
+  height: var(--btn);
+  justify-content: center;
+  gap: 10px;
+  border-radius: inherit;
+}
+.lib-main .swap {
+  border-radius: inherit;
+}
+.lib-main .lib-tool {
+  padding: 0 22px;
+}
+/* The size of the words on the buttons beside it. */
+.lib-main .auth-submit {
+  font-size: 14px;
+}
+/* The filters' main button is as wide as Play. */
+.account-body .auth-submit.lib-show {
+  gap: 8px;
+  max-width: 174px;
+}
+.lib-pin[aria-pressed='true'] {
+  color: var(--color-ember);
+}
+
+@media (width<1280px) {
+  .lib-views {
+    width: 140px;
+  }
+}
+@media (width<1120px) {
+  .lib-bar .lib-tool {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .lib-filter span,
+  .lib-bar [aria-haspopup='listbox'] :is(span, svg:last-child),
+  .lib-search kbd {
+    display: none;
+  }
+  .lib-bar {
+    gap: 8px;
+  }
+  .lib-search {
+    padding: 0 7px;
+    gap: 5px;
+  }
+  .lib-tabs button {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+@media (width<840px) and (height>500px) {
+  .library {
+    --gap: 12px;
+  }
+  .lib-bar {
+    flex-wrap: wrap;
+  }
+  .lib-search {
+    flex: 1 1 calc(100% - 180px);
+    max-width: none;
+  }
+  .lib-tabs {
+    order: 1;
+    flex: 1 0 130px;
+  }
+  .lib-views {
+    order: 2;
+  }
+  .lib-bar:not(:has(.lib-tabs)) .lib-views {
+    width: 100%;
+  }
+  .lib-bar:not(:has(.lib-tabs)) .lib-views button > span {
+    display: block;
+  }
+}
+@media (width<420px), (height<=500px) {
+  .lib-tabs button > span {
+    display: none;
+  }
+  .lib-tabs {
+    width: 138px;
+  }
+  .lib-views {
+    width: 130px;
+  }
+}
+@media (width<580px), (height<=560px) {
+  .lib-actions {
+    gap: 6px;
+  }
+  .lib-actions :is(a, button:not(.lib-pin)) {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .lib-main {
+    flex: 1;
+  }
+}
+@media (height<=500px) {
+  .library {
+    --gap: 6px;
+  }
+  .lib-notices {
+    max-height: 22%;
+  }
+}
+
+body:has(.library [data-resume]) .site-resume-float {
+  display: none;
+}
+body:has(.site-resume-float) .library:not(:has([data-resume])) {
+  padding-bottom: 60px;
+}
+
+[data-pad-connected] .library {
+  padding-bottom: var(--pad-foot);
+}
+[data-pad-connected] body:has(.site-resume-float) .library:not(:has([data-resume])) {
+  padding-bottom: calc(var(--pad-foot) + 60px);
+}

@@ -21,7 +21,7 @@ type block struct {
 	Code string
 }
 
-// The colors of the site (frontend/src/index.css): ground, surface, line, ink, muted, ember.
+// The colors of the site (frontend/src/app/styles/tokens.css): ground, surface, line, ink, muted, ember.
 var page = template.Must(template.New("page").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light"><title>{{.Title}}</title></head>

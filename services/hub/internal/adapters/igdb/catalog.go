@@ -116,7 +116,7 @@ func (c *Catalog) describe(ctx context.Context, found *igdbLib.Game, withScreens
 		game.Poster = poster
 	}
 
-	// The client skips media it fails to get and never returns an error for them.
+	// Media that cannot be fetched is left out: it is not a reason to lose the game.
 	var screenshots []string
 	if withScreenshots {
 		screenshots, _ = c.client.GetScreenshotURLs(ctx, found, c.limits.Screenshots)
@@ -134,6 +134,7 @@ func (c *Catalog) describe(ctx context.Context, found *igdbLib.Game, withScreens
 	game.Genres, _ = c.client.GetGenres(ctx, found)
 	game.Developer, game.Publisher, _ = c.client.GetDevAndPub(ctx, found)
 	game.AgeRating, _ = c.client.GetRatingPEGI(ctx, found)
+	game.TimeToBeat.Main, game.TimeToBeat.Extras, game.TimeToBeat.Complete = c.client.GetTimeToBeat(ctx, found.ID)
 
 	return game, true, nil
 }

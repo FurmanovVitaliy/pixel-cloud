@@ -1,0 +1,286 @@
+.ach-none {
+  color: var(--color-muted);
+}
+/* The last game's numbers, until Steam tells the next. */
+.ach-told {
+  min-width: 0;
+  transition: opacity var(--dur-3) var(--ease-out-expo);
+}
+.ach-told[data-asking] {
+  opacity: 0.4;
+}
+.ach-line {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  font-size: var(--t-s);
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+.ach-progress {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: max(5px, 6 * var(--u));
+  appearance: none;
+  background: color-mix(in srgb, var(--color-ember) 26%, transparent);
+  border: none;
+  border-radius: 1em;
+  overflow: hidden;
+}
+.ach-progress::-webkit-progress-bar {
+  background: transparent;
+}
+.ach-progress::-webkit-progress-value {
+  transition: width var(--dur-slow) var(--ease-out-expo);
+  background: var(--color-ember);
+}
+.ach-progress::-moz-progress-bar {
+  background: var(--color-ember);
+}
+.ach-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  height: var(--tap);
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: var(--t-s);
+  color: var(--color-muted);
+}
+@media (hover: hover) {
+  .ach-refresh:hover {
+    color: var(--color-ink);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ach-refresh [data-busy] {
+    animation: ach-spin 0.8s linear infinite;
+  }
+  @keyframes ach-spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+}
+
+.ach-row {
+  --size: calc(52 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding-block: 0.9em;
+  border-top: 1px solid var(--color-line);
+  content-visibility: auto;
+  contain-intrinsic-height: 80px;
+}
+.ach-icon {
+  position: relative;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  background: var(--color-raised);
+  border-radius: 22%;
+}
+.ach-icon img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.ach-icon i {
+  position: absolute;
+  right: -12%;
+  bottom: -12%;
+  display: grid;
+  place-items: center;
+  width: 48%;
+  height: 48%;
+  font-size: calc(var(--size) * 0.23);
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+}
+.ach-words {
+  flex: 1;
+  min-width: 0;
+  margin-left: 0.2em;
+  line-height: 1.35;
+}
+.ach-words b {
+  display: block;
+  font-size: calc(15 * var(--u));
+  font-weight: 700;
+}
+.ach-words p {
+  font-size: var(--t-s);
+  color: var(--color-muted);
+}
+.ach-side {
+  flex: none;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 0.5em;
+  font-size: var(--t-xs);
+}
+.ach-side time {
+  color: var(--color-faint);
+}
+.ach-side em {
+  display: inline-block;
+  padding: 0.05em 0.6em;
+  font-style: normal;
+  font-weight: 650;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 0.6em;
+}
+.ach-side [data-rarity] {
+  color: var(--color-muted);
+}
+.ach-side [data-rarity='Uncommon'] {
+  color: var(--tone-azure);
+}
+.ach-side [data-rarity='Rare'] {
+  color: var(--tone-violet);
+}
+.ach-side [data-rarity='Very rare'] {
+  color: var(--color-ember);
+}
+
+/* The window with all of them */
+.ach-all {
+  display: grid;
+  gap: var(--s-3);
+}
+.ach-all .ach-line b {
+  font-size: var(--t-m);
+  color: var(--color-ink);
+}
+.ach-tools {
+  position: sticky;
+  top: -8px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding-block: 8px;
+  background: var(--color-ground);
+  /* On a screen with a fractional scale the bar ends between two pixels: this hides the rows there. */
+  box-shadow: 0 0 0 2px var(--color-ground);
+}
+.ach-tools > * {
+  display: flex;
+  align-items: center;
+  height: var(--ctl);
+  padding: 2px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--item);
+}
+.ach-tools button {
+  position: relative;
+  height: 100%;
+  padding-inline: 0.9em;
+  font-size: var(--t-s);
+  font-weight: 650;
+  color: var(--color-muted);
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: calc(var(--item) - 3px);
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .ach-tools button::before {
+    content: '';
+    position: absolute;
+    inset: var(--reach);
+  }
+}
+.ach-tools button[aria-pressed='true'] {
+  color: var(--color-ink);
+  background: var(--color-raised);
+  border-color: var(--color-line-hover);
+}
+/* The field fills its frame, so the page's focus ring goes around the whole of it. */
+.ach-tools label,
+.journal-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 12em;
+  padding: 0;
+  color: var(--color-muted);
+}
+:is(.ach-tools, .journal-search) label > svg,
+.journal-search > svg {
+  position: absolute;
+  left: 1em;
+  pointer-events: none;
+}
+.ach-tools input,
+.journal-search input {
+  width: 100%;
+  height: 100%;
+  padding-inline: 2.8em 1em;
+  color: var(--color-ink);
+  background: transparent;
+  border-radius: inherit;
+  outline: none;
+}
+.ach-tools input {
+  font-size: var(--t-m);
+}
+/* As high as the whole list, so the window keeps its height while the list is searched. */
+.ach-list {
+  min-height: min(var(--rows) * 80 * var(--u), 60dvh);
+}
+@media (max-width: 639px) {
+  .ach-all .ach-line {
+    flex-wrap: wrap;
+  }
+  .ach-all .ach-progress {
+    flex-basis: 100%;
+  }
+  .ach-all .ach-refresh {
+    margin-left: auto;
+  }
+  /* A small window is for the list: what stands over it is tight and scrolls away with it. */
+  .ach-all {
+    gap: var(--s-2);
+  }
+  .ach-tools {
+    position: static;
+    padding-top: 0;
+  }
+  .ach-tools [aria-label='Order'] span {
+    display: none;
+  }
+  .ach-tools > div {
+    flex: 1 1 100%;
+  }
+  /* The order and the search share a row where they fit. */
+  .ach-tools > div + div {
+    flex: 1 1 auto;
+  }
+  .ach-tools label {
+    flex-basis: 6.6em;
+  }
+  .ach-tools > div button {
+    flex: 1;
+    padding-inline: 0.4em;
+  }
+  .ach-row {
+    flex-wrap: wrap;
+  }
+  .ach-words {
+    flex-basis: calc(100% - var(--size) - var(--s-3) - 0.5em);
+  }
+  .ach-side {
+    flex-direction: row;
+    flex-basis: 100%;
+    justify-content: space-between;
+    padding-left: calc(var(--size) + var(--s-3));
+  }
+}

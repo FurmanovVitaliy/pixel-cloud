@@ -16,7 +16,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import org.pixelcloud.tv.lib.siteScale
 
-// The site's look for the app's own screens (frontend/src/index.css, components/ui.tsx, Logo.tsx). The site
+// The site's look for the app's own screens (frontend/src/app/styles/tokens.css, frontend/src/shared/ui/, Logo.tsx). The site
 // laid its TV pages out 1680 CSS px wide, so a size of the site is px(…), scaled to the window, not dp(…).
 object SiteLook {
     val ground = Color.parseColor("#161616")

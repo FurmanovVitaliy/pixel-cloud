@@ -170,18 +170,21 @@ func (s *LibraryStorage) AddGame(ctx context.Context, game library.Game) error {
 	pipe.Set(ctx, gameNameKey, game.ID, 0)
 	pipe.HSet(ctx, "games:all", game.ID, sanitizedName)
 	pipe.HSet(ctx, fmt.Sprintf("games:%s:details", game.ID), map[string]any{
-		"name":         game.Name,
-		"url":          game.URL,
-		"poster":       game.Poster,
-		"platform":     game.Platform,
-		"rating":       game.Rating,
-		"summary":      game.Summary,
-		"release_date": game.ReleaseDate,
-		"age_rating":   game.AgeRating,
-		"publisher":    game.Publisher,
-		"developer":    game.Developer,
-		"steam_app_id": game.SteamAppID,
-		"logo":         game.Logo,
+		"name":             game.Name,
+		"url":              game.URL,
+		"poster":           game.Poster,
+		"platform":         game.Platform,
+		"rating":           game.Rating,
+		"summary":          game.Summary,
+		"release_date":     game.ReleaseDate,
+		"age_rating":       game.AgeRating,
+		"publisher":        game.Publisher,
+		"developer":        game.Developer,
+		"steam_app_id":     game.SteamAppID,
+		"main_seconds":     game.TimeToBeat.Main,
+		"extras_seconds":   game.TimeToBeat.Extras,
+		"complete_seconds": game.TimeToBeat.Complete,
+		"logo":             game.Logo,
 	})
 
 	if len(game.Genres) > 0 {
@@ -224,7 +227,7 @@ func (s *LibraryStorage) deleteGame(ctx context.Context, gameID string) error {
 		pipe.Del(ctx, gameNameKey)
 	}
 
-	if appID := parseAppID(appIDField); appID != 0 {
+	if appID := parseUint32(appIDField); appID != 0 {
 		pipe.Del(ctx, steamKey(appID))
 	}
 
@@ -285,13 +288,13 @@ func steamKey(appID uint32) string {
 	return "games:steam:" + strconv.FormatUint(uint64(appID), 10)
 }
 
-func parseAppID(field string) uint32 {
-	appID, err := strconv.ParseUint(field, 10, 32)
+func parseUint32(field string) uint32 {
+	n, err := strconv.ParseUint(field, 10, 32)
 	if err != nil {
 		return 0
 	}
 
-	return uint32(appID)
+	return uint32(n)
 }
 
 // ExistsSteamGame returns the library id of the Steam game with this app id, if the library
@@ -364,7 +367,12 @@ func gameFromDetails(id, name string, gameData map[string]string, genresCmd, tra
 		}
 	}
 
-	game.SteamAppID = parseAppID(gameData["steam_app_id"])
+	game.SteamAppID = parseUint32(gameData["steam_app_id"])
+	game.TimeToBeat = library.TimeToBeat{
+		Main:     parseUint32(gameData["main_seconds"]),
+		Extras:   parseUint32(gameData["extras_seconds"]),
+		Complete: parseUint32(gameData["complete_seconds"]),
+	}
 
 	if genres, err := genresCmd.Result(); err == nil {
 		game.Genres = genres

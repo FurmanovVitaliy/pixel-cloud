@@ -1,0 +1,342 @@
+.lib-details {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  padding: var(--gap) 6px 12px;
+}
+/* The rows always fit: the gallery gives the height they need, so there is nothing to scroll. Only the
+   lowest phone screens have more than fits (below). */
+.lib-info {
+  --space: clamp(9px, 1.9cqh, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  height: 100%;
+  /* The rows end well above the foot of the screen, so nothing looks cut off and asks to be scrolled. */
+  padding-bottom: min(11cqh, 120px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  font-size: clamp(14px, 1.7cqw, 17px);
+  line-height: 1.5;
+}
+.lib-info > * {
+  flex-shrink: 0;
+}
+/* The name, and at the right edge what can be done with the game. */
+.lib-info header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px clamp(14px, 2.8cqw, 34px);
+}
+.lib-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* The name keeps to one line: AuthTitle makes a long one smaller. Its own size is kept out of the layout,
+   so no name moves the rows below. */
+.lib-details .auth-heading {
+  contain: size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  height: 1.3em;
+  font-size: clamp(25px, min(6.2cqw, 6.8cqh), 66px);
+}
+.lib-details .auth-heading h1 {
+  width: fit-content;
+  max-width: 100%;
+  font-size: inherit;
+}
+.lib-details .auth-heading span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lib-details .lib-facts {
+  margin-top: clamp(4px, 1.2cqh, 12px);
+}
+/* The gallery has all the height the other rows leave. By the shape of that place it stands as four in
+   a row, three in a row, one large with two beside it, four in a square or one large over two, each the
+   one that cuts 16:9 shots the least. A very tall place is not filled to the end. */
+.lib-shots {
+  flex: 1 1 0;
+  min-height: 60px;
+  max-height: 100cqw;
+  container: shots / size;
+}
+.lib-shots > div {
+  display: grid;
+  grid: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  gap: clamp(5px, 1.1cqw, 14px);
+  height: 100%;
+}
+.lib-shot:first-child {
+  grid-area: span 2 / span 2;
+}
+.lib-shots [data-count='4'] > :nth-child(4),
+.lib-shots [data-count='4'] > :nth-child(4) ~ * {
+  display: none;
+}
+@container shots (aspect-ratio > 3.8) {
+  .lib-shots > div {
+    grid: minmax(0, 1fr) / repeat(3, minmax(0, 1fr));
+  }
+  .lib-shot:first-child {
+    grid-area: auto;
+  }
+}
+@container shots (aspect-ratio > 6.2) or (1.45 < aspect-ratio < 2.2) {
+  .lib-shots [data-count='4'] > :nth-child(4) {
+    display: block;
+  }
+  .lib-shots [data-count='4'] > :nth-child(3) > .tabular {
+    display: none;
+  }
+}
+@container shots (aspect-ratio > 6.2) {
+  .lib-shots > [data-count='4'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container shots (1.45 < aspect-ratio < 2.2) {
+  .lib-shots > [data-count='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lib-shots > [data-count='4'] .lib-shot {
+    grid-area: auto;
+  }
+}
+@container shots (aspect-ratio <= 1.45) {
+  .lib-shots > div {
+    grid: minmax(0, 2fr) minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  }
+  .lib-shot:first-child {
+    grid-area: auto / span 2;
+  }
+}
+/* One or two shots keep their own shape and leave the rest of the row empty. */
+.lib-shots > :is([data-count='1'], [data-count='2']) {
+  grid: minmax(0, 1fr) / auto-flow minmax(0, 1fr);
+  max-width: 230cqh;
+}
+.lib-shots > [data-count='2'] {
+  max-width: 460cqh;
+}
+.lib-shots > :is([data-count='1'], [data-count='2']) .lib-shot {
+  grid-area: auto;
+}
+.lib-shot {
+  position: relative;
+  overflow: hidden;
+  border-radius: min(var(--frame), 1.8cqw);
+  corner-shape: superellipse(1.5);
+  background: var(--color-raised);
+  cursor: zoom-in;
+}
+.lib-shot .fade-image {
+  transition: scale 0.4s var(--ease-out-expo);
+}
+.lib-shot > span:not(.fade-image) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(14px, 2cqw, 20px);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--color-ground) 66%, transparent);
+}
+.account-panel:has([data-shot]) {
+  width: min(100%, 1280px, 160dvh);
+}
+.lib-synopsis {
+  --lines: 2;
+  /* The same height for every game: what does not fit ends in an ellipsis, and nothing below moves.
+     The whole text is one press away. */
+  height: calc(var(--lines) * 1lh);
+  display: flex;
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-muted);
+}
+/* The time scale and the achievements: beside each other where both have the width. */
+.lib-progress {
+  display: grid;
+  gap: var(--space) clamp(24px, 5cqw, 56px);
+}
+.lib-info .game-scale {
+  font-size: clamp(12px, 1.5cqw, 15px);
+}
+.lib-about {
+  display: grid;
+  /* The first column holds the rating and the store, both short. */
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 6px clamp(14px, 2.4cqw, 32px);
+  padding-top: var(--space);
+  border-top: 1px solid var(--color-line);
+  font-size: clamp(13px, 1.5cqw, 15px);
+  line-height: 1.35;
+}
+.lib-about > [data-fact='genre'] {
+  grid-column: span 2;
+}
+.lib-info header .lib-facts {
+  display: none;
+}
+.lib-about dt {
+  font-size: max(12px, 0.92em);
+  color: var(--color-muted);
+}
+.lib-about dd {
+  font-weight: 650;
+}
+.lib-about [data-unknown] dd {
+  font-weight: 500;
+  color: var(--color-muted);
+}
+/* The third row is as high as the times of the scale beside it. */
+.lib-earned > .swaps {
+  display: grid;
+  align-items: start;
+  min-height: 2.8em;
+}
+.lib-earned ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1.6cqw, 18px);
+}
+.lib-earned li > * {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lib-earned li b {
+  margin-top: 1px;
+  font-size: 1.1em;
+  font-weight: 680;
+  color: var(--color-ink);
+}
+.lib-earned p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (hover: hover) and (pointer: fine) {
+  .lib-shot:hover .fade-image {
+    scale: 1.035;
+  }
+  .lib-synopsis:hover {
+    color: var(--color-ink);
+  }
+}
+@container (width >= 580px) {
+  .lib-progress:has(.lib-earned) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* One under the other they ask for a height a phone does not have. */
+@container (width < 580px) and (height < 700px) {
+  .lib-earned {
+    display: none;
+  }
+}
+@container (460px <= height < 530px) {
+  .lib-synopsis {
+    --lines: 1;
+  }
+}
+@container (height < 600px) {
+  .lib-info .game-scale {
+    gap: 5px;
+  }
+}
+/* A narrow pane: the name over the actions, and Play still ends at the right edge. */
+@container (width < 560px) {
+  .lib-info header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lib-details .lib-actions {
+    justify-content: flex-end;
+  }
+  .lib-details .lib-main {
+    flex: 1;
+  }
+}
+@container (width < 480px) {
+  .lib-details .lib-actions {
+    gap: 6px;
+  }
+  .lib-details .lib-actions a {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .lib-details .lib-facts {
+    gap: 8px;
+    font-size: 13px;
+  }
+}
+/* A low, wide pane (a small laptop). */
+@container (460px <= height < 560px) and (aspect-ratio > 1.4) {
+  .lib-info {
+    --space: 8px;
+  }
+}
+/* Short (a phone): the rows keep to one line. */
+@container (height < 460px) {
+  .lib-info {
+    --space: 6px;
+    padding-bottom: 4cqh;
+    font-size: 13px;
+  }
+  .lib-synopsis {
+    --lines: 1;
+  }
+  .lib-shots {
+    min-height: 40px;
+  }
+  .lib-about {
+    padding-top: 4px;
+    column-gap: 12px;
+  }
+  .lib-info header .lib-facts {
+    display: flex;
+  }
+  .lib-about {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .lib-about > [data-about] {
+    display: none;
+  }
+  .lib-about > div {
+    grid-column: auto;
+  }
+}
+/* A phone on its side: the first screen is the name, the actions and the time scale. */
+@container (height < 300px) {
+  .lib-info header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+  }
+  .lib-info {
+    padding-bottom: 0;
+    overflow-y: auto;
+  }
+  .lib-shots {
+    order: 1;
+    flex: none;
+    height: 37cqw;
+  }
+}
+/* A new element only when its own words change. */
+@media (prefers-reduced-motion: no-preference) {
+  .lib-details .lib-facts {
+    animation: fade-in 0.45s ease-in-out;
+  }
+}

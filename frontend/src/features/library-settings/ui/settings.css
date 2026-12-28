@@ -1,0 +1,121 @@
+.library-settings {
+  display: grid;
+  gap: min(2dvh, 18px);
+}
+.library-settings legend {
+  margin-bottom: 6px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+/* It closes the window and changes nothing, so it is no larger than the choices and stands apart. */
+.library-done {
+  position: relative;
+  justify-self: center;
+  min-width: 128px;
+  height: var(--btn);
+  margin-top: clamp(8px, 2dvh, 18px);
+  padding-inline: 24px;
+  background: var(--color-ember);
+  border-radius: var(--btn-corner);
+  color: var(--color-ground);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    transform 0.2s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .library-done:hover {
+    background: color-mix(in srgb, var(--color-ember), white 21%);
+  }
+}
+.library-done:active {
+  transform: scale(0.98);
+}
+/* The frame is as high as the buttons beside it, and the choices fill it. */
+.library-choice {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: var(--btn);
+  border-radius: var(--btn-corner);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  padding: 2px;
+  corner-shape: superellipse(1.5);
+  --ring-gap: -2px;
+}
+/* The marker borrows the first grid cell's actual width, even in the icon-only toolbar. */
+.library-choice::before {
+  content: '';
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-raised);
+  box-shadow: inset 0 0 0 1px var(--color-line-hover);
+  border-radius: calc(var(--btn-corner) - 3px);
+  corner-shape: inherit;
+}
+.library-choice:has(> :nth-child(2)[aria-pressed='true'])::before {
+  transform: translateX(100%);
+}
+.library-choice:has(> :nth-child(3)[aria-pressed='true'])::before {
+  transform: translateX(200%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .library-choice::before {
+    transition: transform var(--dur-move) var(--ease-out-expo);
+  }
+}
+.library-choice button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: calc(var(--btn-corner) - 3px);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color 0.18s;
+}
+@media (pointer: coarse) {
+  .library-choice button::before {
+    content: '';
+    position: absolute;
+    inset: var(--reach);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .library-choice button:hover {
+    color: var(--color-ink);
+  }
+}
+.library-choice button[aria-pressed='true'] {
+  color: var(--color-ink);
+}
+.library-choice button[aria-pressed='true'] svg {
+  color: var(--color-ember);
+}
+/* A phone on its side: each name beside its choices, so the window needs no scrolling. */
+@media (max-height: 500px) {
+  .library-settings fieldset {
+    display: flex;
+    align-items: center;
+  }
+  .library-settings legend {
+    float: left;
+    flex: none;
+    width: 9em;
+    margin: 0;
+  }
+  .library-settings .library-choice {
+    flex: 1;
+  }
+}

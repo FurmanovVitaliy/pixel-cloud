@@ -26,6 +26,7 @@ type Client struct {
 	baseURL string
 	key     string
 	client  *http.Client
+	infos   gameInfos
 }
 
 // New creates a Steam Web API client.
@@ -47,37 +48,11 @@ type ownedGames struct {
 // OwnedGames returns the account's games. A profile that hides its games answers without
 // game_count: the library is not visible.
 func (c *Client) OwnedGames(ctx context.Context, steamID uint64) (steam.Library, error) {
-	q := url.Values{
-		"key":                       {c.key},
-		"steamid":                   {strconv.FormatUint(steamID, 10)},
-		"include_played_free_games": {"1"},
-		"format":                    {"json"},
-	}
+	var answer ownedGames
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/IPlayerService/GetOwnedGames/v1/?"+q.Encode(), http.NoBody)
+	err := c.get(ctx, "/IPlayerService/GetOwnedGames/v1/", url.Values{"steamid": {strconv.FormatUint(steamID, 10)}, "include_played_free_games": {"1"}}, &answer)
 	if err != nil {
 		return steam.Library{}, err
-	}
-
-	resp, err := c.client.Do(req)
-	if err != nil {
-		// The error names the address, and with it the key: only the cause goes on.
-		uerr := &url.Error{}
-		if errors.As(err, &uerr) {
-			err = uerr.Err
-		}
-
-		return steam.Library{}, fmt.Errorf("steam web api: %w", err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode != http.StatusOK {
-		return steam.Library{}, fmt.Errorf("steam web api answered %s", resp.Status)
-	}
-
-	var answer ownedGames
-	if err := json.NewDecoder(io.LimitReader(resp.Body, maxResponseBytes)).Decode(&answer); err != nil {
-		return steam.Library{}, fmt.Errorf("steam web api answer: %w", err)
 	}
 
 	if answer.Response.GameCount == nil {
@@ -100,4 +75,47 @@ func (c *Client) OwnedGames(ctx context.Context, steamID uint64) (steam.Library,
 	}
 
 	return lib, nil
+}
+
+// maxRefusalBytes caps what is read of an answer that is not 200.
+const maxRefusalBytes = 1 << 10
+
+// refusal is an answer that is not 200, with what Steam says in it.
+type refusal struct{ status, why string }
+
+func (r *refusal) Error() string { return "steam web api answered " + r.status }
+
+func (c *Client) get(ctx context.Context, path string, q url.Values, out any) error {
+	q.Set("format", "json")
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path, http.NoBody)
+	if err != nil {
+		return err
+	}
+
+	q.Set("key", c.key)
+	req.URL.RawQuery = q.Encode()
+
+	resp, err := c.client.Do(req)
+	if err != nil {
+		// The error names the address, and with it the key: only the cause goes on.
+		uerr := &url.Error{}
+		if errors.As(err, &uerr) {
+			err = uerr.Err
+		}
+
+		return fmt.Errorf("steam web api: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusOK {
+		why, _ := io.ReadAll(io.LimitReader(resp.Body, maxRefusalBytes))
+		return &refusal{status: resp.Status, why: string(why)}
+	}
+
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxResponseBytes)).Decode(out); err != nil {
+		return fmt.Errorf("steam web api answer: %w", err)
+	}
+
+	return nil
 }

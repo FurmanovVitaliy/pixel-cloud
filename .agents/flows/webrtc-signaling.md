@@ -9,7 +9,7 @@
 >   - `services/hub/internal/adapters/redis/signaling_bus.go`
 >   - `station-node/internal/domain/streaming/streaming.go`
 >   - `station-node/pkg/wrtc/`
->   - `frontend/src/play/`
+>   - `frontend/src/features/play/`
 > Related docs:
 >   - `../services/gateway.md`
 >   - `../services/hub.md`

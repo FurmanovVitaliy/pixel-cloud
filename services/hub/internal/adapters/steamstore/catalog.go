@@ -30,6 +30,7 @@ const maxResponseBytes = 4 << 20
 // Catalog implements library.SteamCatalog over the store's appdetails.
 type Catalog struct {
 	baseURL      string
+	apiBaseURL   string
 	coverBaseURL string
 	language     string
 	client       *http.Client
@@ -37,20 +38,24 @@ type Catalog struct {
 
 // NewCatalog asks the store at baseURL, in language (the store's name for it, as "english").
 func NewCatalog(baseURL, language string, timeout time.Duration) *Catalog {
-	return &Catalog{baseURL: baseURL, coverBaseURL: DefaultCoverBaseURL, language: language, client: &http.Client{Timeout: timeout}}
+	return &Catalog{
+		baseURL: baseURL, apiBaseURL: DefaultAPIBaseURL, coverBaseURL: DefaultCoverBaseURL,
+		language: language, client: &http.Client{Timeout: timeout},
+	}
 }
 
 // appDetails is the part of the store's answer the library keeps.
 type appDetails struct {
 	Success bool `json:"success"`
 	Data    struct {
-		Type             string   `json:"type"`
-		Name             string   `json:"name"`
-		RequiredAge      any      `json:"required_age"`
-		ShortDescription string   `json:"short_description"`
-		HeaderImage      string   `json:"header_image"`
-		Developers       []string `json:"developers"`
-		Publishers       []string `json:"publishers"`
+		Type             string          `json:"type"`
+		Name             string          `json:"name"`
+		RequiredAge      any             `json:"required_age"`
+		Ratings          json.RawMessage `json:"ratings"`
+		ShortDescription string          `json:"short_description"`
+		HeaderImage      string          `json:"header_image"`
+		Developers       []string        `json:"developers"`
+		Publishers       []string        `json:"publishers"`
 		Metacritic       struct {
 			Score int `json:"score"`
 		} `json:"metacritic"`
@@ -100,6 +105,10 @@ func (c *Catalog) DescribeApp(ctx context.Context, appID uint32) (library.Game, 
 	game := toGame(appID, details)
 	game.Poster = c.portraitCover(ctx, appID)
 
+	if game.Rating == 0 {
+		game.Rating = c.reviews(ctx, appID)
+	}
+
 	return game, true, nil
 }
 
@@ -118,6 +127,10 @@ func toGame(appID uint32, details appDetails) library.Game {
 		AgeRating:  ageRating(data.RequiredAge),
 		SteamAppID: appID,
 	}
+	if game.AgeRating == "" {
+		game.AgeRating = boardAge(data.Ratings)
+	}
+
 	if len(data.Developers) > 0 {
 		game.Developer = data.Developers[0]
 	}
