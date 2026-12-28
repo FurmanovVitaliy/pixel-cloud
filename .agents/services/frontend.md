@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25), first page, navigation, Split and game page — based on `6f00fb2` (2026-12-26), buttons — based on `48668cd` (2026-12-28)
+> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25), first page, navigation, Split and game page — based on `6f00fb2` (2026-12-26), buttons — based on `48668cd` (2026-12-28), background light — based on `fc6c4ed` (2026-12-28)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -149,6 +149,8 @@ no catalog knows is said to be unknown.
 The controls keep the site's colours for every game. A picture gives a page only its light: the poster behind the
 library and the screenshot behind the carousel of the game's page ([Glow](../../frontend/src/shared/ui/Glow.tsx)
 with `toned`), where each colour becomes the nearest of eight hues ([tones](../../frontend/src/shared/lib/tones.ts)).
+The light comes up from nothing once the page has come in and the light's first picture has loaded; with reduced
+motion it is there at once.
 Split and the game's page draw completion estimates with the same
 [ProgressScale](../../frontend/src/entities/game/ui/ProgressScale.tsx).
 [Achievements](../../frontend/src/pages/library/ui/Achievements.tsx) stand beside that scale in Split, or

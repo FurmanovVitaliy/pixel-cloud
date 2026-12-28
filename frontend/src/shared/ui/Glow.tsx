@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { applyMask, type MaskName } from '@/shared/lib/canvasMask'
 import { tint } from '@/shared/lib/tones'
+import './glow.css'
 
 // The light a picture spills around itself: the picture shrunk to a few pixels and stretched
 // over the layer. The browser's own smoothing of the stretch does the blurring, so no filter
 // runs on the page — a blur filter over a playing clip redrew the whole screen on every frame.
-// A new picture fades in over the old one; a playing clip is sampled a few times a second.
+// The first picture brings the light up from nothing (glow.css), a new one fades in over the old one;
+// a playing clip is sampled a few times a second.
 
 // The layer is drawn this many pixels wide; its height follows the box's shape.
 const WIDTH = 24
@@ -146,10 +148,12 @@ export function Glow({
       const c = mixed.current
       const first = !shown.current
       shown.current = img
-      // The first picture shows at once; later ones fade.
+      // The first picture is drawn whole and the layer comes up with it; later ones are mixed in.
       if (!c || first) {
         blend(c, img, 1, saturate, toned)
-        return show()
+        show()
+        if (canvas.current) canvas.current.dataset.lit = ''
+        return
       }
       // Both ends are kept, and each frame mixes them by the clock: the fade takes the same time on
       // any display. One cut short by the next picture goes on from the colours it had reached.
@@ -189,5 +193,5 @@ export function Glow({
     return () => window.clearInterval(timer)
   }, [video, saturate, show])
 
-  return <canvas ref={canvas} aria-hidden className={`absolute inset-0 size-full ${className}`} />
+  return <canvas ref={canvas} aria-hidden className={`glow absolute inset-0 size-full ${className}`} />
 }

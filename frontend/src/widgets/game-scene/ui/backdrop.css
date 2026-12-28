@@ -44,10 +44,4 @@
   aspect-ratio: 1;
   translate: -50% -50%;
   opacity: var(--light, 0.36);
-  animation: game-light var(--dur-slow) var(--ease-out-expo);
-}
-@keyframes game-light {
-  from {
-    opacity: 0;
-  }
 }

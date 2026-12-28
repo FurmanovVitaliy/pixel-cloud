@@ -22,6 +22,7 @@ import { SteamBar } from '@/features/steam-link'
 import { AHEAD_MS } from '@/shared/api/cache'
 import { sized } from '@/shared/api/games'
 import { catalogQuery } from '@/shared/api/queries'
+import { usePageSettled } from '@/shared/lib/pageMotion'
 import { onTvApp } from '@/shared/lib/tvApp'
 import { LibrarySettings, ViewPicker } from '@/features/library-settings'
 import { ReticleGrid } from '@/shared/ui/ReticleGrid'
@@ -82,6 +83,8 @@ export function LibraryPage() {
 
   const shelf = useCollection(shown, states, play)
   const { current, view, light } = shelf
+  // The light comes up once the page has come in, so it is seen and takes no frames from the move.
+  const settled = usePageSettled()
   const search = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const focus = (event: KeyboardEvent) => {
@@ -114,7 +117,7 @@ export function LibraryPage() {
   return (
     <div className="library" data-view={view}>
       <div className="account-light isolate absolute inset-0 -z-10 overflow-hidden" aria-hidden>
-        {current?.posterUrl && light !== 'Off' && (
+        {current?.posterUrl && light !== 'Off' && settled && (
           <Glow
             toned
             // The light needs no more than a few pixels.
