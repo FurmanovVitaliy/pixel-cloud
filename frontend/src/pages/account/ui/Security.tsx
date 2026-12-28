@@ -26,7 +26,7 @@ export function Security({ email }: { email: string }) {
     </p>
   ) : null
   return (
-    <section className="account-security">
+    <section data-pad-column className="account-security">
       <h2>Security &amp; saves</h2>
       <div className="account-list">
         <AccountRow icon={LockKeyhole} label="Password & encrypted saves" value={locked ? 'Locked' : null}>

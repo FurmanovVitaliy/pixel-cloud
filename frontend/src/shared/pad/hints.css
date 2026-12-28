@@ -1,0 +1,146 @@
+.pad-hint {
+  box-sizing: border-box;
+  white-space: nowrap;
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  min-width: 24px;
+  padding: 0 4px;
+  color: var(--color-ink);
+  background: var(--color-raised);
+  border: 1px solid var(--color-line-hover);
+  border-radius: 6px;
+  font: 800 11px/1 var(--font-sans);
+  letter-spacing: 0;
+  box-shadow: inset 0 -2px 0 var(--color-line);
+}
+[data-input='gamepad']:not([data-pad-suspended]) .pad-hint {
+  display: inline-flex;
+}
+[data-input='gamepad'] :is([inert], [data-page]:has([role='listbox']:not([inert]))) .pad-hint,
+[data-input='gamepad'] body:has([role='listbox']:not([inert])) :is(.site-bar, .site-dock) .pad-hint,
+[data-input='gamepad'] body:has([aria-modal='true']) :is(.site-bar, .site-dock, .app-canvas) .pad-hint {
+  visibility: hidden;
+}
+.pad-hint[data-shape='face'] {
+  width: 21px;
+  height: 21px;
+  min-width: 0;
+  border: 0;
+  border-radius: 50%;
+  font-size: 13px;
+  background: var(--color-ink);
+  color: var(--color-ground);
+  box-shadow: none;
+}
+.pad-hint[data-shape='bumper'] {
+  min-width: 32px;
+  border-radius: 12px 12px 5px 5px;
+}
+.pad-hint[data-shape='trigger'] {
+  min-width: 26px;
+  height: 23px;
+  border-radius: 10px 10px 6px 6px;
+}
+.pad-hint[data-pad-button='lb'],
+.pad-hint[data-pad-button='lt'] {
+  border-top-right-radius: 4px;
+}
+.pad-hint[data-pad-button='rb'],
+.pad-hint[data-pad-button='rt'] {
+  border-top-left-radius: 4px;
+}
+.pad-hint[data-pad-button='start'] {
+  border-radius: 999px;
+}
+.pad-hint[data-pad-button][data-lit] {
+  background: var(--color-ember);
+  color: var(--color-ground);
+  border-color: var(--color-ember);
+  box-shadow: none;
+}
+.pad-commands {
+  position: fixed;
+  z-index: 58;
+  pointer-events: none;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(14px, 2vw, 30px);
+  width: max-content;
+  max-width: calc(100% - 12px);
+  padding: 7px 18px;
+  border: 1px solid var(--color-line);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--color-ground) 96%, transparent);
+  color: var(--color-ink);
+  font: 640 13px/1.3 var(--font-sans);
+}
+.pad-commands > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+@media (max-width: 639px) {
+  .pad-commands {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 460px) {
+  .pad-commands:has(> :nth-child(5)) {
+    max-width: min(314px, 100% - 12px);
+  }
+}
+
+/* A connected controller reserves the bottom edge before its first press. Switching
+   between the mouse and the pad never changes the size of the page. */
+:root[data-pad-connected] {
+  --pad-foot: max(52px, env(safe-area-inset-bottom) + 42px);
+}
+@media (max-width: 639px) and (min-height: 501px) {
+  :root[data-pad-connected] {
+    --pad-foot: 72px;
+  }
+  body:has(.site-dock):not(:has([aria-modal='true'])) .pad-commands {
+    bottom: calc(var(--dock-h) + 4px);
+  }
+}
+@media (max-height: 500px) {
+  .pad-commands {
+    font-size: 12px;
+    padding: 4px 12px;
+    bottom: max(4px, env(safe-area-inset-bottom));
+  }
+  :root[data-pad-connected] {
+    --pad-foot: max(40px, env(safe-area-inset-bottom) + 36px);
+  }
+}
+@media (max-width: 519px) and (max-height: 500px) {
+  :root[data-pad-connected] {
+    --pad-foot: max(66px, env(safe-area-inset-bottom) + 60px);
+  }
+}
+
+@media (max-height: 425px) {
+  .pad-keyboard [data-pad-keyboard] > div {
+    padding-block: 6px;
+  }
+  .pad-keyboard [data-pad-keyboard] button {
+    height: min(12dvh, 42px);
+  }
+  .pad-keyboard [data-pad-keyboard] p:last-child {
+    height: 9dvh;
+  }
+  .pad-keyboard [data-pad-keyboard] .mt-4 {
+    margin-top: 6px;
+  }
+}

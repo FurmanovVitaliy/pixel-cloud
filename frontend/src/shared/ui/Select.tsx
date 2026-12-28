@@ -1,6 +1,7 @@
 import { Check, ChevronDown } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { usePresence } from '@/shared/lib/usePresence'
+import { usePad } from '@/shared/pad/bindings'
 
 // The list's way out (menu-out).
 const LIST_OUT_MS = 120
@@ -58,15 +59,25 @@ export function Select<T extends string>({
     close()
   }
 
+  const step = (by: 1 | -1) => setActive((i) => Math.max(0, Math.min(options.length - 1, i + by)))
+  const pickActive = () => {
+    const picked = options[active]
+    if (picked) pick(picked)
+  }
+  // The open list has the gamepad to itself.
+  usePad(root, open ? { up: () => step(-1), down: () => step(1), a: pickActive, b: close } : null, {
+    hold: true,
+    alone: true,
+    hints: { a: 'Choose', b: 'Cancel' },
+  })
+
   const onListKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') setActive((i) => Math.min(options.length - 1, i + 1))
-    else if (e.key === 'ArrowUp') setActive((i) => Math.max(0, i - 1))
+    if (e.key === 'ArrowDown') step(1)
+    else if (e.key === 'ArrowUp') step(-1)
     else if (e.key === 'Home') setActive(0)
     else if (e.key === 'End') setActive(options.length - 1)
-    else if (e.key === 'Enter' || e.key === ' ') {
-      const picked = options[active]
-      if (picked) pick(picked)
-    } else if (e.key === 'Escape') close()
+    else if (e.key === 'Enter' || e.key === ' ') pickActive()
+    else if (e.key === 'Escape') close()
     else if (e.key === 'Tab') setOpen(false)
     else return
     e.preventDefault()

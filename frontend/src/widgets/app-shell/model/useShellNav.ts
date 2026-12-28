@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore, type RefObject } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { useCurrentPlay } from '@/entities/game'
 import { PLAY_ASK, resumable } from '@/features/play'
 import { AHEAD_MS } from '@/shared/api/cache'
 import { catalogQuery, demoCatalogQuery } from '@/shared/api/queries'
 import { reducedMotion } from '@/shared/lib/reducedMotion'
+import { usePad } from '@/shared/pad/bindings'
 import type { User } from '@/shared/api/types'
 
 const DOCK_QUERY = '(max-width: 639px) and (min-height: 501px)'
@@ -58,6 +60,30 @@ export function useResumeTarget(user: User | null | undefined): ResumeTarget | n
     return { gameId: play.gameId, name, connected: play.connected }
   }
   return { gameId, name, connected: false }
+}
+
+// LB and RB go through the site's sections, round from the last to the first. A page that is no section, such
+// as a game, has the first one after it and the last one before it. It says whether there is anywhere to go.
+export function useSectionButtons(bar: RefObject<HTMLElement | null>, sections: string[]): boolean {
+  const { pathname, search, hash } = useLocation()
+  const views = useRef(new Map<string, string>())
+  const navigate = useNavigate()
+  // The section asked for while its page is still on its way: fast presses go on from there.
+  const asked = useRef<string | null>(null)
+  useEffect(() => {
+    asked.current = null
+  }, [pathname])
+  const go = (by: 1 | -1) => {
+    const at = sections.indexOf(asked.current ?? pathname)
+    const next = at < 0 ? (by > 0 ? 0 : sections.length - 1) : (at + by + sections.length) % sections.length
+    asked.current = sections[next]!
+    if (pathname === '/library' || pathname === '/details') views.current.set(pathname, search + hash)
+    const target = sections[next]!
+    void navigate(target + (views.current.get(target) ?? ''))
+  }
+  const elsewhere = sections.some((to) => to !== pathname)
+  usePad(bar, elsewhere ? { lb: () => go(-1), rb: () => go(1) } : null)
+  return elsewhere
 }
 
 // Re-tapping the currently open section scrolls its inner scroll area back to the top.

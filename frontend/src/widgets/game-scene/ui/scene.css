@@ -3,7 +3,8 @@
    then the logo and the carousel give way, so nothing is laid over anything. */
 .scene {
   display: grid;
-  height: 100%;
+  --stage-foot: var(--pad-foot, 0px);
+  height: calc(100% - var(--stage-foot));
   padding-block: var(--pad);
   color: var(--color-ink);
   font-family: var(--font-sans);

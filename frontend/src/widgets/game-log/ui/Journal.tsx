@@ -139,7 +139,7 @@ export function Journal({ gameId, username, playedMs }: { gameId: string; userna
   }
   return (
     <div ref={root} className="journal">
-      <label className="journal-left">
+      <label className="journal-left" data-ring-edge>
         <span>
           <Bookmark fill="currentColor" aria-hidden /> Where I left off
         </span>
@@ -160,7 +160,7 @@ export function Journal({ gameId, username, playedMs }: { gameId: string; userna
         <div className="journal-lead swaps">
           <Swap id={lead}>
             {lead === 'search' ? (
-              <label className="journal-search">
+              <label className="journal-search" data-ring-edge>
                 <Search aria-hidden />
                 <input
                   type="search"

@@ -33,6 +33,7 @@
   color: var(--color-ink);
 }
 .auth-input {
+  --ring-gap: -2px;
   position: relative;
   display: flex;
   align-items: center;

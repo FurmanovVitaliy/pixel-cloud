@@ -2,6 +2,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useSwipe } from '@/shared/lib/useSwipe'
+import { usePad } from '@/shared/pad/bindings'
+import { PadHint } from '@/shared/pad/PadHint'
 import { AuthTitle } from '@/widgets/auth-scene'
 import type { Collection } from '../model/useCollection'
 import { Actions, Artwork, Facts } from './Artwork'
@@ -21,6 +23,8 @@ export function Reel({ shelf }: { shelf: Collection }) {
     select(at(step).id)
   }
   const rail = useRef<HTMLDivElement>(null)
+  usePad(rail, { r3: () => shelf.toggle(game.id) }, { hints: { r3: shelf.pins.has(game.id) ? 'Unpin' : 'Pin' } })
+  usePad(rail, length > 1 ? { rsLeft: () => move(-1), rsRight: () => move(1) } : null, { hold: true })
   const swipe = useSwipe({
     onMove: (dx) => rail.current?.style.setProperty('--drag', Math.max(-100, Math.min(100, dx)) + 'px'),
     onEnd: (dx, v) => {
@@ -72,6 +76,7 @@ export function Reel({ shelf }: { shelf: Collection }) {
                 aria-label={item.name}
                 title={item.name}
                 style={style}
+                state={{ fromCollection: true }}
                 to={'/game/' + item.id}
                 draggable={false}
                 onClick={(event) => {
@@ -89,9 +94,11 @@ export function Reel({ shelf }: { shelf: Collection }) {
       </div>
       <div className="lib-caption">
         {length > 1 && (
-          <div className="lib-step tabular">
+          // With a gamepad in hand the arrows are named by its buttons, in the very place of the arrows.
+          <div className="lib-step tabular" data-pad-skip>
             <button type="button" aria-label="Previous game" onClick={() => move(-1)}>
               <ChevronLeft aria-hidden size={20} />
+              <PadHint label="← RS" />
             </button>
             {String(index + 1).padStart(2, '0')}
             <svg width={8 * ticks - 4} height="6" aria-hidden>
@@ -101,6 +108,7 @@ export function Reel({ shelf }: { shelf: Collection }) {
             <span className="text-muted">{String(length).padStart(2, '0')}</span>
             <button type="button" aria-label="Next game" onClick={() => move(1)}>
               <ChevronRight aria-hidden size={20} />
+              <PadHint label="RS →" />
             </button>
           </div>
         )}

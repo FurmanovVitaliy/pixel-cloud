@@ -14,6 +14,7 @@
   position: relative;
   height: 100%;
   padding-top: var(--space);
+  padding-bottom: var(--pad-foot, 0px);
 }
 .info-wires {
   display: none;
@@ -36,6 +37,10 @@
   align-self: center;
   width: 100%;
   max-width: 480px;
+}
+.info-track,
+.info-list {
+  --ring-gap: -2px;
 }
 .info-track {
   position: relative;

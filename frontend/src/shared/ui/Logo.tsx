@@ -13,7 +13,12 @@ export function Logo({
   to?: string
 }) {
   return (
-    <Link to={to} aria-label="PixelCloud home" className={`group -m-3 flex items-center gap-2.5 p-3 ${className}`}>
+    <Link
+      data-pad-skip
+      to={to}
+      aria-label="PixelCloud home"
+      className={`group -m-3 flex items-center gap-2.5 p-3 ${className}`}
+    >
       <svg aria-hidden viewBox="0 0 20 20" className="size-6 shrink-0 overflow-visible">
         <rect x="0" y="8" width="8" height="8" fill="currentColor" />
         <rect

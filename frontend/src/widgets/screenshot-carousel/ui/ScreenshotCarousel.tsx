@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ViewTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { keepLoaded, pictureLoaded } from '@/entities/game'
 import { useSwipe } from '@/shared/lib/useSwipe'
+import { usePad } from '@/shared/pad/bindings'
 import { PadHint } from '@/shared/pad/PadHint'
 import { usePageSettled } from '@/shared/lib/pageMotion'
 import { reducedMotion } from '@/shared/lib/reducedMotion'
@@ -64,6 +65,7 @@ export function ScreenshotCarousel({
   // once, without the cross-fade the timer and the dots use.
   const [instant, setInstant] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLElement>(null)
   // What is left of the shown shot's time. A pause keeps it, so the shot and its dot carry on
   // from there instead of starting over.
   const left = useRef(AUTOPLAY_MS)
@@ -149,10 +151,14 @@ export function ScreenshotCarousel({
     }
   }, [index, paused, reduced, count, go, settled])
 
+  // LT and RT of the gamepad turn the screenshots; the focus stays where it is.
+  usePad(box, count > 1 ? { lt: () => go(index - 1), rt: () => go(index + 1) } : null, { hold: true })
+
   if (count === 0) return null
 
   return (
     <section
+      ref={box}
       aria-roledescription="carousel"
       aria-label={`${title} screenshots`}
       onPointerEnter={() => setPaused(true)}
@@ -214,24 +220,15 @@ export function ScreenshotCarousel({
       </HeroFrame>
 
       {count > 1 && (
-        // The dots are the page's pad tabs: LT and RT step through them (shared/pad/actions.ts, step).
         <div className="mt-4 flex items-center justify-center gap-2">
           <PadHint label="LT" />
-          <div
-            className="flex items-center gap-1.5"
-            role="group"
-            aria-label="Choose a screenshot"
-            data-pad-tabs
-            data-pad-keep-focus
-            data-pad-skip
-          >
+          <div className="flex items-center gap-1.5" role="group" aria-label="Choose a screenshot" data-pad-skip>
             {images.map((src, i) => (
               <button
                 key={src}
                 type="button"
                 aria-label={`Screenshot ${i + 1}`}
                 aria-current={i === index}
-                data-pad-item
                 onClick={() => go(i)}
                 className="relative grid h-6 place-items-center px-1.5 before:absolute before:inset-x-0 before:-inset-y-2.5"
               >

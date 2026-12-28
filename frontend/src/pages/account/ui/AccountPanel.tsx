@@ -21,5 +21,7 @@ function Row({ icon: Icon, label, value }: RowProps) {
 }
 
 export function AccountRow({ icon, label, value, ...panel }: RowProps & Omit<PanelProps, 'trigger' | 'title'>) {
-  return <AccountPanel {...panel} title={label} trigger={<Row icon={icon} label={label} value={value} />} />
+  return (
+    <AccountPanel padKey={label} {...panel} title={label} trigger={<Row icon={icon} label={label} value={value} />} />
+  )
 }

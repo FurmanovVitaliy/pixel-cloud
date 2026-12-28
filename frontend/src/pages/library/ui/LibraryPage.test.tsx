@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import type { Catalog, Game } from '@/shared/api/types'
 import { gamesApi } from '@/shared/api/games'
 import { REFRESH_MS } from '@/entities/game/model/currentPlay'
+import { pressPad } from '@/shared/test/pressPad'
 import { LibraryPage } from './LibraryPage'
 
 const list = vi.hoisted(() => vi.fn())
@@ -150,15 +151,22 @@ async function openWith(c: Catalog) {
     value: (query: string) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }),
   })
   list.mockResolvedValue(c)
-  const router = createMemoryRouter([{ path: '/library', element: <LibraryPage /> }], {
-    initialEntries: ['/library'],
-  })
+  const router = createMemoryRouter(
+    [
+      { path: '/library', element: <LibraryPage /> },
+      { path: '/session/:gameId', element: <div>Session</div> },
+    ],
+    {
+      initialEntries: ['/library'],
+    },
+  )
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+  return router
 }
 
 function click(name: string) {
@@ -181,6 +189,37 @@ it('wraps the reel and keeps the selected game when switching view', async () =>
   expect(screen.queryByText(/^2h 00m · No estimates yet$/)).toBeNull()
   click('Reel')
   expect(screen.getByRole('heading', { name: 'C' })).toBeTruthy()
+})
+
+it('turns the games with LT and RT, the view with X and the reel with the right stick', async () => {
+  await openWith({
+    games: ['A', 'B', 'C'].map(game),
+    mode: 'MODE_STEAM',
+    steam: { linked: true, visible: true, unavailable: false, ownedGameIds: ['A', 'B'] },
+  })
+  const pressed = (name: RegExp) => screen.getByRole('button', { name }).getAttribute('aria-pressed') === 'true'
+  await screen.findByRole('heading', { name: 'A' })
+  const reel = screen.getByRole('region', { name: 'Game carousel' })
+  expect(Array.from(reel.querySelectorAll('[data-pad-button]'), (el) => el.textContent)).toEqual(['← RS', 'RS →'])
+  pressPad('rb')
+  expect(screen.getByRole('heading', { name: 'A' })).toBeTruthy()
+  pressPad('rsRight')
+  expect(screen.getByRole('heading', { name: 'B' })).toBeTruthy()
+  pressPad('rsLeft')
+  pressPad('rsLeft')
+  // Two games are the player's: the reel is a ring.
+  expect(screen.getByRole('heading', { name: 'B' })).toBeTruthy()
+
+  expect(pressed(/^My games/)).toBe(true)
+  pressPad('rt')
+  expect(pressed(/^All games/)).toBe(true)
+  pressPad('lt')
+  expect(pressed(/^My games/)).toBe(true)
+
+  for (const view of [/^Grid/, /^Split/, /^Reel/]) {
+    pressPad('x')
+    expect(pressed(view)).toBe(true)
+  }
 })
 
 it('takes the playtime from Steam alone and names missing facts in Split', async () => {
@@ -423,4 +462,36 @@ it.each([
   expect(gamesApi.achievements).toHaveBeenCalledTimes(asked)
   expect(await within(screen.getByRole('region', { name: 'Steam achievements' })).findByText(word)).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Play now' })).toBeTruthy()
+})
+
+it('pins and launches the focused Split cover without entering the details pane', async () => {
+  localStorage.setItem('pixelcloud.ui.view', 'Split')
+  const router = await openWith({ games: [game('A'), game('B')], mode: 'MODE_CIRCLE' })
+  const cover = await screen.findByRole('button', { name: 'B' })
+  document.documentElement.dataset.input = 'gamepad'
+  try {
+    act(() => cover.focus())
+    pressPad('r3')
+    expect(cover.getAttribute('aria-description')).toBe('Pinned')
+    expect(document.activeElement).toBe(cover)
+    expect(document.querySelector('.lib-info')?.hasAttribute('data-pad-skip')).toBe(true)
+    fireEvent.click(cover)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/session/B'))
+  } finally {
+    delete document.documentElement.dataset.input
+  }
+})
+
+it('opens filters with Y and makes the closest surviving cover current', async () => {
+  localStorage.setItem('pixelcloud.ui.view', 'Grid')
+  await openWith({
+    games: ['A', 'B', 'C', 'D'].map((name) => ({ ...game(name), genres: [name === 'C' ? 'Puzzle' : 'Action'] })),
+    mode: 'MODE_CIRCLE',
+  })
+  const title = await screen.findByRole('heading', { name: 'C' })
+  act(() => title.closest('a')!.focus())
+  pressPad('y')
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Action' }))
+  expect(document.querySelector('.lib-covers [data-pad-landing]')?.getAttribute('href')).toBe('/game/D')
+  expect(screen.queryByRole('heading', { name: 'C' })).toBeNull()
 })

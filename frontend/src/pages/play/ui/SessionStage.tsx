@@ -7,8 +7,9 @@ import { PLAY_ASK, type usePlaySession } from '@/features/play'
 import { OpenSaves } from '@/features/saves'
 import type { Game } from '@/shared/api/types'
 import { RECONNECT_WINDOW_MS } from '@/shared/config'
+import { usePad } from '@/shared/pad/bindings'
 import { GamepadStatus } from '@/shared/pad/GamepadStatus'
-import { PadHint } from '@/shared/pad/PadHint'
+import { enter } from '@/shared/pad/page'
 import { Swap } from '@/shared/ui/Swap'
 import { formatClock, formatCountdown } from '../model/clock'
 import { stepsOf, type SessionView } from '../model/sessionView'
@@ -44,7 +45,7 @@ const Go = ({ children, onClick }: { children: ReactNode; onClick: () => void })
 )
 
 const Other = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
-  <button type="button" className="stage-btn" onClick={onClick}>
+  <button type="button" className="stage-btn" data-pad-landing onClick={onClick}>
     <span>{children}</span>
   </button>
 )
@@ -86,9 +87,14 @@ export function SessionStage(p: SessionStageProps) {
   const navigate = useNavigate()
   // An ended session starts on Library: a pad's A then leaves rather than starting the game anew.
   const library = useRef<HTMLAnchorElement>(null)
+  // A question takes the pad to its answers, away from Leave.
+  const acts = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (kind === 'ended') library.current?.focus({ preventScroll: true })
+    else enter(acts.current)
   }, [kind])
+  const leave = useRef<HTMLButtonElement>(null)
+  usePad(leave, { b: p.onLeave }, { hints: { b: 'Leave' } })
 
   const toLibrary = (
     <Link ref={library} to={demo ? '/demo' : '/library'} className="stage-btn">
@@ -198,7 +204,7 @@ export function SessionStage(p: SessionStageProps) {
             <p>{view.text}</p>
           </Swap>
         </div>
-        <div className="play-act swaps">
+        <div ref={acts} className="play-act swaps">
           <Swap id={kind}>{act()}</Swap>
         </div>
       </div>
@@ -220,10 +226,9 @@ export function SessionStage(p: SessionStageProps) {
           </div>
         )}
         {kind !== 'ended' && kind !== 'closed' && (
-          <button type="button" className="play-leave" data-pad-back onClick={p.onLeave}>
+          <button ref={leave} data-pad-skip type="button" className="play-leave" onClick={p.onLeave}>
             <ChevronLeft aria-hidden />
             Leave
-            <PadHint label="B" />
           </button>
         )}
       </footer>

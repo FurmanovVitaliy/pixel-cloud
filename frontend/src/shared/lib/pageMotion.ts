@@ -103,6 +103,9 @@ function settle() {
   for (const fn of ready) fn()
 }
 
+// pageMoving is true while a move that brings a page in still animates.
+export const pageMoving = (): boolean => moving
+
 // afterPageMotion runs fn once the move under way has drawn, or at once when none is; the
 // returned function cancels it.
 export function afterPageMotion(fn: () => void): () => void {

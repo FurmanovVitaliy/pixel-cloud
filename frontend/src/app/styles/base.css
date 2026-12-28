@@ -62,9 +62,3 @@
     text-underline-offset: 0.2em;
   }
 }
-
-@supports (corner-shape: superellipse(1.5)) {
-  [data-focus-ring] > div {
-    corner-shape: superellipse(1.5);
-  }
-}

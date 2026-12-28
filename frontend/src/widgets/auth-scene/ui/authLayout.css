@@ -339,3 +339,7 @@
     width: 38px;
   }
 }
+
+[data-pad-connected] .auth-scene {
+  padding-bottom: var(--pad-foot);
+}

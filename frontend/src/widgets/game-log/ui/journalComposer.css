@@ -17,6 +17,7 @@
   overflow: hidden;
 }
 .journal-composer {
+  --ring-gap: -2px;
   display: grid;
   flex: 1;
   min-height: 0;
@@ -26,6 +27,9 @@
   background: var(--color-ground);
   border: 1px solid var(--color-line);
   border-radius: var(--item);
+}
+.journal-composer > * {
+  --ring-gap: 2px;
 }
 .journal-composer textarea {
   grid-area: words;

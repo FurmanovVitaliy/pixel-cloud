@@ -107,6 +107,13 @@ export function MenuTiles({ controls }: { controls: MenuControls }) {
           key={name}
           type="button"
           onClick={act}
+          data-pad-action={
+            name === 'Stats' || name === 'Frame rate' || name === 'Resolution'
+              ? 'Change'
+              : on === undefined
+                ? 'Open'
+                : 'Toggle'
+          }
           aria-pressed={on}
           title={title}
           style={{ gridColumn: `span ${spans[i]}` }}

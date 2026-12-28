@@ -31,7 +31,7 @@ export function inputAfter(mode: string | undefined, e: Event): string | undefin
   // not the keyboard's: a hand brushing the mouse while tabbing must not lose the ring.
   if (e.type === 'mousemove') {
     const m = e as MouseEvent
-    if (m.movementX === 0 && m.movementY === 0) return mode
+    if (Math.hypot(m.movementX, m.movementY) < 3) return mode
     return mode === 'gamepad' ? undefined : mode
   }
   // A press with a finger, a pen or a mouse.

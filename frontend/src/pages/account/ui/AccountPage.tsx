@@ -52,6 +52,7 @@ export function AccountPage() {
           {!stats.isError && <StatsStrip stats={stats.data} />}
           <button
             className="account-logout tap-44 max-sm:w-9"
+            data-pad-action="Log out"
             disabled={logout.isPending}
             onClick={() => logout.mutate(undefined, { onSettled: () => navigate('/') })}
             aria-label="Log out"
@@ -61,9 +62,9 @@ export function AccountPage() {
           </button>
         </header>
         <div className="account-columns">
-          <SessionsSection logout={logout} />
+          <SessionsSection logout={logout} landing={!!user.steamId} />
           <SteamAccount steamId={user.steamId} />
-          <section className="account-setup">
+          <section data-pad-column className="account-setup">
             <h2>Connections &amp; setup</h2>
             <div className="account-list">
               <AccountRow icon={Monitor} label="Share your PC" value="Get the station" keep>
@@ -82,7 +83,7 @@ export function AccountPage() {
           <Security email={user.email} />
           <Preferences />
           {stats.isError ? (
-            <section className="account-play">
+            <section data-pad-column className="account-play">
               <h2>Your play</h2>
               <div className="account-list">
                 <button className="account-row" onClick={() => void stats.refetch()}>

@@ -25,7 +25,7 @@ function SteamMark() {
 export function SteamAccount({ steamId }: { steamId?: string }) {
   const [params, setParams] = useSearchParams()
   return (
-    <section className="account-steam" data-pad-landing>
+    <section data-pad-column className="account-steam" data-pad-landing={!steamId || undefined}>
       <h2>Steam account</h2>
       <div className="account-list flex items-center gap-3">
         <SteamMark />
@@ -37,6 +37,8 @@ export function SteamAccount({ steamId }: { steamId?: string }) {
         </div>
         <AccountPanel
           title="Steam"
+          padKey="steam"
+          padAction={steamId ? 'Manage' : 'Link Steam'}
           className={`${buttonBase} shrink-0 px-4 max-sm:px-3 ${steamId ? 'bg-raised hover:bg-line' : 'bg-ember font-[760]! text-ground hover:bg-spark'}`}
           trigger={steamId ? 'Manage' : 'Link Steam'}
           label={steamId ? 'Manage Steam account' : 'Link Steam'}
@@ -114,12 +116,24 @@ function SteamDetails({ steamId }: { steamId?: string }) {
             >
               {steamId}
             </a>
-            <Button variant="quiet" className="shrink-0" disabled={unlink.isPending} onClick={() => unlink.mutate()}>
+            <Button
+              variant="quiet"
+              data-pad-action="Unlink Steam"
+              className="shrink-0"
+              disabled={unlink.isPending}
+              onClick={() => unlink.mutate()}
+            >
               Unlink
             </Button>
           </>
         ) : (
-          <Button className="w-full" disabled={link.isPending} onClick={() => link.mutate()}>
+          <Button
+            className="w-full"
+            data-pad-landing
+            data-pad-action="Continue to Steam"
+            disabled={link.isPending}
+            onClick={() => link.mutate()}
+          >
             <Link2 className="size-4" aria-hidden /> Continue to Steam
           </Button>
         )}

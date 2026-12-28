@@ -166,3 +166,13 @@
     font-size: 20px;
   }
 }
+
+[data-pad-connected] .account-shade:not([hidden]) {
+  padding-bottom: var(--pad-foot);
+}
+@media (max-width: 639px) {
+  [data-pad-connected] .account-panel.auth-content {
+    border-bottom: 1px solid var(--color-line);
+    border-radius: var(--frame);
+  }
+}

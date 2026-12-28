@@ -74,6 +74,13 @@
   color: var(--color-ink);
   cursor: pointer;
 }
+.lib-step .pad-hint {
+  padding-inline: 3px;
+  min-width: 36px;
+}
+[data-input='gamepad'] .lib-step svg.lucide {
+  display: none;
+}
 @media (pointer: coarse) {
   .lib-step button::before {
     content: '';

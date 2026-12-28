@@ -11,6 +11,7 @@ function Feedback({ sound = false }: { sound?: boolean }) {
       type="button"
       className="account-row"
       role="switch"
+      data-pad-key={sound ? 'sounds' : 'haptics'}
       aria-checked={on}
       onClick={() => set(on ? 'Off' : 'On')}
       title="Applies to gamepad navigation"
@@ -24,7 +25,7 @@ function Feedback({ sound = false }: { sound?: boolean }) {
 
 export function Preferences() {
   return (
-    <section className="account-preferences">
+    <section data-pad-column className="account-preferences">
       <h2>Preferences</h2>
       <div className="account-list">
         <Feedback sound />

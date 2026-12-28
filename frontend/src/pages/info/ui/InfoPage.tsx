@@ -7,11 +7,13 @@ import {
   type AnimationEvent,
   type CSSProperties,
 } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { SHOW_FAQ } from '@/shared/config'
+import { usePad } from '@/shared/pad/bindings'
+import { enter } from '@/shared/pad/page'
 import { PadHint } from '@/shared/pad/PadHint'
 import { ReticleGrid } from '@/shared/ui/ReticleGrid'
-import { ringStep, useSegmentMarker } from '@/shared/ui/segmentMarker'
+import { goRound, ringStep, useSegmentMarker } from '@/shared/ui/segmentMarker'
 import { AuthTitle } from '@/widgets/auth-scene'
 import { AboutContent } from './AboutContent'
 import type { Asked } from './AskList'
@@ -114,7 +116,8 @@ function Columns({ open }: { open: Open }) {
 type Leaving = { tab: string; forward: boolean; n: number }
 
 function Tabs({ open }: { open: Open }) {
-  const { hash } = useLocation()
+  const { hash, search } = useLocation()
+  const navigate = useNavigate()
   const tab = TABS.some((t) => t.id === hash.slice(1)) ? hash.slice(1) : 'about'
   const scroll = useRef<HTMLDivElement>(null)
   // Where the text stood when the tab changed: the leaving copy keeps that place. It is set on
@@ -125,6 +128,7 @@ function Tabs({ open }: { open: Open }) {
   // A new tab starts at the top of the page.
   useEffect(() => {
     scroll.current?.scrollTo({ top: 0 })
+    enter(scroll.current)
   }, [tab])
 
   const current = TABS.find((t) => t.id === tab)!
@@ -147,6 +151,18 @@ function Tabs({ open }: { open: Open }) {
     setLeaving({ tab: shown, forward, n: (leaving?.n ?? 0) + 1 })
   }
   const marker = useSegmentMarker(at, TABS.length)
+  // The triggers switch tabs. The pad stays in the content.
+  const track = useRef<HTMLDivElement>(null)
+  const turn = (by: 1 | -1) => {
+    // The address is ahead of the page while a tab is still being drawn: fast presses go on from it.
+    const asked = TABS.findIndex((t) => t.id === window.location.hash.slice(1))
+    const from = asked < 0 ? at : asked
+    const next = (from + by + TABS.length) % TABS.length
+    if (Math.abs(next - from) > 1) goRound()
+    // Keep the router's history index so B leaves the section in one step.
+    void navigate({ search, hash: '#' + TABS[next]!.id }, { replace: true })
+  }
+  usePad(track, TABS.length > 1 ? { lt: () => turn(-1), rt: () => turn(1) } : null)
   const n = leaving?.n
   useLayoutEffect(() => {
     if (n && copy.current) copy.current.style.transform = `translateY(${-top.current}px)`
@@ -162,23 +178,19 @@ function Tabs({ open }: { open: Open }) {
       <nav aria-label="About sections" className="info-tabs">
         {/* The picked tab is marked by a raised layer that flows to it (useSegmentMarker), and in
             the list by the amber pixel as well. */}
-        <div data-pad-tabs className="info-track" style={COUNT}>
+        <div ref={track} className="info-track" style={COUNT} data-pad-skip>
           <span aria-hidden className="info-marker">
             <i style={marker} />
           </span>
           {TABS.map((t) => (
-            <a
+            <Link
               key={t.id}
-              href={`#${t.id}`}
+              to={{ search, hash: '#' + t.id }}
               aria-current={tab === t.id ? 'true' : undefined}
-              // The gamepad's focus lands on the tab the page shows.
-              data-pad-landing={tab === t.id || undefined}
-              data-pad-item
-              data-ring-flush
               className="info-tab press"
             >
               <span>{t.label}</span>
-            </a>
+            </Link>
           ))}
         </div>
         {/* Under the switch, where they do not cover the page's title. */}
@@ -202,6 +214,9 @@ function Tabs({ open }: { open: Open }) {
         )}
         <div
           ref={scroll}
+          aria-label={current.title}
+          data-pad-landing
+          data-pad-zone
           data-pad-scroll
           onScroll={(e) => (top.current = e.currentTarget.scrollTop)}
           className="info-scroll"

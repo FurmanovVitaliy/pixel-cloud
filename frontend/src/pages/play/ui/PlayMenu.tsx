@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { streamFacts, type useStreamStatus } from '@/features/play'
 import { absoluteUrl } from '@/shared/api/games'
 import type { Game } from '@/shared/api/types'
-import { PadHint } from '@/shared/pad/PadHint'
+import { enter } from '@/shared/pad/page'
 import { Swap } from '@/shared/ui/Swap'
 import { formatClock, formatCountdown } from '../model/clock'
 import { Elapsed } from './Elapsed'
@@ -41,6 +41,10 @@ export function PlayMenu(p: PlayMenuProps) {
 
   // The focus goes with what the menu shows: to its first control, to the question, and back from it.
   useLayoutEffect(() => {
+    if (!asking && !asked.current && document.documentElement.dataset.input === 'gamepad') {
+      enter(box.current)
+      return
+    }
     const first = asking ? '[data-menu-keep]' : asked.current ? '[data-menu-ask]' : '[data-menu-first]'
     const live = [...(box.current?.querySelectorAll<HTMLElement>(first) ?? [])].find((el) => !el.closest('[inert]'))
     live?.focus({ preventScroll: true })
@@ -69,6 +73,7 @@ export function PlayMenu(p: PlayMenuProps) {
         role="dialog"
         aria-modal={!p.leaving}
         aria-label="Session menu"
+        data-pad-back={asking ? 'Cancel' : 'Resume'}
         className="play-menu"
         data-leaving={p.leaving || undefined}
         inert={p.leaving}
@@ -88,12 +93,12 @@ export function PlayMenu(p: PlayMenuProps) {
               )}
             </b>
           </header>
-          <button type="button" className="stage-play" data-menu-first onClick={onResume}>
-            Resume <PadHint label="B" />
+          <button data-pad-skip type="button" className="stage-play" data-menu-first onClick={onResume}>
+            Resume
           </button>
           <MenuTiles controls={p.controls} />
           <MenuDetails {...p.facts} />
-          <footer className="menu-foot swaps">
+          <footer className="menu-foot swaps" data-pad-scope={asking || undefined}>
             <Swap id={asking ? 'ask' : 'ways'}>
               {asking ? (
                 <>
@@ -102,21 +107,33 @@ export function PlayMenu(p: PlayMenuProps) {
                       ? 'End the game? Its progress is saved first.'
                       : 'End the game? You play without your saves: nothing of it is kept.'}
                   </p>
-                  <button type="button" className="stage-btn" data-menu-keep onClick={() => ask(false)}>
+                  <button
+                    type="button"
+                    data-pad-action="Keep playing"
+                    className="stage-btn"
+                    data-menu-keep
+                    onClick={() => ask(false)}
+                  >
                     <span>Keep playing</span>
                   </button>
-                  <button type="button" className="stage-btn menu-end" onClick={p.onEnd}>
+                  <button type="button" data-pad-action="End session" className="stage-btn menu-end" onClick={p.onEnd}>
                     <span>End it</span>
                   </button>
                 </>
               ) : (
                 <>
                   <p>{p.onEnd ? 'Left as it is, the game waits 5 minutes for you.' : 'Leaving ends the demo.'}</p>
-                  <button type="button" className="stage-btn" onClick={p.onLeave}>
+                  <button type="button" className="stage-btn" data-pad-action="Leave" onClick={p.onLeave}>
                     <span>Leave</span>
                   </button>
                   {p.onEnd && (
-                    <button type="button" className="stage-btn menu-end" data-menu-ask onClick={() => ask(true)}>
+                    <button
+                      type="button"
+                      className="stage-btn menu-end"
+                      data-pad-action="Review"
+                      data-menu-ask
+                      onClick={() => ask(true)}
+                    >
                       <Power aria-hidden />
                       <span>End session</span>
                     </button>

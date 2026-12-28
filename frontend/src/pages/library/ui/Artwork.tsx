@@ -16,7 +16,7 @@ export function Artwork({ game, shelf, shared = false }: Item & { shared?: boole
   const live = shelf.play?.gameId === game.id
   const locked = !canPlay(shelf.states.get(game.id) ?? 'open') && !live
   const art = (
-    <span className="lib-art" data-locked={locked || undefined}>
+    <span className="lib-art" data-ring-edge data-locked={locked || undefined}>
       {game.posterUrl && broken !== game.posterUrl ? (
         <img
           src={sized(game.posterUrl, shared ? 'cover_big_2x' : 'cover_big')}
@@ -89,6 +89,10 @@ export function PinGame({ game, shelf }: Item) {
     <button
       type="button"
       className="lib-tool lib-pin"
+      data-pad-key="pin"
+      data-pad-action={on ? 'Unpin' : 'Pin'}
+      // Between the covers of the grid the pin would take a push of its own at every step.
+      data-pad-skip
       title={title}
       aria-label={title}
       aria-pressed={on}
@@ -110,16 +114,29 @@ export function Actions({ game, shelf }: Item) {
   const store = state === 'not-owned' && !!game.steamAppId
   const reel = shelf.view === 'Reel'
   return (
-    <div className="lib-actions" data-pad-landing={reel || undefined}>
+    <div className="lib-actions" data-pad-zone={reel || undefined} data-pad-landing={reel || undefined}>
       {!reel && <PinGame game={game} shelf={shelf} />}
-      <div className="lib-main swaps">
+      <div className="lib-main swaps" data-pad-landing={!reel || undefined}>
         <Swap id={resume ? 'resume' : canPlay(state) ? 'play' : store ? 'store' : state}>
           {resume || canPlay(state) ? (
-            <Link to={'/session/' + game.id} state={PLAY_ASK} className="auth-submit" data-resume={resume || undefined}>
+            <Link
+              to={'/session/' + game.id}
+              state={PLAY_ASK}
+              data-pad-action={resume ? 'Resume' : 'Play'}
+              data-pad-key="play"
+              className="auth-submit"
+              data-resume={resume || undefined}
+            >
               {resume ? 'Resume' : 'Play now'}
             </Link>
           ) : store ? (
-            <a href={steamStoreUrl(game.steamAppId!)} className="lib-tool" target="_blank" rel="noreferrer">
+            <a
+              data-pad-action="Steam store"
+              href={steamStoreUrl(game.steamAppId!)}
+              className="lib-tool"
+              target="_blank"
+              rel="noreferrer"
+            >
               Steam store <ArrowUpRight aria-hidden size={17} />
             </a>
           ) : (
@@ -132,7 +149,14 @@ export function Actions({ game, shelf }: Item) {
       </div>
       {reel && (
         <>
-          <Link className="lib-tool" to={'/game/' + game.id} {...intent}>
+          <Link
+            className="lib-tool"
+            data-pad-key="details"
+            data-pad-action="Details"
+            state={{ fromCollection: true }}
+            to={'/game/' + game.id}
+            {...intent}
+          >
             Game details
           </Link>
           <PinGame game={game} shelf={shelf} />

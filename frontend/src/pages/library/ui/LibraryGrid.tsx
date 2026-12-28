@@ -1,8 +1,11 @@
 import { Pin } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router'
-import { useGameIntent } from '@/entities/game'
+import { canPlay, useGameIntent } from '@/entities/game'
 import type { Game } from '@/shared/api/types'
+import { usePad } from '@/shared/pad/bindings'
+import { PLAY_ASK } from '@/features/play'
+import { useNavigate } from 'react-router'
 import { FlipList } from '@/shared/lib/flip'
 import type { Collection } from '../model/useCollection'
 import { Artwork, Facts, PinGame } from './Artwork'
@@ -12,6 +15,9 @@ const FADE_PX = 76
 
 function Tile({ game, shelf }: { game: Game; shelf: Collection }) {
   const intent = useGameIntent(game)
+  const navigate = useNavigate()
+  const resume = shelf.play?.gameId === game.id
+  const playable = resume || canPlay(shelf.states.get(game.id) ?? 'open')
   const split = shelf.view === 'Split'
   const art = <Artwork game={game} shelf={shelf} shared={!split} />
   const select = () => shelf.select(game.id)
@@ -25,7 +31,15 @@ function Tile({ game, shelf }: { game: Game; shelf: Collection }) {
           aria-label={game.name}
           aria-description={shelf.pins.has(game.id) ? 'Pinned' : undefined}
           title={game.name}
-          onClick={select}
+          data-pad-landing={current || undefined}
+          onFocus={select}
+          data-pad-key={'cover:' + game.id}
+          data-pad-action={playable ? (resume ? 'Resume' : 'Play') : ''}
+          onClick={() => {
+            select()
+            if (playable && document.documentElement.dataset.input === 'gamepad')
+              void navigate('/session/' + game.id, { state: PLAY_ASK })
+          }}
         >
           {art}
           {shelf.pins.has(game.id) && (
@@ -37,14 +51,18 @@ function Tile({ game, shelf }: { game: Game; shelf: Collection }) {
       ) : (
         <>
           <Link
+            state={{ fromCollection: true }}
             to={'/game/' + game.id}
+            data-pad-key={'cover:' + game.id}
+            data-pad-action="Open game"
+            data-pad-landing={current || undefined}
             {...intent}
             onFocus={() => {
               select()
               intent.onFocus()
             }}
             onPointerEnter={() => {
-              select()
+              if (document.documentElement.dataset.input !== 'gamepad') select()
               intent.onPointerEnter()
             }}
             onClick={select}
@@ -64,6 +82,11 @@ function Tile({ game, shelf }: { game: Game; shelf: Collection }) {
 export function LibraryGrid({ shelf, title }: { shelf: Collection; title: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const split = shelf.view === 'Split'
+  const selected = shelf.current
+  usePad(ref, selected ? { r3: () => shelf.toggle(selected.id) } : null, {
+    focused: true,
+    hints: { r3: selected && shelf.pins.has(selected.id) ? 'Unpin' : 'Pin' },
+  })
   useLayoutEffect(() => {
     const box = ref.current!
     // Measure both ends again after filtering or rotating, even when no scroll event fires.
@@ -93,7 +116,7 @@ export function LibraryGrid({ shelf, title }: { shelf: Collection; title: string
     ref.current?.querySelector('[data-selected]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [split, shelf.density, shelf.pins])
   return (
-    <div ref={ref} className="lib-scroll lib-grid" data-pad-landing data-pad-scroll data-density={shelf.density}>
+    <div ref={ref} className="lib-scroll lib-grid" data-pad-zone data-pad-scroll data-density={shelf.density}>
       <section aria-label={title}>
         <FlipList flipKey={games.map((g) => g.id).join() + shelf.density} className="lib-covers dim-unfocused">
           {games.map((game) => (

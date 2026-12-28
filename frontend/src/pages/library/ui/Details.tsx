@@ -40,7 +40,7 @@ export function Details({ shelf, steam }: { shelf: Collection; steam?: SteamLibr
   ]
   return (
     <article className="lib-details">
-      <div ref={pane} className="lib-info" data-pad-scroll>
+      <div ref={pane} className="lib-info" data-pad-skip data-pad-scroll>
         <header>
           <div className="lib-name">
             <div aria-live="polite" className="auth-heading" title={game.name}>

@@ -65,6 +65,7 @@
   padding: 0;
 }
 .lib-search {
+  --ring-gap: -2px;
   flex: 1;
   max-width: 380px;
   color: var(--color-muted);
@@ -94,7 +95,7 @@
   width: 226px;
   min-height: var(--btn);
 }
-.lib-tabs span {
+.lib-tabs button > span {
   font-weight: 550;
   color: var(--color-muted);
 }
@@ -103,6 +104,21 @@
 }
 .lib-filter {
   margin-left: auto;
+}
+.lib-trigger-hints,
+.lib-filter-hint {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.lib-trigger-hints {
+  left: calc(100% + 13px);
+  display: flex;
+  gap: 5px;
+}
+.lib-filter-hint {
+  right: calc(100% + 13px);
 }
 .lib-notices {
   display: flex;
@@ -229,12 +245,12 @@
   .lib-bar:not(:has(.lib-tabs)) .lib-views {
     width: 100%;
   }
-  .lib-bar:not(:has(.lib-tabs)) .lib-views span {
+  .lib-bar:not(:has(.lib-tabs)) .lib-views button > span {
     display: block;
   }
 }
 @media (width<420px), (height<=500px) {
-  .lib-tabs span {
+  .lib-tabs button > span {
     display: none;
   }
   .lib-tabs {
@@ -270,4 +286,11 @@ body:has(.library [data-resume]) .site-resume-float {
 }
 body:has(.site-resume-float) .library:not(:has([data-resume])) {
   padding-bottom: 60px;
+}
+
+[data-pad-connected] .library {
+  padding-bottom: var(--pad-foot);
+}
+[data-pad-connected] body:has(.site-resume-float) .library:not(:has([data-resume])) {
+  padding-bottom: calc(var(--pad-foot) + 60px);
 }

@@ -1,4 +1,6 @@
 import { ArrowUpRight, Clapperboard, Pin, X } from 'lucide-react'
+import { useRef } from 'react'
+import { usePad } from '@/shared/pad/bindings'
 import { Link } from 'react-router'
 import { canPlay, usePins, type useCurrentPlay, type playState } from '@/entities/game'
 import { useMe } from '@/entities/viewer'
@@ -23,7 +25,13 @@ function Main({ game, state, resume }: { game: Game; state: State; resume: boole
   const link = useSteamLink()
   if (resume || canPlay(state))
     return (
-      <Link to={'/session/' + game.id} state={PLAY_ASK} data-pad-landing className="stage-play">
+      <Link
+        to={'/session/' + game.id}
+        state={PLAY_ASK}
+        data-pad-landing
+        data-pad-action={resume ? 'Resume' : 'Play'}
+        className="stage-play"
+      >
         {resume ? 'Resume' : 'Play now'}
       </Link>
     )
@@ -69,16 +77,19 @@ export function SceneActions({
   const { user } = useMe()
   const pins = usePins(user?.username)
   const pinned = pins.set.has(game.id)
+  const actions = useRef<HTMLDivElement>(null)
+  usePad(actions, { x: () => pins.toggle(game.id) }, { hints: { x: pinned ? 'Unpin' : 'Pin' } })
   const pin = (pinned ? 'Unpin ' : 'Pin ') + game.name
   const watch = trailer?.on ? 'Close the trailer' : 'Watch the trailer'
   const note = live?.label ?? WHY[state]
   return (
-    <div className="scene-actions">
+    <div ref={actions} className="scene-actions" data-pad-zone>
       <Main game={game} state={state} resume={!!live} />
       {trailer && (
         <button
           type="button"
           className="stage-btn scene-trailer"
+          data-pad-action={trailer.on ? 'Close trailer' : 'Trailer'}
           aria-label={watch}
           title={watch}
           onClick={trailer.toggle}
@@ -89,6 +100,7 @@ export function SceneActions({
       )}
       <button
         type="button"
+        data-pad-skip
         className="stage-pin"
         aria-label={pin}
         title={pin}

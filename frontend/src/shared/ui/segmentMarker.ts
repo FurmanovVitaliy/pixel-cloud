@@ -1,5 +1,4 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { padWrapped } from '@/shared/pad/groups'
 
 // The light marker of a switch (My games / All games, the Details tabs): one layer over the whole
 // track, shown only through a window on the picked segment. The window's edges are registered
@@ -23,9 +22,19 @@ const EDGES = ['--seg-l', '--seg-t', '--seg-r', '--seg-b'] as const
 // rest: on the pick; out: gone past the end it leaves by; in: waiting past the end it comes in by.
 type Phase = 'rest' | 'out' | 'in'
 
+// The gamepad went round the end this long ago (goRound): only that step takes the short way.
+const ROUND_MS = 600
+let roundAt = -Infinity
+
+export function goRound() {
+  roundAt = performance.now()
+}
+
+const wentRound = () => performance.now() - roundAt < ROUND_MS
+
 // ringStep is the way from tab `from` to tab `to` of `count`: forward (to the right, down) or back,
 // and whether it goes round the ring's end. Only the gamepad's step round the end wraps.
-export function ringStep(from: number, to: number, count: number, wrapped = padWrapped()) {
+export function ringStep(from: number, to: number, count: number, wrapped = wentRound()) {
   const wrap = wrapped && count > 2 && Math.abs(to - from) > 1
   // Round the ring the short way: from the last tab on to the first is forward.
   return { forward: wrap ? (to - from + count) % count <= count / 2 : to > from, wrap }

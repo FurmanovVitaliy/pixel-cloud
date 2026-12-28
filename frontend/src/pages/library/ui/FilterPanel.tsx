@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { nextYearBounds, SORTS, STAR_COUNTS } from '@/entities/game'
-import { PadHint } from '@/shared/pad/PadHint'
+import { usePad } from '@/shared/pad/bindings'
 import { Toggle, chipClass } from '@/shared/ui'
 import type { useLibraryFilters } from '../model/useLibraryFilters'
 
@@ -36,28 +36,12 @@ export function FilterPanel({
     filterCount,
   } = filters
   const body = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const edge = (e: Event) => {
-      if (tv && (e as CustomEvent).detail === 'right') {
-        e.preventDefault()
-        close()
-      }
-    }
-    const pad = (e: Event) => {
-      const b = (e as CustomEvent).detail
-      if (b === 'x') clearFilters()
-      if (b === 'y') close()
-    }
-    window.addEventListener('pad:button', pad)
-    window.addEventListener('pad:edge', edge)
-    return () => {
-      window.removeEventListener('pad:button', pad)
-      window.removeEventListener('pad:edge', edge)
-    }
-  })
-  useEffect(() => {
-    if (tv) body.current?.querySelector<HTMLElement>('[aria-pressed=true]')?.focus()
-  }, [tv])
+  // On a TV the window came from the left edge: a push past its right one puts it back.
+  usePad(
+    body,
+    { x: filterCount ? clearFilters : undefined, y: close, edgeRight: tv ? close : undefined },
+    { hints: { x: 'Clear', y: 'Show games' } },
+  )
   return (
     <div ref={body} className="library-settings">
       {tv && (
@@ -65,7 +49,12 @@ export function FilterPanel({
           <legend>Sort by</legend>
           <div className="library-choice">
             {SORTS.map(({ key, label }) => (
-              <button key={key} aria-pressed={key === sort} onClick={() => pickSort(key)}>
+              <button
+                key={key}
+                aria-pressed={key === sort}
+                data-pad-landing={key === sort || undefined}
+                onClick={() => pickSort(key)}
+              >
                 {label}
               </button>
             ))}
@@ -132,12 +121,11 @@ export function FilterPanel({
         </fieldset>
       )}
       <div className="sticky bottom-0 flex items-center justify-center gap-3 bg-ground py-1">
-        <button className="lib-tool" disabled={!filterCount} onClick={clearFilters}>
+        <button data-pad-skip className="lib-tool" disabled={!filterCount} onClick={clearFilters}>
           Clear
-          <PadHint label="X" />
         </button>
-        <button className="auth-submit lib-show" onClick={close}>
-          Show {shown} {shown === 1 ? 'game' : 'games'} <PadHint label="Y" />
+        <button data-pad-skip className="auth-submit lib-show" onClick={close}>
+          Show {shown} {shown === 1 ? 'game' : 'games'}
         </button>
       </div>
     </div>

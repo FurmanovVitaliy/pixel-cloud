@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowBigUp, ArrowBigUpDash, CornerDownLeft, Delete } from 'lucide-react'
 import { PadHint } from './PadHint'
-import { type Field } from './keyboard'
+import { usePad } from './bindings'
+import { typable, type Field } from './keyboard'
 
 // The on-screen keyboard: A on a text
 // field opens it, the d-pad walks the keys, A types. The other buttons follow Steam's keyboard:
 // X erases, Y is the space, LT is Shift (held, or pressed once for the next letter), the left
-// stick's click is Caps Lock, RT is Enter, B closes; RB turns to the symbols. They arrive as
-// 'pad:button' events from the pad navigation.
+// stick's click is Caps Lock, RT is Enter, B closes; RB turns to the symbols.
 
 const LETTERS = [
   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
@@ -82,30 +82,44 @@ export function PadKeyboard() {
     field?.focus({ preventScroll: true })
     setField(null)
   }
+  // Keep the keyboard open when the form has another field. The short-screen pager
+  // follows focus and exposes the next row even when it started out of view.
+  const inputs = field?.form ? Array.from(field.form.elements).filter(typable) : []
+  const next = field && inputs.includes(field) ? inputs[inputs.indexOf(field) + 1] : undefined
   const done = () => {
+    if (next) {
+      next.focus({ preventScroll: true })
+      setField(next)
+      setValue(next.value)
+      setSymbols(false)
+      setShift(false)
+      setCaps(false)
+      return
+    }
     const form = field?.form
     close()
     form?.requestSubmit()
   }
 
-  useEffect(() => {
-    if (!field) return
-    const onButton = (e: Event) => {
-      const b = (e as CustomEvent<string>).detail
-      if (b === 'x') erase()
-      else if (b === 'y') type(' ')
-      else if (b === 'lt') {
+  usePad(
+    sheet,
+    field && {
+      x: erase,
+      y: () => type(' '),
+      lt: () => {
         heldTyped.current = false
         setShift(true)
-      } else if (b === 'lt:up') {
+      },
+      ltUp: () => {
         if (heldTyped.current) setShift(false)
-      } else if (b === 'l3') setCaps((v) => !v)
-      else if (b === 'rb') setSymbols((v) => !v)
-      else if (b === 'rt' || b === 'start') done()
-    }
-    window.addEventListener('pad:button', onButton)
-    return () => window.removeEventListener('pad:button', onButton)
-  })
+      },
+      l3: () => setCaps((v) => !v),
+      rb: () => setSymbols((v) => !v),
+      rt: done,
+      start: done,
+      b: close,
+    },
+  )
 
   if (!field) return null
 
@@ -113,10 +127,10 @@ export function PadKeyboard() {
   const rows = symbols ? SYMBOLS : LETTERS
   const key =
     'relative grid h-12 min-w-0 flex-1 place-items-center rounded-[8px] bg-raised text-[18px] font-semibold text-ink transition-[background-color,transform] duration-(--dur-2) hover:bg-line active:bg-line press'
-  const special = `${key} flex! items-center justify-center gap-2 overflow-hidden text-[13px] tracking-[0.04em] uppercase text-ink/85 max-sm:text-[11px] max-sm:tracking-normal`
+  const special = `${key} flex! items-center justify-center gap-2 overflow-hidden text-[13px] tracking-[0.04em] uppercase text-ink/85 max-sm:text-[11px] max-sm:tracking-normal max-sm:flex-col max-sm:gap-0.5`
 
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col justify-end bg-black/50 [animation:fade-in_0.15s_ease-out]">
+    <div className="pad-keyboard fixed inset-0 z-[60] flex flex-col justify-end bg-black/50 [animation:fade-in_0.15s_ease-out]">
       <div
         ref={sheet}
         role="dialog"
@@ -136,7 +150,7 @@ export function PadKeyboard() {
             </div>
             <button
               type="button"
-              data-pad-close
+              data-pad-skip
               onClick={close}
               className="transition-colors duration-(--dur-2) ease-out-expo flex h-11 shrink-0 items-center gap-2 rounded-[8px] px-3 text-[13px] font-semibold tracking-[0.04em] text-muted uppercase hover:text-ink"
             >
@@ -147,16 +161,18 @@ export function PadKeyboard() {
           <div className="mt-4 flex flex-col gap-1.5">
             {rows.map((row, r) => (
               <div key={r} className="flex gap-1.5">
-                {row.map((ch) => (
-                  <button key={ch} type="button" data-key={ch} className={key} onClick={() => type(ch)}>
+                {row.map((ch, column) => (
+                  <button key={column} type="button" data-key={ch} className={key} onClick={() => type(ch)}>
                     {upper ? ch.toUpperCase() : ch}
                   </button>
                 ))}
               </div>
             ))}
-            {/* Steam's bottom row. A phone keeps only the icons: the words and the button names
-                would not fit. */}
-            <div className="grid grid-cols-[1fr_1fr_1fr_3fr_1fr_1.25fr] gap-1.5">
+            {/* Shortcuts stay in the same row on every screen. */}
+            <div
+              data-pad-skip
+              className="grid grid-cols-[1fr_1fr_1fr_3fr_1fr_1.25fr] gap-1.5 max-sm:grid-cols-[1fr_1fr_1fr_1.6fr_1fr_1.25fr]"
+            >
               <button
                 type="button"
                 aria-pressed={caps}
@@ -166,7 +182,7 @@ export function PadKeyboard() {
               >
                 <ArrowBigUpDash className="size-5 shrink-0 sm:hidden" aria-hidden />
                 <span className="max-sm:hidden">Caps</span>
-                <PadHint label="L3" className="max-sm:hidden!" />
+                <PadHint label="L3" />
               </button>
               <button
                 type="button"
@@ -176,11 +192,11 @@ export function PadKeyboard() {
                 onClick={() => setShift((v) => !v)}
               >
                 <ArrowBigUp className="size-5 shrink-0" aria-hidden />
-                <PadHint label="LT" className="max-sm:hidden!" />
+                <PadHint label="LT" />
               </button>
               <button type="button" className={special} onClick={() => setSymbols((v) => !v)}>
                 {symbols ? 'abc' : '&123'}
-                <PadHint label="RB" className="max-sm:hidden!" />
+                <PadHint label="RB" />
               </button>
               <button type="button" className={special} onClick={() => type(' ')}>
                 Space
@@ -188,12 +204,17 @@ export function PadKeyboard() {
               </button>
               <button type="button" aria-label="Backspace" className={special} onClick={erase}>
                 <Delete className="size-5 shrink-0" aria-hidden />
-                <PadHint label="X" className="max-sm:hidden!" />
+                <PadHint label="X" />
               </button>
-              <button type="button" aria-label="Enter" className={`${special} bg-ink! text-ground!`} onClick={done}>
+              <button
+                type="button"
+                aria-label={next ? 'Next field' : 'Enter'}
+                className={`${special} bg-ink! text-ground!`}
+                onClick={done}
+              >
                 <CornerDownLeft className="size-5 shrink-0 sm:hidden" aria-hidden />
-                <span className="max-sm:hidden">Enter</span>
-                <PadHint label="RT" className="border-ground/30! text-ground/70! max-sm:hidden!" />
+                <span className="max-sm:hidden">{next ? 'Next' : 'Enter'}</span>
+                <PadHint label="RT" />
               </button>
             </div>
           </div>

@@ -23,6 +23,7 @@ export function SteamChip() {
   return (
     <button
       type="button"
+      data-pad-action="Refresh Steam"
       className="site-steam tap-44"
       aria-label={'Refresh the Steam library. ' + words}
       title="Refresh the Steam library"

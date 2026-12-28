@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, Monitor, Smartphone, Tablet, Tv } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ago } from '@/entities/game'
 import type { useLogout } from '@/features/auth'
 import { AHEAD_MS } from '@/shared/api/cache'
@@ -8,12 +8,14 @@ import { sessionsQuery } from '@/shared/api/queries'
 import type { AuthSession } from '@/shared/api/types'
 import { thisDevice } from '@/shared/lib/thisDevice'
 import { when } from '@/shared/lib/when'
+import { usePad } from '@/shared/pad/bindings'
 import { Button } from '@/shared/ui'
 import { buttonBase } from '@/shared/ui/classes'
 import { AccountPanel } from './AccountPanel'
 import { SessionConfirmation } from './SessionConfirmation'
 
 const SESSIONS_SHOWN = 3
+const hereClass = `${buttonBase} text-ember text-[13px]!`
 const endClass = `${buttonBase} px-3 text-muted hover:bg-raised hover:text-danger`
 
 // The device names auth gives are "<browser> on <OS>", or "PixelCloud TV app".
@@ -27,7 +29,7 @@ function DeviceIcon({ device }: { device: string }) {
 
 type Logout = ReturnType<typeof useLogout>
 
-export function SessionsSection({ logout }: { logout: Logout }) {
+export function SessionsSection({ logout, landing }: { logout: Logout; landing: boolean }) {
   const sessions = useQuery({ ...sessionsQuery, staleTime: AHEAD_MS })
   const current = thisDevice.get()
   const active = (sessions.data ?? [])
@@ -39,7 +41,7 @@ export function SessionsSection({ logout }: { logout: Logout }) {
     )
   const list = { active, current, logout }
   return (
-    <section className="account-sessions">
+    <section data-pad-column className="account-sessions" data-pad-landing={landing || undefined}>
       <div className="account-head">
         <h2>
           Active sessions{' '}
@@ -49,6 +51,8 @@ export function SessionsSection({ logout }: { logout: Logout }) {
           <AccountPanel
             className={`${buttonBase} -my-1.5 gap-1! px-1 text-muted hover:text-ink`}
             title="Active sessions"
+            padKey="all-sessions"
+            padAction="View all"
             label="View all active sessions"
             trigger={
               <>
@@ -72,19 +76,43 @@ export function SessionsSection({ logout }: { logout: Logout }) {
         <ul className="account-list">
           {active.slice(0, SESSIONS_SHOWN).map((s) => (
             <SessionRow key={s.sessionId} session={s} current={s.sessionId === current}>
-              <AccountPanel
-                title="End session?"
-                label={'End session on ' + (s.device || 'Unknown device')}
-                trigger="End"
-                className={endClass}
-              >
-                {(close) => <SessionConfirmation target={s} logout={logout} cancel={close} done={close} />}
-              </AccountPanel>
+              {s.sessionId === current ? (
+                <AccountPanel
+                  title="This device"
+                  className={hereClass}
+                  trigger="This device"
+                  padAction="Details"
+                  padKey="current-device"
+                >
+                  <DeviceDetails session={s} />
+                </AccountPanel>
+              ) : (
+                <AccountPanel
+                  title="End session?"
+                  label={'End session on ' + (s.device || 'Unknown device')}
+                  trigger="End"
+                  className={endClass}
+                  padAction="Review"
+                >
+                  {(close) => <SessionConfirmation target={s} logout={logout} cancel={close} done={close} />}
+                </AccountPanel>
+              )}
             </SessionRow>
           ))}
         </ul>
       )}
     </section>
+  )
+}
+
+function DeviceDetails({ session }: { session: AuthSession }) {
+  return (
+    <div className="space-y-2">
+      <strong>{session.device || 'Unknown device'}</strong>
+      {session.country && <p>{session.country}</p>}
+      {session.createdAt && <p>Signed in {when(session.createdAt)}</p>}
+      <p>Last active {when(session.lastActivity)}</p>
+    </div>
   )
 }
 
@@ -101,22 +129,41 @@ function AllSessions({
 }) {
   const [target, setTarget] = useState<AuthSession | 'everywhere'>()
   const opener = useRef<HTMLButtonElement | null>(null)
+  const back = useRef<HTMLButtonElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  // The list can take focus only after React has removed its hidden attribute.
+  useLayoutEffect(() => {
+    if (target) back.current?.focus()
+    else {
+      opener.current?.focus()
+      opener.current = null
+    }
+  }, [target])
+  function cancel() {
+    setTarget(undefined)
+  }
+  usePad(content, target && target !== 'everywhere' && target.sessionId === current ? { b: cancel } : null, {
+    hints: { b: 'Back' },
+  })
   function ask(button: HTMLButtonElement, next: AuthSession | 'everywhere') {
     opener.current = button
     setTarget(next)
   }
   return (
-    <>
+    <div ref={content}>
       <div hidden={!!target}>
         <ul>
           {active.map((s) => (
             <SessionRow key={s.sessionId} session={s} current={s.sessionId === current} precise>
               <button
-                className={endClass}
-                aria-label={'End session on ' + (s.device || 'Unknown device')}
+                data-pad-action={s.sessionId === current ? 'Details' : 'Review'}
+                className={s.sessionId === current ? hereClass : endClass}
+                aria-label={
+                  s.sessionId === current ? 'This device' : 'End session on ' + (s.device || 'Unknown device')
+                }
                 onClick={(e) => ask(e.currentTarget, s)}
               >
-                End
+                {s.sessionId === current ? 'This device' : 'End'}
               </button>
             </SessionRow>
           ))}
@@ -125,18 +172,18 @@ function AllSessions({
           Log out everywhere
         </Button>
       </div>
-      {target && (
-        <SessionConfirmation
-          target={target}
-          logout={logout}
-          done={close}
-          cancel={() => {
-            setTarget(undefined)
-            requestAnimationFrame(() => opener.current?.focus())
-          }}
-        />
-      )}
-    </>
+      {target &&
+        (target !== 'everywhere' && target.sessionId === current ? (
+          <div>
+            <DeviceDetails session={target} />
+            <Button className="mt-4" variant="outline" ref={back} data-pad-skip onClick={cancel}>
+              Back
+            </Button>
+          </div>
+        ) : (
+          <SessionConfirmation target={target} logout={logout} done={close} cancel={cancel} />
+        ))}
+    </div>
   )
 }
 
@@ -154,7 +201,7 @@ function SessionRow({
   const date = new Date(session.lastActivity)
   const time = when(session.lastActivity)
   return (
-    <li className="account-device">
+    <li className="account-device" data-ring-row>
       <span
         className={`grid size-9 place-items-center rounded-(--btn-corner) ${current ? 'bg-ember/12 text-ember' : 'bg-raised text-muted'}`}
       >
@@ -167,7 +214,7 @@ function SessionRow({
           {precise || Number.isNaN(date.getTime()) ? time : ago(date)}
         </p>
       </div>
-      {current ? <span className="text-[13px] font-semibold text-ember">This device</span> : children}
+      {children}
     </li>
   )
 }

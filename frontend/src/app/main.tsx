@@ -6,6 +6,7 @@ import { RouterProvider } from 'react-router/dom'
 import { shouldRetryQuery } from '@/shared/api/client'
 import { FocusRing } from '@/shared/ui/FocusRing'
 import { Tooltip } from '@/shared/ui/Tooltip'
+import { PadCommands } from '@/shared/pad/PadCommands'
 import { PadKeyboard } from '@/shared/pad/PadKeyboard'
 import './styles/index.css'
 import { startPadNavigation } from '@/shared/pad/navigation'
@@ -41,6 +42,7 @@ void firstPage().then(() =>
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        <PadCommands />
         <PadKeyboard />
         <FocusRing />
         <Tooltip />

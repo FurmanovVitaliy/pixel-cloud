@@ -78,6 +78,7 @@
   display: none;
 }
 .openers[data-look='rows'] {
+  --ring-gap: -2px;
   display: grid;
   gap: 0;
 }

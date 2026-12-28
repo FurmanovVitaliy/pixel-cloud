@@ -74,6 +74,11 @@
     --btn-corner: calc(var(--btn) * 0.36);
   }
 }
+/* The focus ring's distance from its control (shared/ui/FocusRing.tsx). Where controls touch each other or the
+   frame around them, the frame sets it to -2px, minus the ring's line: the ring lies on the control's own edge. */
+:root {
+  --ring-gap: 2px;
+}
 /* The height of words that are pressed and have no frame: it is all air, so it is a finger's own. */
 :root {
   --tap: 40px;

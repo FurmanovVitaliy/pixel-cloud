@@ -32,7 +32,7 @@ export function DemoScene({ game, minutes }: { game: Game; minutes: number }) {
       still={still}
       light={light}
       actions={
-        <div className="scene-actions">
+        <div className="scene-actions" data-pad-zone>
           <Link to={`/demo/session/${game.id}`} state={PLAY_ASK} data-pad-landing className="stage-play">
             Play demo
           </Link>

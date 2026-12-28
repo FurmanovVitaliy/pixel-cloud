@@ -1,6 +1,6 @@
 import { ChevronLeft } from 'lucide-react'
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
 import {
   activityFor,
   canPlay,
@@ -18,7 +18,7 @@ import { sized } from '@/shared/api/games'
 import type { GameAccess } from '@/shared/api/types'
 import { coverName } from '@/shared/lib/pageMotion'
 import { hasBlocks, useStageLayout } from '@/shared/lib/stageLayout'
-import { PadHint } from '@/shared/pad/PadHint'
+import { usePad } from '@/shared/pad/bindings'
 import { Journal, Openers } from '@/widgets/game-log'
 import { GameScene, useScenePictures } from '@/widgets/game-scene'
 import { ScreenshotCarousel } from '@/widgets/screenshot-carousel'
@@ -37,6 +37,20 @@ export function Scene({ game, mode, steam }: GameAccess) {
   const stats = useStats().data
   const play = useCurrentPlay()
   const [playing, setPlaying] = useState(false)
+  const navigate = useNavigate()
+  const location = useLocation()
+  const way = useRef<HTMLAnchorElement>(null)
+  usePad(
+    way,
+    {
+      b: () => {
+        if (playing) setPlaying(false)
+        else if (location.state?.fromCollection && window.history.state?.idx > 0) void navigate(-1)
+        else way.current?.click()
+      },
+    },
+    { hints: { b: playing ? 'Close trailer' : 'Back' } },
+  )
 
   const live = play?.gameId === game.id ? play : null
   const state = playState(game, mode, steam)
@@ -59,10 +73,9 @@ export function Scene({ game, mode, steam }: GameAccess) {
       still={still}
       light={light}
       way={
-        <Link to="/library" data-pad-back className="scene-back">
+        <Link data-pad-skip ref={way} to="/library" className="scene-back">
           <ChevronLeft aria-hidden />
           Library
-          <PadHint label="B" />
         </Link>
       }
       progress={(!(yours && blocks) && progress) || undefined}

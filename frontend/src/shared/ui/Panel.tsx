@@ -1,9 +1,10 @@
 import { X } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useModalFocus } from '@/shared/lib/useModalFocus'
 import { usePresence } from '@/shared/lib/usePresence'
 import { useVisualViewport } from '@/shared/lib/useVisualViewport'
+import { enter } from '@/shared/pad/page'
 import './panel.css'
 
 export type PanelProps = {
@@ -15,6 +16,9 @@ export type PanelProps = {
   onOpen?: () => void
   initial?: boolean
   label?: string
+  padSkip?: boolean
+  padKey?: string
+  padAction?: string
   onDismiss?: () => void
   keep?: boolean
   // For a long list: as wide as a tablet.
@@ -33,6 +37,9 @@ export function Panel({
   onDismiss,
   keep,
   label,
+  padSkip,
+  padKey,
+  padAction,
   wide,
 }: PanelProps) {
   const [open, setOpen] = useState(initial ?? false)
@@ -45,17 +52,27 @@ export function Panel({
     setOpen(false)
     onDismiss?.()
   }
-  useModalFocus(mounted, close, opener)
+  // Opening from a shortcut returns to the cover or field, not the toolbar button it bypassed.
+  const source = useRef<HTMLElement | null>(null)
+  useModalFocus(mounted, close, padSkip ? source : opener)
+  const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (mounted) enter(body.current)
+  }, [mounted])
 
   return (
     <>
       <button
         ref={opener}
         aria-label={label}
+        data-pad-skip={padSkip || undefined}
+        data-pad-key={padKey}
+        data-pad-action={padAction}
         type="button"
         className={className}
         aria-haspopup="dialog"
         onClick={() => {
+          if (padSkip) source.current = document.activeElement as HTMLElement | null
           setOpen(true)
           onOpen?.()
         }}
@@ -106,7 +123,7 @@ export function Panel({
                 <h2>{title}</h2>
                 <button
                   ref={close}
-                  data-pad-close
+                  data-pad-skip
                   type="button"
                   aria-label="Close"
                   className="press tap-44 -mr-1 grid size-(--btn) shrink-0 place-items-center rounded-(--btn-corner) text-muted hover:bg-raised hover:text-ink"
@@ -115,7 +132,7 @@ export function Panel({
                   <X size={21} aria-hidden />
                 </button>
               </div>
-              <div className="account-body min-h-0 overflow-y-auto overscroll-contain">
+              <div ref={body} data-pad-scroll className="account-body min-h-0 overflow-y-auto overscroll-contain">
                 {typeof children === 'function' ? children(dismiss) : children}
               </div>
             </section>

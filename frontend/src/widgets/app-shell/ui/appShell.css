@@ -56,15 +56,55 @@
     transform var(--dur-1) var(--ease-in-quick),
     opacity var(--dur-1) var(--ease-in-quick);
 }
-.site-tab[aria-current='page']::after {
+.site-tab[aria-current='page']::after,
+.site-account-marker[data-current]::after {
   opacity: 1;
   transform: translateX(-50%) scale(1);
   transition:
     transform var(--dur-2) var(--ease-out-expo),
     opacity var(--dur-2) var(--ease-out-expo);
 }
-[data-input='gamepad'] .site-tab::after {
-  display: none;
+.site-sections {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2vw, 28px);
+  position: relative;
+}
+[data-pad-connected] .site-sections:has(.pad-hint) {
+  margin-inline: 24px;
+}
+.site-sections .pad-hint {
+  position: absolute;
+  pointer-events: none;
+}
+.site-sections [data-pad-button='lb'] {
+  right: calc(100% + 12px);
+}
+.site-sections [data-pad-button='rb'] {
+  left: calc(100% + 12px);
+}
+@media (max-width: 760px) {
+  [data-pad-connected] .site-sections:has(.pad-hint) {
+    margin-inline: 18px;
+  }
+  .site-sections .pad-hint {
+    min-width: 26px;
+  }
+}
+
+.site-dock .pad-hint[data-shape='bumper'] {
+  position: absolute;
+  top: 10px;
+  min-width: 24px;
+  padding-inline: 3px;
+  font-size: 10px;
+  pointer-events: none;
+}
+.site-dock [data-pad-button='lb'] {
+  left: 4px;
+}
+.site-dock [data-pad-button='rb'] {
+  right: 4px;
 }
 
 .site-dock-tab {
@@ -257,7 +297,7 @@
 .site-resume-float {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--dock-h) + 12px);
+  bottom: calc(var(--dock-h) + var(--pad-foot, 0px) + 12px);
   transform: translateX(-50%);
   max-width: calc(100vw - 32px);
   box-shadow: 0 12px 32px -6px color-mix(in srgb, var(--color-shade) 78%, transparent);
@@ -290,5 +330,18 @@
   }
   .site-resume-float:active {
     transform: translateX(-50%);
+  }
+}
+
+.site-account-marker {
+  display: none;
+  pointer-events: none;
+}
+@media (min-width: 1030px) {
+  [data-input='gamepad'] .site-sections .site-account-marker {
+    display: inline-flex;
+  }
+  .site-account-marker[data-current] {
+    color: var(--color-ink);
   }
 }

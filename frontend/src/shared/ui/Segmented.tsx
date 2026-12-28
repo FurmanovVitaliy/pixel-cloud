@@ -35,8 +35,7 @@ export function Segmented<T extends string>({
     <div
       role="group"
       aria-label={label}
-      data-pad-tabs
-      className={`relative grid rounded-[10px] bg-surface p-1 ${className}`}
+      className={`relative grid rounded-[10px] bg-surface p-1 [--ring-gap:-2px] ${className}`}
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       {items.map((s) => (
@@ -44,8 +43,6 @@ export function Segmented<T extends string>({
           key={s.value}
           type="button"
           aria-pressed={s.value === on}
-          data-pad-item
-          data-ring-flush
           onClick={() => {
             setPressed(s.value)
             onPick(s.value)

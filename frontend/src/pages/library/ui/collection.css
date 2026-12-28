@@ -117,7 +117,10 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .lib-covers .lib-art {
-    transition: transform 0.26s var(--ease-out-expo);
+    transition: transform 0.16s var(--ease-out-expo);
+  }
+  [data-input='gamepad'] .lib-covers li [data-pad-focus] .lib-art {
+    transform: scale(1.035);
   }
   .lib-details {
     animation: fade-in var(--dur-3);

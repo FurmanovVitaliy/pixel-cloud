@@ -79,6 +79,8 @@ function BadgeItem({ badge }: { badge: Badge }) {
       <AccountPanel
         className="account-badge"
         title={name}
+        padKey={'badge:' + id}
+        padAction="Badge details"
         label={name + (earned ? ', unlocked' : ', ' + progress + ' / ' + goal)}
         trigger={
           <span className={earned ? 'earned' : 'locked'} title={name}>
@@ -101,7 +103,7 @@ function BadgeItem({ badge }: { badge: Badge }) {
 
 function GameLink({ game, label, last }: { game: Game; label: string; last?: PlayerStats['last'] }) {
   return (
-    <Link to={'/game/' + game.id} className="account-game">
+    <Link state={{ fromCollection: true }} to={'/game/' + game.id} className="account-game">
       {game.posterUrl && (
         <img
           className="game-poster"
@@ -161,7 +163,7 @@ function PlayGames({ stats, games }: { stats: PlayerStats; games: Game[] }) {
 
 export function PlaySection({ stats, games, loading }: { stats?: PlayerStats; games: Game[]; loading?: boolean }) {
   return (
-    <section className="account-play">
+    <section data-pad-column className="account-play">
       <div className="account-head">
         <h2>Your play</h2>
         {stats && stats.guests > 0 && (

@@ -1,10 +1,17 @@
+import { useRef } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { useMe } from '@/entities/viewer'
 import { usePageIntent } from '@/shared/lib/pageIntent'
 import { PadHint } from '@/shared/pad/PadHint'
 import { PadIndicator } from '@/shared/pad/PadIndicator'
 import { Logo } from '@/shared/ui/Logo'
-import { scrollActivePaneToTop, useDockMode, useResumeTarget, useShowDemo } from '../model/useShellNav'
+import {
+  scrollActivePaneToTop,
+  useDockMode,
+  useResumeTarget,
+  useSectionButtons,
+  useShowDemo,
+} from '../model/useShellNav'
 import { DockNav } from './DockNav'
 import { ResumePill } from './ResumePill'
 import { SteamChip } from './SteamChip'
@@ -21,7 +28,13 @@ export function Nav() {
   const { pathname } = useLocation()
   const onHome = pathname === '/'
 
-  if (dock) return <DockNav user={user} showDemo={showDemo} resume={resume} />
+  const bar = useRef<HTMLElement>(null)
+  const sections = user
+    ? ['/library', '/details', '/account']
+    : [...(dock ? ['/'] : []), ...(showDemo ? ['/demo'] : []), '/details', ...(dock ? ['/login'] : [])]
+  const elsewhere = useSectionButtons(bar, sections)
+
+  if (dock) return <DockNav bar={bar} user={user} showDemo={showDemo} resume={resume} />
 
   const onSectionClick = (target: string) => () => {
     if (pathname === target) scrollActivePaneToTop()
@@ -30,56 +43,61 @@ export function Nav() {
   return (
     <header className="site-bar absolute inset-x-0 top-0 z-30" style={{ viewTransitionName: 'site-nav' }}>
       <nav
+        ref={bar}
         aria-label="Main"
-        data-pad-sections
         className="mx-auto flex h-(--nav-h) max-w-[1600px] items-center gap-5 px-5 sm:gap-7 sm:px-10 lg:px-20 ultra:max-w-(--col-ultra)"
       >
         <Logo compact to={user ? '/library' : '/'} className="site-logo tap-44" />
-        {user ? (
-          <NavLink
-            to="/library"
-            data-pad-item
-            className="site-tab tap-44"
-            onClick={onSectionClick('/library')}
-            {...pageIntent('/library')}
-          >
-            Library
-          </NavLink>
-        ) : (
-          showDemo && (
+        <div className="site-sections" data-pad-skip>
+          {elsewhere && <PadHint label="LB" />}
+          {user ? (
             <NavLink
-              to="/demo"
-              data-pad-item
+              to="/library"
               className="site-tab tap-44"
-              onClick={onSectionClick('/demo')}
-              {...pageIntent('/demo')}
+              onClick={onSectionClick('/library')}
+              {...pageIntent('/library')}
             >
-              Demo
+              Library
             </NavLink>
-          )
-        )}
-        <NavLink
-          to="/details"
-          data-pad-item
-          className="site-tab tap-44"
-          onClick={onSectionClick('/details')}
-          {...pageIntent('/details')}
-        >
-          About
-        </NavLink>
-        {/* The bumpers step through the sections: their names stand after the last one. */}
-        <span className="-ml-2 flex gap-1 sm:-ml-4">
-          <PadHint label="LB" />
-          <PadHint label="RB" />
-        </span>
+          ) : (
+            showDemo && (
+              <NavLink
+                to="/demo"
+                className="site-tab tap-44"
+                onClick={onSectionClick('/demo')}
+                {...pageIntent('/demo')}
+              >
+                Demo
+              </NavLink>
+            )
+          )}
+          <NavLink
+            to="/details"
+            className="site-tab tap-44"
+            onClick={onSectionClick('/details')}
+            {...pageIntent('/details')}
+          >
+            About
+          </NavLink>
+          {user && (
+            <span
+              aria-hidden
+              className="site-tab site-account-marker"
+              data-current={pathname === '/account' || undefined}
+            >
+              Account
+            </span>
+          )}
+          {elsewhere && <PadHint label="RB" />}
+        </div>
         <div className="ml-auto flex min-w-0 items-center gap-2.5 sm:gap-3.5">
           {resume && <ResumePill target={resume} variant="bar" />}
           {user && <SteamChip />}
           <PadIndicator />
           {user ? (
             <NavLink
+              data-pad-skip
               to="/account"
-              data-pad-item
               aria-label={`Account (${user.username})`}
               {...pageIntent('/account')}
               className="site-account tap-44"

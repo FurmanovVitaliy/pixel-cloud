@@ -7,6 +7,7 @@ import { authApi } from '@/shared/api/auth'
 import { sessionsQuery } from '@/shared/api/queries'
 import type { AuthSession } from '@/shared/api/types'
 import { when } from '@/shared/lib/when'
+import { usePad } from '@/shared/pad/bindings'
 import { Alert, Button } from '@/shared/ui'
 
 type Target = AuthSession | 'everywhere'
@@ -25,6 +26,7 @@ export function SessionConfirmation({
   const navigate = useNavigate()
   const client = useQueryClient()
   const safe = useRef<HTMLButtonElement>(null)
+  usePad(safe, { b: cancel }, { hints: { b: 'Cancel' } })
   const opened = useRef(0)
   useLayoutEffect(() => {
     opened.current = performance.now()
@@ -61,11 +63,12 @@ export function SessionConfirmation({
       )}
       {end.isError && <Alert kind="error">Could not sign out. Try again.</Alert>}
       <div className="flex flex-wrap justify-between gap-2">
-        <Button ref={safe} variant="outline" disabled={busy} onClick={cancel}>
+        <Button data-pad-landing data-pad-action="Select" ref={safe} variant="outline" disabled={busy} onClick={cancel}>
           Cancel
         </Button>
         <Button
           variant="quiet"
+          data-pad-action="Confirm"
           className="text-danger!"
           disabled={busy}
           onClick={() => {

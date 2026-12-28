@@ -218,13 +218,7 @@ export function InstallHint() {
               Install
             </Button>
           )}
-          <Button
-            ref={later}
-            data-pad-close
-            variant="outline"
-            className={`${prompt ? '' : 'flex-1'}`}
-            onClick={dismiss}
-          >
+          <Button ref={later} variant="outline" className={`${prompt ? '' : 'flex-1'}`} onClick={dismiss}>
             Not now
           </Button>
         </div>

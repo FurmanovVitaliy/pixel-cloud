@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25), first page, navigation, Split and game page — based on `6f00fb2` (2026-12-26), buttons — based on `48668cd` (2026-12-28), background light — based on `fc6c4ed` (2026-12-28), account layout and session controls — `frontend/` tree `f3f57986f9c0` based on `c037e59` (2026-12-28)
+> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25), first page, navigation, Split and game page — based on `6f00fb2` (2026-12-26), buttons — based on `48668cd` (2026-12-28), background light — based on `fc6c4ed` (2026-12-28), account layout and session controls — `frontend/` tree `f3f57986f9c0` based on `c037e59` (2026-12-28), controller navigation and sounds — `frontend/` tree `ac4c36193e63` based on `a8652df` (2026-12-28)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -257,11 +257,38 @@ over all non-auth, non-play routes with `view-transition-name: site-nav`:
   phones, where there is no bar.
 - **Portrait phones (`w < 640px`, `h > 500px`):** [DockNav](../../frontend/src/widgets/app-shell/ui/DockNav.tsx)
   docks equal-width tabs (`--dock-h`: `64px + safe-area-inset-bottom`, no gamepad focus ring
-  via `data-pad-skip` and `data-pad-keep-focus`) at the bottom edge while `--nav-h` collapses
+  via `data-pad-skip`) at the bottom edge while `--nav-h` collapses
   to `0px`. [Layout](../../frontend/src/widgets/app-shell/ui/Layout.tsx) pads both
   `pt-(--nav-h)` and `pb-(--dock-h)`, [Panel](../../frontend/src/shared/ui/Panel.tsx)
   portals to `document.body` so sheets open above the dock, and [InstallHint](../../frontend/src/widgets/app-shell/ui/InstallHint.tsx)
   remembers dismissal per tab visit in `sessionStorage`.
+
+### Gamepad navigation in the browser
+
+[Navigation](../../frontend/src/shared/pad/navigation.ts) reads the controller while the site
+has input. The first direction or A after pointer use reveals focus. The D-pad and left stick
+move between available controls, the right stick scrolls, A activates and B goes back one step.
+Holding A or B cannot activate the next control or dismiss another layer. LB and RB cycle
+through site sections. LT and RT switch between My games and All games when available,
+change screenshots in a carousel or switch tabs in About.
+
+- In the library, X changes the view and Y opens filters. Tilt the right stick horizontally
+  to turn the Reel. Press the right stick (R3) to pin or unpin the selected game.
+  In Split, the gamepad skips the details pane. A on a playable cover starts or resumes
+  the game directly. On a game page X pins or unpins the game.
+- The account starts at Link Steam for an unlinked player or Active sessions for a linked
+  player. A device is highlighted as one row. Session confirmations start on Cancel.
+- [Focus memory](../../frontend/src/shared/pad/focusKeeper.ts) restores a control by stable
+  key or local link and restores its scroll position when returning to a page.
+  [The command bar](../../frontend/src/shared/pad/PadCommands.tsx) uses the same
+  [bindings](../../frontend/src/shared/pad/bindings.ts) as the controller. The library places
+  LT/RT beside My games and All games and Y beside Filters when the toolbar has spare room.
+  Each hint stays in the command bar when it cannot fit beside its control. An open dialog
+  owns input. The on-screen keyboard shows its own shortcuts. While the stream has input,
+  site navigation and its prompts are suspended.
+- [Gamepad sounds](../../frontend/src/shared/pad/feedback.ts) use four synthesized tones
+  for movement, confirmation, back and the end of a list. Navigation sounds and vibration
+  have separate switches in the account.
 
 ## Failure modes and limits
 

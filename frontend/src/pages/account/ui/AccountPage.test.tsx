@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { authApi } from '@/shared/api/auth'
 import { thisDevice } from '@/shared/lib/thisDevice'
 import { preference } from '@/shared/lib/interfacePrefs'
+import { pressPad } from '@/shared/test/pressPad'
 import { AccountPage } from './AccountPage'
 
 const never = vi.hoisted(() => () => new Promise<never>(() => {}))
@@ -83,6 +84,24 @@ it('counts active sessions, focuses Cancel on confirmation and returns focus on 
   expect(document.activeElement).toBe(cancel)
   fireEvent.keyDown(cancel, { key: 'Escape' })
   await waitFor(() => expect(document.activeElement).toBe(opener))
+})
+
+it('returns from a device or a confirmation to the same row on B', async () => {
+  thisDevice.set('a')
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: 'View all active sessions' }))
+  const list = within(screen.getByRole('dialog'))
+  for (const [name, safe] of [
+    ['This device', 'Back'],
+    ['End session on Second PC', 'Cancel'],
+  ] as const) {
+    const row = list.getByRole('button', { name })
+    fireEvent.click(row)
+    expect(document.activeElement).toBe(list.getByRole('button', { name: safe }))
+    pressPad('b')
+    expect(document.activeElement).toBe(row)
+  }
+  expect(authApi.revokeSession).not.toHaveBeenCalled()
 })
 
 it('shows this device first and the two most recent others directly on the page', async () => {

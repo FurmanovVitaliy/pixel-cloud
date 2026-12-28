@@ -1,14 +1,20 @@
 import { ChevronRight, Columns2, GalleryHorizontalEnd, LayoutGrid, Palette, SlidersHorizontal } from 'lucide-react'
+import { useRef } from 'react'
 import { usePreference } from '@/shared/lib/interfacePrefs'
+import { usePad } from '@/shared/pad/bindings'
 import { Panel } from '@/shared/ui/Panel'
 import './settings.css'
 
 const views = { Reel: GalleryHorizontalEnd, Grid: LayoutGrid, Split: Columns2 }
 
+// X of the gamepad goes through the views, round from the last to the first.
 export function ViewPicker() {
   const [view, set] = usePreference('view')
+  const box = useRef<HTMLDivElement>(null)
+  const names = Object.keys(views)
+  usePad(box, { x: () => set(names[(names.indexOf(view) + 1) % names.length]!) }, { hints: { x: 'View' } })
   return (
-    <div role="group" aria-label="Library view" className="lib-views library-choice">
+    <div ref={box} data-pad-skip role="group" aria-label="Library view" className="lib-views library-choice">
       {Object.entries(views).map(([label, Icon]) => (
         <button
           key={label}

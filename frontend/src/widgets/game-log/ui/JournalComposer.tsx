@@ -46,6 +46,7 @@ export function JournalComposer({
   return (
     <form
       className="journal-composer"
+      data-ring-edge
       onSubmit={(e) => {
         e.preventDefault()
         const words = text.trim()

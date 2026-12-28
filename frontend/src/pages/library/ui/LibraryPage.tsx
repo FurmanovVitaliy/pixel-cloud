@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowDownUp, Funnel, Search } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
   SORTS,
   STAR_COUNTS,
@@ -23,6 +23,8 @@ import { AHEAD_MS } from '@/shared/api/cache'
 import { sized } from '@/shared/api/games'
 import { catalogQuery } from '@/shared/api/queries'
 import { usePageSettled } from '@/shared/lib/pageMotion'
+import { PadHint } from '@/shared/pad/PadHint'
+import { usePad } from '@/shared/pad/bindings'
 import { onTvApp } from '@/shared/lib/tvApp'
 import { LibrarySettings, ViewPicker } from '@/features/library-settings'
 import { ReticleGrid } from '@/shared/ui/ReticleGrid'
@@ -38,7 +40,28 @@ import { ActiveFilters } from './ActiveFilters'
 import { FilterPanel } from './FilterPanel'
 import { LibraryGrid } from './LibraryGrid'
 import './library.css'
-import { modalOpen, overlayOpen } from '@/shared/lib/overlay'
+import { overlayOpen } from '@/shared/lib/overlay'
+
+// Measure the existing gap. The hints are absolute so showing them cannot resize the toolbar.
+function useHintSpace(bar: RefObject<HTMLDivElement | null>, tabs: boolean) {
+  const [gap, setGap] = useState(0)
+  useLayoutEffect(() => {
+    const row = bar.current!
+    const left = row.querySelector<HTMLElement>(tabs ? '.lib-tabs' : '.lib-search')!
+    const filter = row.querySelector<HTMLElement>('.lib-filter')!
+    const measure = () => {
+      const a = left.getBoundingClientRect()
+      const b = filter.getBoundingClientRect()
+      setGap(Math.abs(a.top - b.top) < 2 ? b.left - a.right : 0)
+    }
+    const observer = new ResizeObserver(measure)
+    for (const item of [row, ...row.children]) observer.observe(item)
+    measure()
+    return () => observer.disconnect()
+  }, [bar, tabs])
+  const triggers = tabs && gap >= 84
+  return { triggers, filters: gap >= (triggers ? 130 : 48) }
+}
 
 export function LibraryPage() {
   const filters = useLibraryFilters()
@@ -100,20 +123,29 @@ export function LibraryPage() {
       event.preventDefault()
       search.current?.focus()
     }
-    const edge = (event: Event) => {
-      if ((event as CustomEvent).detail === 'left' && !modalOpen()) {
-        event.preventDefault()
-        document.querySelector<HTMLElement>('.lib-filter')?.click()
-      }
-    }
-    if (tv) window.addEventListener('pad:edge', edge)
     window.addEventListener('keydown', focus)
-    return () => {
-      window.removeEventListener('keydown', focus)
-      window.removeEventListener('pad:edge', edge)
-    }
-  }, [tv])
+    return () => window.removeEventListener('keydown', focus)
+  }, [])
   const tabs = canFilter || (games.isPending && storedSwitch())
+  const switchGames = canFilter ? () => pickShow(mine ? 'all' : 'mine') : undefined
+  const bar = useRef<HTMLDivElement>(null)
+  const inline = useHintSpace(bar, !!canFilter)
+  const openFilters = () => bar.current?.querySelector<HTMLElement>('.lib-filter')?.click()
+  usePad(
+    bar,
+    {
+      y: openFilters,
+      lt: switchGames,
+      rt: switchGames,
+      edgeLeft: tv ? openFilters : undefined,
+    },
+    {
+      hints: {
+        y: inline.filters ? undefined : 'Filters',
+        lt: inline.triggers ? undefined : mine ? 'All games' : 'My games',
+      },
+    },
+  )
   return (
     <div className="library" data-view={view}>
       <div className="account-light isolate absolute inset-0 -z-10 overflow-hidden" aria-hidden>
@@ -138,12 +170,13 @@ export function LibraryPage() {
           {shown.length} {shown.length === 1 ? 'game' : 'games'}
         </p>
       )}
-      <div className="lib-bar">
-        <label className="lib-search">
+      <div ref={bar} className="lib-bar">
+        <label className="lib-search" data-ring-edge>
           <Search size={18} aria-hidden />
           <input
             ref={search}
             type="search"
+            data-pad-key="search"
             aria-label="Search games"
             value={query}
             onChange={(e) => set('q', e.target.value || null)}
@@ -162,21 +195,29 @@ export function LibraryPage() {
           (games.isPending ? (
             <div data-switch-placeholder aria-hidden className="lib-tabs skeleton" />
           ) : (
-            <div className="lib-tabs library-choice" role="group" aria-label="Show" data-pad-tabs>
-              <button type="button" data-pad-item aria-pressed={!!mine} onClick={() => pickShow('mine')}>
+            <div data-pad-skip className="lib-tabs library-choice" role="group" aria-label="Show">
+              <button type="button" aria-pressed={!!mine} onClick={() => pickShow('mine')}>
                 My games <span>{owned}</span>
               </button>
-              <button type="button" data-pad-item aria-pressed={!mine} onClick={() => pickShow('all')}>
+              <button type="button" aria-pressed={!mine} onClick={() => pickShow('all')}>
                 All games <span>{all.length}</span>
               </button>
+              {inline.triggers && (
+                <span className="lib-trigger-hints" aria-hidden>
+                  <PadHint label="LT" />
+                  <PadHint label="RT" />
+                </span>
+              )}
             </div>
           ))}
         <Panel
           title={tv ? 'Sort & filter' : 'Filters'}
           className="lib-tool lib-filter"
           label="Filters"
+          padSkip
           trigger={
             <>
+              {inline.filters && <PadHint label="Y" className="lib-filter-hint" />}
               <Funnel size={17} aria-hidden />
               <span>Filters</span>
               {filterCount > 0 && <b className={tv ? 'text-[10px]' : 'text-ember'}>{filterCount}</b>}

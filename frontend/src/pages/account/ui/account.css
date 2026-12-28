@@ -8,7 +8,7 @@
   /* Between a heading and its section, and between the sections. */
   --under: clamp(7px, 3dvh - 15px, 14px);
   --between: clamp(12px, 7dvh - 36px, 32px);
-  height: 100%;
+  height: calc(100% - var(--pad-foot, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: min(var(--space), 18px) 6px;
@@ -172,6 +172,14 @@ body:has(.account) .account-body input:not(.auth-input input) + button {
 .account-device + .account-device {
   border-top: 1px solid var(--color-line);
 }
+[data-input='gamepad'] .account-device:has([data-pad-focus]) {
+  border-radius: var(--btn-corner);
+  background: var(--color-raised);
+}
+[data-input='gamepad'] .account-device {
+  padding-inline: 8px;
+  margin-inline: -8px;
+}
 .account-device > button {
   justify-self: end;
 }
@@ -189,6 +197,7 @@ body:has(.account) .account-body input:not(.auth-input input) + button {
   margin-bottom: var(--under);
 }
 .account-list {
+  --ring-gap: -2px;
   border: 1px solid var(--color-line);
   border-radius: calc(var(--curve) * var(--row) + 4px);
   background: var(--color-surface);
@@ -229,7 +238,8 @@ body:has(.account) .account-body input:not(.auth-input input) + button {
   top: 0;
   background: var(--color-line);
 }
-.account-row:is(:focus-visible, [aria-pressed='true']) {
+.account-row:is(:focus-visible, [aria-pressed='true']),
+[data-input='gamepad'] .account-row[data-pad-focus] {
   color: var(--color-focus);
   background-color: var(--color-raised);
 }

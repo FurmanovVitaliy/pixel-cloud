@@ -7,6 +7,7 @@ import { demoApi } from '@/shared/api/demo'
 import { gamesApi } from '@/shared/api/games'
 import type { Catalog, Game, SteamLibrary, User } from '@/shared/api/types'
 import { useGamepad } from '@/shared/pad/useGamepad'
+import { pressPad } from '@/shared/test/pressPad'
 import { Nav } from './Nav'
 
 vi.mock('@/entities/game', async (actual) => ({
@@ -128,6 +129,26 @@ it('shows Demo and Log in for guests away from the home page', async () => {
   expect(screen.queryByRole('link', { name: 'Home' })).toBeNull()
 })
 
+it('goes round the sections with LB and RB, in the bar and in the dock', async () => {
+  const here = () => document.querySelector('[aria-current="page"]')?.getAttribute('href')
+  for (const dock of [false, true]) {
+    open('/library', player, dock)
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(Array.from(nav.querySelectorAll('[data-pad-button]'), (el) => el.textContent)).toEqual(['LB', 'RB'])
+    pressPad('rt')
+    expect(here()).toBe('/library')
+    pressPad('rb')
+    await waitFor(() => expect(here()).toBe('/details'))
+    // Two presses before the page of the first has come.
+    pressPad('rb')
+    pressPad('rb')
+    await waitFor(() => expect(here()).toBe('/library'))
+    pressPad('lb')
+    await waitFor(() => expect(here()).toBe('/account'))
+    cleanup()
+  }
+})
+
 it('renders the bottom dock with equal tabs and floating Resume on portrait phones', async () => {
   vi.mocked(useCurrentPlay).mockReturnValue({
     gameId: '7',
@@ -140,7 +161,6 @@ it('renders the bottom dock with equal tabs and floating Resume on portrait phon
   const nav = screen.getByRole('navigation', { name: 'Main' })
   expect(nav.className).toContain('site-dock')
   expect(nav.hasAttribute('data-pad-skip')).toBe(true)
-  expect(nav.hasAttribute('data-pad-keep-focus')).toBe(true)
   expect(screen.queryByRole('link', { name: 'Home' })).toBeNull()
   expect(screen.getByRole('link', { name: 'Library' }).getAttribute('aria-current')).toBe('page')
   expect(screen.getByRole('link', { name: 'About' })).toBeTruthy()

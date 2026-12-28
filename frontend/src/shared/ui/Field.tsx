@@ -37,10 +37,8 @@ export function Field({
             aria-label={shown ? 'Hide password' : 'Show password'}
             aria-pressed={shown}
             aria-controls={id}
-            // Ringed on its own edge: it sits inside the field, against its border.
-            data-ring-flush
             onClick={() => setShown((v) => !v)}
-            className={`absolute top-0 right-0 grid place-items-center rounded-r-[8px] text-muted transition-colors duration-(--dur-2) hover:text-ink active:text-ink ${compact ? 'h-9 w-11 before:absolute before:inset-x-0 before:-inset-y-1' : 'size-11'}`}
+            className={`absolute top-0 right-0 grid place-items-center rounded-r-[8px] [--ring-gap:-2px] text-muted transition-colors duration-(--dur-2) hover:text-ink active:text-ink ${compact ? 'h-9 w-11 before:absolute before:inset-x-0 before:-inset-y-1' : 'size-11'}`}
           >
             {/* The two eyes cross-fade, the leaving one shrinking: the change is seen, not just swapped. */}
             <Eye

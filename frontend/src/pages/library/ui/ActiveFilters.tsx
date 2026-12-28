@@ -1,5 +1,4 @@
 import type { useLibraryFilters } from '../model/useLibraryFilters'
-import { PadHint } from '@/shared/pad/PadHint'
 import { Chip } from '@/shared/ui'
 
 // ActiveFilters is the row of the filters picked, each with its own remove, and Clear all.
@@ -28,7 +27,6 @@ export function ActiveFilters({ filters }: { filters: ReturnType<typeof useLibra
         className="tap-44 flex h-9 items-center gap-2 px-2 text-[13px] font-semibold text-muted transition-colors hover:text-ink"
       >
         Clear all
-        <PadHint label="X" />
       </button>
     </div>
   )

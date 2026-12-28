@@ -7,7 +7,7 @@
   /* useStageLayout holds --vh while the on-screen keyboard is up. */
   --vh: 1dvh;
   --w: calc(100vw - 2 * var(--nav-edge));
-  --h: calc(100 * var(--vh) - var(--nav-h) - var(--dock-h));
+  --h: calc(100 * var(--vh) - var(--nav-h) - var(--dock-h) - var(--stage-foot, 0px));
 }
 .stage[data-layout='columns'] {
   --u: clamp(0.72px, min(var(--w) / 1240, var(--h) / 808), 2px);

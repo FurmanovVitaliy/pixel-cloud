@@ -52,15 +52,6 @@
   }
 }
 
-/* Gamepad button names (PadHint) show only while the gamepad is in use; they stand beside
-   what they work on, positioned so nothing moves when they appear. */
-.pad-hint {
-  display: none;
-}
-[data-input='gamepad'] .pad-hint {
-  display: inline-flex;
-}
-
 /* A notice arrives where it is shown. */
 @keyframes alert-in {
   from {

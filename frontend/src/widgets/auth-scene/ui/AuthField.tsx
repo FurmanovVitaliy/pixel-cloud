@@ -22,13 +22,14 @@ export function AuthField({ label, error, hint, aside, type, paired, autoFocus, 
   const note = error || (caps ? 'Caps Lock is on' : hint)
   const noteId = id + '-note'
   return (
-    <div className="auth-field" data-invalid={!!error || undefined}>
+    <div data-pad-field className="auth-field" data-invalid={!!error || undefined}>
       <div className="auth-label">
         <label htmlFor={id}>{label}</label>
       </div>
-      <div className="auth-input">
+      <div className="auth-input" data-ring-edge>
         <Icon size={18} strokeWidth={1.7} aria-hidden />
         <input
+          data-pad-landing
           id={id}
           type={secret && shown ? 'text' : type}
           autoCapitalize="none"
@@ -45,7 +46,7 @@ export function AuthField({ label, error, hint, aside, type, paired, autoFocus, 
         {secret && (
           <button
             type="button"
-            data-ring-flush
+            data-pad-action={shown ? 'Hide password' : 'Show password'}
             aria-label={shown ? 'Hide password' : 'Show password'}
             aria-pressed={shown}
             aria-controls={id}
@@ -56,7 +57,11 @@ export function AuthField({ label, error, hint, aside, type, paired, autoFocus, 
           </button>
         )}
       </div>
-      {aside && <div className="auth-aside">{aside}</div>}
+      {aside && (
+        <div data-pad-aside className="auth-aside">
+          {aside}
+        </div>
+      )}
       {!paired && (
         <div id={noteId} className="auth-note" aria-live="polite">
           {note}
