@@ -9,6 +9,7 @@ const page = vi.hoisted(() => ({
   saving: false,
   start: 'waiting',
   endSession: vi.fn(() => Promise.resolve()),
+  sendInput: () => false,
 }))
 
 vi.mock('@/entities/viewer/model/useMe', () => ({ useMe: () => ({ user: { email: 'p@example.com' }, error: null }) }))
@@ -32,7 +33,7 @@ vi.mock('@/features/play/model/usePlaySession', () => ({
     inputStatus: () => ({ channel: 'none', sent: 0 }),
     streamStatus: () => ({ state: '', candidate: '' }),
     endSession: page.endSession,
-    sendInput: () => false,
+    sendInput: page.sendInput,
     cursor: { current: null },
   }),
 }))
@@ -134,4 +135,44 @@ it('says the saved games are opening while the start does not wait', () => {
   renderPage()
   expect(shown('Opening your saved games')).toBe(true)
   expect(shown('The server puts your progress in place.')).toBe(true)
+})
+
+// The keys work without a click and the mouse does not: nothing on the screen told it.
+it('tells how to give the game the mouse until the game holds it', () => {
+  page.keys = 'open'
+  page.start = 'running'
+  let held: Element | null = null
+  Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => held })
+  const lock = (el: Element | null) => {
+    held = el
+    fireEvent(document, new Event('pointerlockchange'))
+  }
+  try {
+    renderPage()
+    const hint = 'Click the game to use the mouse'
+    expect(shown(hint)).toBe(true)
+    lock(document.querySelector('video'))
+    expect(shown(hint)).toBe(false)
+    lock(null)
+    expect(shown(hint)).toBe(true)
+  } finally {
+    Reflect.deleteProperty(document, 'pointerLockElement')
+  }
+})
+
+it('says nothing of a mouse where the game is played by touch', () => {
+  page.keys = 'open'
+  page.start = 'running'
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(pointer: coarse)',
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  try {
+    renderPage()
+    expect(shown('PixelCloud plays best with a gamepad. Connect one and press any button.')).toBe(true)
+    expect(shown('Click the game to use the mouse')).toBe(false)
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

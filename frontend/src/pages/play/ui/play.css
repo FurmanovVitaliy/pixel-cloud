@@ -219,7 +219,7 @@
 
 /* What the page has to say over the game */
 .play-notice,
-.play-nopad {
+.play-hands {
   position: absolute;
   left: 50%;
   width: min(var(--wide), 100% - 2 * var(--side));
@@ -236,11 +236,11 @@
   background: color-mix(in srgb, var(--color-ground) 86%, transparent);
 }
 .play-notice,
-.play-nopad {
+.play-hands {
   bottom: max(22px, env(safe-area-inset-bottom));
 }
 /* One word at a time at the foot, and on a low screen no list beside it. */
-.play-over:has(> .play-notice) > .play-nopad,
+.play-over:has(> .play-notice) > .play-hands,
 [data-layout='side']:has(> .play-notice) .hud-list {
   display: none;
 }
@@ -269,15 +269,25 @@
   font-weight: 700;
   color: var(--color-ink);
 }
-.play-nopad {
+.play-hands {
   --wide: 600px;
+  display: grid;
+  gap: 5px;
   padding: 11px 18px;
   background: color-mix(in srgb, var(--color-ground) 76%, transparent);
   border-radius: 22px;
   backdrop-filter: none;
 }
-.play-nopad p {
+.play-hands p {
   justify-content: center;
+}
+.play-mouse {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-m);
+  font-weight: 640;
+  color: var(--color-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -289,7 +299,7 @@
   }
   .play-picture > div,
   .play-notice,
-  .play-nopad {
+  .play-hands {
     animation: none;
   }
   .play-cover:is(div) {

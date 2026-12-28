@@ -73,6 +73,61 @@ describe('keyboard and mouse', () => {
     expect(sent).toEqual([{ type: 'key', code: 32, down: true }])
   })
 
+  describe('and the pointer lock', () => {
+    let held: Element | null
+    const ask = vi.fn(() => Promise.resolve())
+    const lock = (el: Element | null) => {
+      held = el
+      document.dispatchEvent(new Event('pointerlockchange'))
+    }
+    function play() {
+      held = null
+      ask.mockClear()
+      Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => held })
+      document.exitPointerLock = () => lock(null)
+      const target = document.createElement('video')
+      target.requestPointerLock = ask
+      document.body.append(target)
+      const game = { active: true }
+      const km = startKeyboardMouse({ send: () => true, target, active: () => game.active })
+      stop = km.stop
+      return { km, target, game }
+    }
+    afterEach(() => {
+      stop?.()
+      stop = undefined
+      Reflect.deleteProperty(document, 'pointerLockElement')
+    })
+
+    // the menu took the mouse and did not give it back, while the keys went to the game again.
+    it('gives the mouse back to the game that had it', () => {
+      const { km, target, game } = play()
+      target.click()
+      lock(target)
+      lock(null)
+      game.active = false
+      km.resume()
+      expect(ask).toHaveBeenCalledTimes(1)
+      game.active = true
+      km.resume()
+      expect(ask).toHaveBeenCalledTimes(2)
+    })
+
+    it('takes no mouse the player never gave', () => {
+      play().km.resume()
+      expect(ask).not.toHaveBeenCalled()
+    })
+
+    it('asks again on the next click after the browser refused', async () => {
+      const { target } = play()
+      ask.mockImplementationOnce(() => Promise.reject(new DOMException('', 'NotAllowedError')))
+      target.click()
+      await Promise.resolve()
+      target.click()
+      expect(ask).toHaveBeenCalledTimes(2)
+    })
+  })
+
   // the end of the session lets the pointer go, without waiting for the page to unmount.
   it('releases the pointer lock when the session ends', () => {
     let active = true

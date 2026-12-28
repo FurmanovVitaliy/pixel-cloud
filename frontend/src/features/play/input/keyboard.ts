@@ -218,8 +218,10 @@ export function startKeyboardMouse({ send, target, active }: KeyboardMouseOption
     }
   }
 
-  const onClick = () => {
-    if (active() && !locked()) void target.requestPointerLock?.()
+  // grab asks for the mouse. The browser may refuse (Chromium does for a moment after Esc): the page
+  // hears of it as pointerlockerror (useChrome.ts), so the promise has nothing to add.
+  const grab = () => {
+    if (active() && !locked()) Promise.resolve(target.requestPointerLock?.()).catch(() => {})
   }
   const onMove = (e: MouseEvent) => {
     if (locked() && active()) moves.add(e.movementX, e.movementY)
@@ -273,7 +275,7 @@ export function startKeyboardMouse({ send, target, active }: KeyboardMouseOption
   window.addEventListener('blur', onLeave)
   document.addEventListener('visibilitychange', onLeave)
   document.addEventListener('pointerlockchange', onLock)
-  target.addEventListener('click', onClick)
+  target.addEventListener('click', grab)
   document.addEventListener('mousemove', onMove)
   document.addEventListener('mousedown', onButton)
   document.addEventListener('mouseup', onButton)
@@ -283,6 +285,10 @@ export function startKeyboardMouse({ send, target, active }: KeyboardMouseOption
   return {
     // release lets go of everything held: a panel opened over the game.
     release: releaseAll,
+    // resume gives the mouse back to a game that had it: the panel over the game closed.
+    resume() {
+      if (claimed) grab()
+    },
     stop() {
       cancelAnimationFrame(frame)
       releaseAll()
@@ -293,7 +299,7 @@ export function startKeyboardMouse({ send, target, active }: KeyboardMouseOption
       window.removeEventListener('blur', onLeave)
       document.removeEventListener('visibilitychange', onLeave)
       document.removeEventListener('pointerlockchange', onLock)
-      target.removeEventListener('click', onClick)
+      target.removeEventListener('click', grab)
       document.removeEventListener('mousemove', onMove)
       document.removeEventListener('mousedown', onButton)
       document.removeEventListener('mouseup', onButton)

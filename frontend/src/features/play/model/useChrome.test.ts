@@ -67,3 +67,11 @@ it('leaves the mouse to the game that holds it', () => {
     Reflect.deleteProperty(document, 'pointerLockElement')
   }
 })
+
+it('brings them back when the browser gives the game no mouse', () => {
+  const view = faded()
+  act(() => {
+    document.dispatchEvent(new Event('pointerlockerror'))
+  })
+  expect(view.result.current).toBe(true)
+})

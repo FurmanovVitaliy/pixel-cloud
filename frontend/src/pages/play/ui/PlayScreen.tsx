@@ -37,13 +37,13 @@ import { useSessionClock } from '../model/clock'
 import { sessionView, stepsOf, type Ending, type Gate } from '../model/sessionView'
 import { useDemoCountdown } from '../model/useDemoCountdown'
 import { canFullscreen, toggleFullscreen, useFullscreen } from '../model/useFullscreen'
-import { useKeyboardMouse } from '../model/useKeyboardMouse'
+import { useKeyboardMouse, useMouseHeld } from '../model/useKeyboardMouse'
 import { useMenuKeys } from '../model/useMenuKeys'
 import { usePlayedGame } from '../model/usePlayedGame'
 import { useMenuPad, useSessionMenu } from '../model/useSessionMenu'
 import { useSessionShots } from '../model/useSessionShots'
 import { useTapToPlay } from '../model/useTapToPlay'
-import { PadNotice, TrustNotice } from './Notices'
+import { HandsNotice, TrustNotice } from './Notices'
 import { PlayBack } from './PlayBack'
 import { PlayChrome } from './PlayChrome'
 import { PlayMenu } from './PlayMenu'
@@ -193,6 +193,9 @@ export function PlayScreen({
     active: inGame && !editingTouch && !menuOpen && !tv,
     menu: menuOpen,
   })
+  // Every screen but a touch one: a computer whose browser sees no mouse has no fine pointer either.
+  const [withMouse] = useState(() => !tv && window.matchMedia?.('(pointer: coarse)').matches !== true)
+  const mouseFree = !useMouseHeld() && withMouse
   useMenuKeys(inGame && !editingTouch, menu.toggle, statsAllowed ? nextStats : undefined)
   // The microphone, while it is tried out by ?mic=1 (features/play/input/microphone.ts).
   const [micOffered] = useState(() => !tv && micAsked(location.search))
@@ -277,7 +280,7 @@ export function PlayScreen({
         {inGame && !menuOpen && trust && !trust.ok && (
           <TrustNotice key={trust.reason} reason={trust.reason} controls={controls} />
         )}
-        {controls && !pad && <PadNotice />}
+        {controls && (mouseFree || !pad) && <HandsNotice mouse={mouseFree} pad={!pad} />}
 
         {menuShown.mounted && (
           <PlayMenu

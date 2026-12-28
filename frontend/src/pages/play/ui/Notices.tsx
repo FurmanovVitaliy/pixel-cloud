@@ -1,4 +1,4 @@
-import { ShieldAlert } from 'lucide-react'
+import { Mouse, ShieldAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { GamepadStatus } from '@/shared/pad/GamepadStatus'
 
@@ -26,8 +26,16 @@ export function TrustNotice({ reason, controls }: { reason: string; controls: bo
   )
 }
 
-export const PadNotice = () => (
-  <div className="play-nopad glass">
-    <GamepadStatus line />
+// What the player's hands lack, with the controls: a mouse the game does not hold gives it nothing while the
+// keys work, and only a click on the picture hands it over.
+export const HandsNotice = ({ mouse, pad }: { mouse: boolean; pad: boolean }) => (
+  <div className="play-hands glass">
+    {mouse && (
+      <p className="play-mouse">
+        <Mouse aria-hidden />
+        Click the game to use the mouse
+      </p>
+    )}
+    {pad && <GamepadStatus line />}
   </div>
 )
