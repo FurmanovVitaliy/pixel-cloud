@@ -21,6 +21,10 @@
   padding: 0 8px;
 }
 
+.site-logo > span,
+.site-tab {
+  font-size: 14px;
+}
 .site-tab {
   position: relative;
   display: inline-flex;
@@ -28,7 +32,6 @@
   height: var(--btn);
   padding-inline: 10px;
   margin-inline: -10px;
-  font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
