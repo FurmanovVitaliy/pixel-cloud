@@ -99,10 +99,22 @@ func (c *Client) Achievements(ctx context.Context, steamID uint64, appID uint32)
 	return out, nil
 }
 
-// secure: the site shows pictures over https only, and Steam's hosts serve both.
-func secure(address string) string {
+// Steam's API names every icon at its old address, where the newer ones are not: the picture is
+// missing there and stands under the same name at the address Steam's own pages use.
+const (
+	oldIcons = "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/"
+	newIcons = "https://shared.akamai.steamstatic.com/community_assets/images/apps/"
+)
+
+// iconAddress is where the site finds the icon. It shows pictures over https only, and Steam's hosts
+// serve both.
+func iconAddress(address string) string {
 	if rest, ok := strings.CutPrefix(address, "http://"); ok {
-		return "https://" + rest
+		address = "https://" + rest
+	}
+
+	if file, ok := strings.CutPrefix(address, oldIcons); ok {
+		return newIcons + file
 	}
 
 	return address
@@ -156,7 +168,7 @@ func (c *Client) gameInfo(ctx context.Context, appID uint32) gameInfo {
 
 	info = gameInfo{icons: map[string][2]string{}, rarity: map[string]float32{}, expires: time.Now().Add(gameTTL)}
 	for _, item := range schema.Game.Stats.Items {
-		info.icons[item.Name] = [2]string{secure(item.Icon), secure(item.IconLocked)}
+		info.icons[item.Name] = [2]string{iconAddress(item.Icon), iconAddress(item.IconLocked)}
 	}
 
 	for _, item := range shares.Result.Items {

@@ -182,3 +182,17 @@ func TestAchievements(t *testing.T) {
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "the-key")
 }
+
+// The API names Valheim's icons at the old address, which answers 404 for them.
+func TestIconAddress(t *testing.T) {
+	t.Parallel()
+
+	for given, want := range map[string]string{
+		"https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/892970/ab.jpg": "https://shared.akamai.steamstatic.com/community_assets/images/apps/892970/ab.jpg",
+		"http://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/440/cd.jpg":     "https://shared.akamai.steamstatic.com/community_assets/images/apps/440/cd.jpg",
+		"http://s/a.jpg": "https://s/a.jpg",
+		"":               "",
+	} {
+		assert.Equal(t, want, iconAddress(given))
+	}
+}
