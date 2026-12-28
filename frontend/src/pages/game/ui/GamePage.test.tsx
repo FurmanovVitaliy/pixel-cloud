@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { ApiError } from '@/shared/api/client'
+import { pressPad } from '@/shared/test/pressPad'
 import { GamePage } from './GamePage'
 
 const get = vi.hoisted(() => vi.fn())
@@ -128,4 +129,37 @@ it('plays the trailer in the place of the carousel and gives the same shot back'
   fireEvent.click(screen.getByRole('button', { name: 'Close the trailer' }))
   expect(document.querySelector('iframe')).toBeNull()
   expect(screen.getByRole('button', { name: 'Screenshot 2' }).getAttribute('aria-current')).toBe('true')
+})
+
+// A step back in history is drawn at once: the page vanished, where the Library link slides it away.
+it('goes to the library on B as its link does, with the search the player left', async () => {
+  get.mockResolvedValue({ game, mode: 'MODE_CIRCLE' })
+  const router = createMemoryRouter(
+    [
+      { path: '/library', element: <p>All games</p> },
+      { path: '/game/:id', element: <GamePage /> },
+    ],
+    { initialEntries: ['/library?q=val', { pathname: '/game/g1', state: { library: '?q=val' } }] },
+  )
+  const moves: string[] = []
+  router.subscribe(({ historyAction, location }) =>
+    moves.push(historyAction + ' ' + location.pathname + location.search),
+  )
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  const link = await screen.findByRole('link', { name: 'Library' })
+  expect(link.getAttribute('href')).toBe('/library?q=val')
+
+  // The first B closes the trailer, and only the next one the page.
+  fireEvent.click(screen.getByRole('button', { name: 'Watch the trailer' }))
+  pressPad('b')
+  expect(document.querySelector('iframe')).toBeNull()
+  expect(moves).toEqual([])
+  pressPad('b')
+  expect(link.hasAttribute('data-pressed')).toBe(true)
+  expect(await screen.findByText('All games')).toBeTruthy()
+  expect(moves.at(-1)).toBe('REPLACE /library?q=val')
 })

@@ -153,7 +153,7 @@ export function Actions({ game, shelf }: Item) {
             className="lib-tool"
             data-pad-key="details"
             data-pad-action="Details"
-            state={{ fromCollection: true }}
+            state={shelf.way}
             to={'/game/' + game.id}
             {...intent}
           >

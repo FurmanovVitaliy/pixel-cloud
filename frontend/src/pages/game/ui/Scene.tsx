@@ -40,13 +40,17 @@ export function Scene({ game, mode, steam }: GameAccess) {
   const navigate = useNavigate()
   const location = useLocation()
   const way = useRef<HTMLAnchorElement>(null)
+  // The library as the player left it: its search and filters are in the address.
+  const library = '/library' + ((location.state as { library?: string } | null)?.library ?? '')
   usePad(
     way,
     {
       b: () => {
-        if (playing) setPlaying(false)
-        else if (location.state?.fromCollection && window.history.state?.idx > 0) void navigate(-1)
-        else way.current?.click()
+        if (playing) return setPlaying(false)
+        // The link itself and not a step back in history: React draws that one at once, and the page would
+        // vanish instead of sliding away. It takes the game's place, so the next B does not open it again.
+        way.current?.setAttribute('data-pressed', '')
+        void navigate(library, { replace: true })
       },
     },
     { hints: { b: playing ? 'Close trailer' : 'Back' } },
@@ -73,7 +77,7 @@ export function Scene({ game, mode, steam }: GameAccess) {
       still={still}
       light={light}
       way={
-        <Link data-pad-skip ref={way} to="/library" className="scene-back">
+        <Link data-pad-skip ref={way} to={library} className="scene-back press">
           <ChevronLeft aria-hidden />
           Library
         </Link>

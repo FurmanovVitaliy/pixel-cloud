@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
+import { useLocation } from 'react-router'
 import { type playState, type useCurrentPlay } from '@/entities/game'
 import { useMe } from '@/entities/viewer'
 import type { Game } from '@/shared/api/types'
@@ -36,6 +37,8 @@ export function useCollection(
   play: ReturnType<typeof useCurrentPlay>,
 ) {
   const { user } = useMe()
+  // A game's page leads back to the library with the same search and filters.
+  const { search } = useLocation()
   const key = 'pixelcloud.library.pins.' + user?.username
   const [view] = usePreference('view')
   const [density] = usePreference('density')
@@ -77,5 +80,6 @@ export function useCollection(
   useLayoutEffect(() => {
     if (id) lastGame = { owner: key, id }
   }, [key, id])
-  return { view, density, light, games, index, current: games[index], select, toggle, pins, states, play }
+  const way = { library: search }
+  return { view, density, light, games, index, current: games[index], select, toggle, pins, states, play, way }
 }

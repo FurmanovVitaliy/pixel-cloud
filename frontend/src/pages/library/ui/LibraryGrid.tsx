@@ -51,7 +51,7 @@ function Tile({ game, shelf }: { game: Game; shelf: Collection }) {
       ) : (
         <>
           <Link
-            state={{ fromCollection: true }}
+            state={shelf.way}
             to={'/game/' + game.id}
             data-pad-key={'cover:' + game.id}
             data-pad-action="Open game"

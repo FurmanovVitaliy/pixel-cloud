@@ -76,7 +76,7 @@ export function Reel({ shelf }: { shelf: Collection }) {
                 aria-label={item.name}
                 title={item.name}
                 style={style}
-                state={{ fromCollection: true }}
+                state={shelf.way}
                 to={'/game/' + item.id}
                 draggable={false}
                 onClick={(event) => {

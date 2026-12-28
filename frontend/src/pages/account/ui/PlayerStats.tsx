@@ -103,7 +103,7 @@ function BadgeItem({ badge }: { badge: Badge }) {
 
 function GameLink({ game, label, last }: { game: Game; label: string; last?: PlayerStats['last'] }) {
   return (
-    <Link state={{ fromCollection: true }} to={'/game/' + game.id} className="account-game">
+    <Link to={'/game/' + game.id} className="account-game">
       {game.posterUrl && (
         <img
           className="game-poster"

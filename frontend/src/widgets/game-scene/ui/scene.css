@@ -76,6 +76,7 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-shadow: 0 1px 8px color-mix(in srgb, var(--color-shade) 70%, transparent);
+  transition: transform var(--dur-2) var(--ease-out-expo);
 }
 .scene-facts {
   grid-area: facts;
