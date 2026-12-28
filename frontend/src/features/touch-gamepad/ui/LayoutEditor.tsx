@@ -153,7 +153,7 @@ export function LayoutEditor({
             <span className="px-1 text-[13px] text-muted max-sm:hidden">
               {orientation === 'port' ? 'Portrait' : 'Landscape'}
             </span>
-            <Button className="tap-44 h-9! px-4! text-[13px]!" onClick={() => onSave(finished(draft))}>
+            <Button className="px-4!" onClick={() => onSave(finished(draft))}>
               Save
             </Button>
           </div>
@@ -190,7 +190,7 @@ export function LayoutEditor({
                   <div className="flex gap-2">
                     <Button
                       variant="outline"
-                      className="h-10! flex-1"
+                      className="flex-1"
                       onClick={() => {
                         setDraft((d) => setHidden(d, selected, true))
                         setSelected(null)
@@ -198,7 +198,7 @@ export function LayoutEditor({
                     >
                       <EyeOff className="size-4" aria-hidden /> Hide
                     </Button>
-                    <Button variant="outline" className="h-10! flex-1" onClick={() => setSelected(null)}>
+                    <Button variant="outline" className="flex-1" onClick={() => setSelected(null)}>
                       Done
                     </Button>
                   </div>
@@ -275,7 +275,7 @@ export function LayoutEditor({
                         <Button
                           key={id}
                           variant="outline"
-                          className="h-10! px-2!"
+                          className="px-2!"
                           onClick={() => setDraft((d) => resetTo(d, id))}
                         >
                           {preset(id).name}

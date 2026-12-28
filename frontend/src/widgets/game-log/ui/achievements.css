@@ -43,7 +43,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55em;
-  height: calc(var(--track) + var(--s-1));
+  height: var(--tap);
   white-space: nowrap;
   cursor: pointer;
   font-size: var(--t-s);
@@ -173,13 +173,14 @@
 .ach-tools > * {
   display: flex;
   align-items: center;
-  height: var(--track);
-  padding: 3px;
+  height: var(--ctl);
+  padding: 2px;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: var(--item);
 }
 .ach-tools button {
+  position: relative;
   height: 100%;
   padding-inline: 0.9em;
   font-size: var(--t-s);
@@ -189,6 +190,13 @@
   border: 1px solid transparent;
   border-radius: calc(var(--item) - 3px);
   cursor: pointer;
+}
+@media (pointer: coarse) {
+  .ach-tools button::before {
+    content: '';
+    position: absolute;
+    inset: var(--reach);
+  }
 }
 .ach-tools button[aria-pressed='true'] {
   color: var(--color-ink);

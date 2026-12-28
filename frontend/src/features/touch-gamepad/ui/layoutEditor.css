@@ -4,7 +4,6 @@
   --color-line-hover: rgb(255 255 255 / 0.32);
   --color-muted: var(--color-muted-lit);
   --color-surface: rgb(255 255 255 / 0.08);
-  --editor-curve: 0.27;
 }
 .layout-panel {
   background: color-mix(in srgb, var(--color-ground) 88%, transparent);
@@ -16,24 +15,12 @@
   backdrop-filter: blur(14px) saturate(1.3);
 }
 .layout-panel :is(.press, input:not([type='range'])) {
-  border-radius: calc(44px * var(--editor-curve));
-  letter-spacing: 0;
-  text-transform: none;
-  box-shadow: none;
+  border-radius: var(--btn-corner);
 }
 .layout-panel .press.bg-ground {
   background: rgb(255 255 255 / 0.06);
 }
-.layout-panel .bg-ink {
-  background: var(--color-ember);
-}
-.layout-panel .bg-ink::after {
-  display: none;
-}
 @supports (corner-shape: superellipse(1.5)) {
-  .layout-editor {
-    --editor-curve: 0.36;
-  }
   .layout-panel {
     border-radius: 25px;
   }

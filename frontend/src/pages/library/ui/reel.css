@@ -65,13 +65,21 @@
   color: var(--color-ember);
 }
 .lib-step button {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
+  width: var(--btn);
+  height: var(--btn);
+  border-radius: var(--btn-corner);
   color: var(--color-ink);
   cursor: pointer;
+}
+@media (pointer: coarse) {
+  .lib-step button::before {
+    content: '';
+    position: absolute;
+    inset: var(--reach);
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .lib-step button:hover {

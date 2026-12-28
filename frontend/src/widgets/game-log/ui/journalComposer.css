@@ -97,7 +97,7 @@
   .journal-extras button {
     flex: none;
     justify-content: center;
-    width: var(--tap);
+    width: var(--ctl);
     padding: 0;
   }
   .journal-extras span {

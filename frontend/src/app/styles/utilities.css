@@ -38,16 +38,16 @@
   }
 }
 
-/* A 36px control (the quiet buttons, the search, Filters, the order, the segments, the chips)
-   reaches 44px under a finger: 4px of unseen target above and below. Controls in a column stand
-   8px apart, so the targets of neighbours meet and never overlap. A mouse keeps the drawn box. */
+/* A 36px control reaches 44px under a finger, and a sign as narrow as it is high does so to the sides
+   too (--reach). Controls in a column stand 8px apart, so the targets of neighbours meet and never
+   overlap. A mouse keeps the drawn box. */
 @utility tap-44 {
   @media (pointer: coarse) {
     position: relative;
     &::before {
       content: '';
       position: absolute;
-      inset: -4px 0;
+      inset: var(--reach);
     }
   }
 }
@@ -66,28 +66,6 @@
   from {
     opacity: 0;
     transform: translateY(-4px);
-  }
-}
-
-/* The white pill on a touch screen: no hover says it is live, so a soft light breathes around it.
-   Only opacity moves, on a layer of its own. */
-@keyframes glow-pulse {
-  50% {
-    opacity: 1;
-  }
-}
-@utility glow-pulse {
-  @media (hover: none) and (prefers-reduced-motion: no-preference) {
-    &:not(:disabled)::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      box-shadow: 0 0 24px 2px color-mix(in srgb, var(--color-ink) 32%, transparent);
-      opacity: 0;
-      pointer-events: none;
-      animation: glow-pulse 2.8s ease-in-out infinite;
-    }
   }
 }
 

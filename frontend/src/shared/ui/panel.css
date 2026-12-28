@@ -72,22 +72,29 @@
   color: var(--color-muted);
   font-size: 15px;
 }
-.account-body .press,
-.account-body input:not(.auth-input input) {
-  border-radius: calc(44px * var(--curve));
-  text-transform: none;
-  letter-spacing: 0;
-  box-shadow: none;
-}
 .account-body .press {
   cursor: pointer;
-  min-height: 44px;
   max-width: 100%;
-  white-space: normal;
 }
-.account-body .bg-ink {
-  background: var(--color-ember);
-  font-weight: 760;
+/* A field, and in its form the buttons, which are as high as it is. */
+.account-body :is(form .press, input:not(.auth-input input)) {
+  border-radius: calc(var(--control) * var(--curve));
+}
+.account-body form .press {
+  min-height: var(--control);
+}
+.account-body .auth-submit:not(form *) {
+  position: relative;
+  height: var(--btn);
+  border-radius: var(--btn-corner);
+  font-size: 14px;
+}
+@media (pointer: coarse) {
+  .account-body .auth-submit:not(form *)::before {
+    content: '';
+    position: absolute;
+    inset: var(--reach);
+  }
 }
 .account-body input:not(.auth-input input):focus {
   border-color: var(--color-focus);
@@ -131,16 +138,6 @@
   }
 }
 
-.account-body .bg-ink::after {
-  display: none;
-}
-.account-body .bg-ink:hover {
-  background: var(--color-spark);
-}
-.account-body .bg-ink:disabled {
-  background: var(--color-raised);
-  color: var(--color-muted);
-}
 .account-body .auth-field + * {
   margin-top: 6px;
 }

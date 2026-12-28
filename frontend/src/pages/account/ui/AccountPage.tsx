@@ -51,13 +51,13 @@ export function AccountPage() {
           </div>
           {!stats.isError && <StatsStrip stats={stats.data} />}
           <button
-            className="account-logout max-sm:w-11"
+            className="account-logout tap-44 max-sm:w-9"
             disabled={logout.isPending}
             onClick={() => logout.mutate(undefined, { onSettled: () => navigate('/') })}
             aria-label="Log out"
             title="Log out"
           >
-            <LogOut size={17} aria-hidden /> <span className="max-sm:hidden">Log out</span>
+            <LogOut size={15} aria-hidden /> <span className="max-sm:hidden">Log out</span>
           </button>
         </header>
         <div className="account-columns">
@@ -100,7 +100,7 @@ export function AccountPage() {
                   <TvApp />
                 </AccountRow>
                 {admin && (
-                  <AccountRow className="account-row admin-tools" icon={Shield} label="Admin tools" keep>
+                  <AccountRow icon={Shield} label="Admin tools" keep>
                     <AdminTools />
                   </AccountRow>
                 )}

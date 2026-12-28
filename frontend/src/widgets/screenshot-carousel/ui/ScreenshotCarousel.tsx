@@ -294,7 +294,7 @@ function Arrow({ side, onClick }: { side: 'left' | 'right'; onClick: () => void 
       // The pad turns the screenshots with LT and RT; the d-pad passes over the arrows.
       data-pad-skip
       onClick={onClick}
-      className={`absolute top-1/2 ${side === 'left' ? 'left-3' : 'right-3'} grid size-11 -translate-y-1/2 place-items-center rounded-[8px] bg-ground/70 text-ink opacity-0 backdrop-blur-sm transition-[opacity,background-color] duration-(--dur-2) group-hover:opacity-100 hover:bg-ground/90 focus-visible:opacity-100`}
+      className={`absolute top-1/2 ${side === 'left' ? 'left-3' : 'right-3'} grid size-(--btn) -translate-y-1/2 place-items-center rounded-(--btn-corner) [corner-shape:superellipse(1.5)] before:absolute before:inset-(--reach) bg-ground/70 text-ink opacity-0 backdrop-blur-sm transition-[opacity,background-color] duration-(--dur-2) group-hover:opacity-100 hover:bg-ground/90 focus-visible:opacity-100`}
     >
       <Icon className="size-5" aria-hidden />
     </button>

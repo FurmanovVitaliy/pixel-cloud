@@ -129,23 +129,31 @@
 }
 .state-go,
 .state-other {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.6em;
   min-width: 9em;
-  height: var(--tap);
+  height: var(--btn);
   padding-inline: 1.3em;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 760;
   letter-spacing: -0.02em;
   white-space: nowrap;
-  border-radius: calc(var(--tap) * var(--state-curve));
+  border-radius: var(--btn-corner);
   cursor: pointer;
   transition:
     background-color var(--dur-2) var(--ease-out-expo),
     border-color var(--dur-2) var(--ease-out-expo),
     transform var(--dur-1) var(--ease-out-expo);
+}
+@media (pointer: coarse) {
+  :is(.state-go, .state-other)::before {
+    content: '';
+    position: absolute;
+    inset: var(--reach);
+  }
 }
 .state-go {
   color: var(--color-ground);

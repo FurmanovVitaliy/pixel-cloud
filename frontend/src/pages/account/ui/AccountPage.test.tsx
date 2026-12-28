@@ -59,7 +59,10 @@ function show(url = '/account') {
 
 it('keeps Log out named on small screens and shows no admin tools to players', () => {
   show()
-  expect(screen.getByRole('button', { name: 'Log out' }).className).toContain('max-sm:w-11')
+  // A square sign as high as the other buttons, with a finger's target around it.
+  expect(screen.getByRole('button', { name: 'Log out' }).className.split(' ')).toEqual(
+    expect.arrayContaining(['max-sm:w-9', 'tap-44']),
+  )
   expect(screen.getByText('Log out', { selector: 'span' }).className).toContain('max-sm:hidden')
   expect(screen.queryByText('Admin tools')).toBeNull()
 })

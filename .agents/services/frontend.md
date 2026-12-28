@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25), first page, navigation, Split and game page — based on `6f00fb2` (2026-12-26)
+> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25), first page, navigation, Split and game page — based on `6f00fb2` (2026-12-26), buttons — based on `48668cd` (2026-12-28)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -69,6 +69,10 @@ The graphite/amber palette, Manrope Variable typeface and continuous focus ring
 ([FocusRing](../../frontend/src/shared/ui/FocusRing.tsx)) live in `app/styles/` and
 `shared/ui/`. A button with words has them in its middle and no arrow; a plain chevron stands only
 where it is the meaning: a row that opens, a step to the previous or the next.
+Every button is drawn `36px` high for a mouse and a finger alike (`--btn` and `--btn-corner` in
+`app/styles/tokens.css`); on the game's page and in the session it grows with the page. On a touch screen an
+unseen `::before` (`--reach`, the `tap-44` utility) brings its target to 44px. The buttons of a form are as high
+as its fields.
 
 The stage follows the visual viewport as the software keyboard opens. When space runs
 out, [FieldPager](../../frontend/src/widgets/auth-scene/ui/FieldPager.tsx) shows the

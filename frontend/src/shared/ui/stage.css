@@ -44,13 +44,12 @@ body:has(.stage) > .account-shade {
   --s-3: calc(16 * var(--u));
   --s-4: calc(24 * var(--u));
 
-  --ctl: max(var(--tap), 36 * var(--u));
-  /* A frame with a few choices in it, and what stands in its row. */
-  --track: max(var(--tap), 44 * var(--u));
+  /* A button, and a frame with a few choices in it. */
+  --ctl: max(var(--btn), 36 * var(--u));
 
   --stage-curve: 0.27;
   --stage-frame: calc(17 * var(--u));
-  --item: calc(var(--track) * var(--stage-curve));
+  --item: calc(var(--ctl) * var(--stage-curve));
 }
 @supports (corner-shape: superellipse(1.5)) {
   .stage,
@@ -95,6 +94,7 @@ body:has(.stage) > .account-shade {
 .stage-play,
 .stage-btn,
 .stage-pin {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -107,6 +107,13 @@ body:has(.stage) > .account-shade {
     border-color var(--dur-2) var(--ease-out-expo),
     color var(--dur-2) var(--ease-out-expo),
     transform var(--dur-1) var(--ease-out-expo);
+}
+@media (pointer: coarse) {
+  :is(.stage-play, .stage-btn, .stage-pin)::before {
+    content: '';
+    position: absolute;
+    inset: var(--reach);
+  }
 }
 .stage-play {
   gap: 0.6em;

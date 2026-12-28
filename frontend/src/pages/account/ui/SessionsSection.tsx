@@ -135,7 +135,7 @@ function SessionRow({
           onClick={onRevoke}
           aria-label={busy ? 'Ending…' : 'End session'}
           title="End session"
-          className="text-danger/85! hover:text-danger! max-sm:w-11 max-sm:px-0"
+          className="text-danger/85! hover:text-danger! max-sm:w-9 max-sm:px-0"
         >
           <LogOut className="size-4 sm:hidden" aria-hidden />
           <span className="max-sm:hidden">{busy ? 'Ending…' : 'End session'}</span>

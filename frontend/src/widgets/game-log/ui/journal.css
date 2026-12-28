@@ -93,6 +93,7 @@
 .journal-add,
 .journal-extras button,
 .journal-done button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.45em;
@@ -103,6 +104,13 @@
   background: var(--color-raised);
   border: 1px solid var(--color-line);
   border-radius: calc(var(--ctl) * var(--stage-curve));
+}
+@media (pointer: coarse) {
+  :is(.journal-add, .journal-extras button, .journal-done button)::before {
+    content: '';
+    position: absolute;
+    inset: var(--reach);
+  }
 }
 .journal-switch {
   display: inline-flex;

@@ -2,8 +2,6 @@
 @import './reel.css';
 
 .library {
-  --control: var(--tap);
-  --corner: calc(var(--control) * var(--curve));
   --gap: clamp(14px, 2.6dvh, 32px);
   display: flex;
   flex-direction: column;
@@ -18,22 +16,30 @@
 }
 .lib-search,
 .lib-tool {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 0 15px;
-  min-width: 44px;
-  height: 44px;
+  padding: 0 14px;
+  min-width: var(--btn);
+  height: var(--btn);
   font: 650 14px/1 var(--font-sans);
   cursor: pointer;
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  border-radius: calc(44px * var(--curve));
+  border-radius: var(--btn-corner);
   transition:
     background 0.2s,
     border-color 0.2s,
     transform 0.2s;
+}
+@media (pointer: coarse) {
+  :is(.lib-search, .lib-tool, .lib-main .auth-submit)::before {
+    content: '';
+    position: absolute;
+    inset: var(--reach);
+  }
 }
 .lib-tool {
   flex-shrink: 0;
@@ -55,7 +61,7 @@
 }
 .lib-pin,
 .lib-icon {
-  width: 44px;
+  width: var(--btn);
   padding: 0;
 }
 .lib-search {
@@ -86,7 +92,7 @@
 }
 .lib-tabs {
   width: 226px;
-  min-height: 44px;
+  min-height: var(--btn);
 }
 .lib-tabs span {
   font-weight: 550;
@@ -138,19 +144,20 @@
   max-width: 100%;
 }
 .lib-actions > * {
-  height: var(--control);
-  border-radius: var(--corner);
+  height: var(--btn);
+  border-radius: var(--btn-corner);
   white-space: nowrap;
 }
 /* One place for the main action: Play and the step a locked game offers dissolve into each other in it,
    and nothing beside them moves. */
 .lib-main {
   width: min(174px, 42vw);
-  max-width: 200px;
+  max-width: 174px;
 }
 .lib-main :is(.auth-submit, .lib-tool) {
+  position: relative;
   width: 100%;
-  height: var(--control);
+  height: var(--btn);
   justify-content: center;
   gap: 10px;
   border-radius: inherit;
@@ -165,14 +172,10 @@
 .lib-main .auth-submit {
   font-size: 14px;
 }
-.lib-actions .lib-pin {
-  width: var(--control);
-}
-/* The filters' main button, by the same rules: beside Clear, with words of its size. */
+/* The filters' main button is as wide as Play. */
 .account-body .auth-submit.lib-show {
   gap: 8px;
-  max-width: 200px;
-  font-size: 14px;
+  max-width: 174px;
 }
 .lib-pin[aria-pressed='true'] {
   color: var(--color-ember);
@@ -194,7 +197,7 @@
     display: none;
   }
   .lib-bar {
-    gap: 5px;
+    gap: 8px;
   }
   .lib-search {
     padding: 0 7px;

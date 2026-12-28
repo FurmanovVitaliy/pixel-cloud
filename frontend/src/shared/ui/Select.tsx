@@ -125,7 +125,7 @@ export function Select<T extends string>({
               aria-selected={o.value === value}
               onPointerEnter={() => setActive(i)}
               onClick={() => pick(o)}
-              className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-[14px] font-semibold transition-colors duration-(--dur-1) active:bg-white/12 ${
+              className={`flex min-h-9 touch:min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-[14px] font-semibold transition-colors duration-(--dur-1) active:bg-white/12 ${
                 i === active ? 'bg-raised text-ink' : 'text-muted'
               }`}
             >

@@ -109,7 +109,7 @@ export function Panel({
                   data-pad-close
                   type="button"
                   aria-label="Close"
-                  className="press -mr-2 grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-raised hover:text-ink"
+                  className="press tap-44 -mr-1 grid size-(--btn) shrink-0 place-items-center rounded-(--btn-corner) text-muted hover:bg-raised hover:text-ink"
                   onClick={dismiss}
                 >
                   <X size={21} aria-hidden />

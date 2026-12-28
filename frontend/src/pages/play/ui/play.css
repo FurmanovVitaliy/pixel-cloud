@@ -145,7 +145,7 @@
   translate: none;
 }
 .play-chrome {
-  --ctl: var(--tap);
+  --ctl: var(--btn);
   left: var(--side);
   display: flex;
   align-items: center;
@@ -167,7 +167,7 @@
   align-items: center;
   gap: 0.5em;
   height: 30px;
-  margin-top: 5px;
+  margin-top: 3px;
   padding-inline: 13px;
   font-size: var(--t-s);
   font-weight: 720;
@@ -196,22 +196,22 @@
   clip-path: inset(50%);
 }
 [data-layout^='phone'] > .play-demo {
-  top: calc(var(--rim) + var(--tap) + 4px);
+  top: calc(var(--rim) + var(--btn) + 8px);
   left: var(--side);
   transform: none;
 }
 
 .play-hud {
   position: absolute;
-  top: calc(var(--rim) + 5px);
+  top: calc(var(--rim) + 3px);
   right: var(--side);
   display: grid;
   max-width: calc(100% - 2 * var(--side));
-  max-height: calc(100% - 2 * var(--rim) - 5px);
+  max-height: calc(100% - 2 * var(--rim) - 3px);
 }
 /* A phone held upright has its width for one of them and its height for both. */
 [data-layout^='phone'] > .play-hud {
-  top: calc(var(--rim) + var(--tap) + 9px);
+  top: calc(var(--rim) + var(--btn) + 13px);
 }
 [data-layout^='phone'] > .play-hud .hud-list {
   max-width: calc(100vw - 2 * var(--side));

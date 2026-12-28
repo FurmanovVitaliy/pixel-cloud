@@ -102,7 +102,7 @@
   gap: var(--s-2);
 }
 .play-choice > .stage-play {
-  min-width: calc(210 * var(--u));
+  min-width: calc(174 * var(--u));
 }
 .play-choice > .stage-btn {
   min-width: calc(130 * var(--u));
@@ -379,9 +379,6 @@
 }
 .play-card .press {
   min-height: 44px;
-  text-transform: none;
-  letter-spacing: 0;
-  box-shadow: none;
 }
 .play-card .press.border,
 .play-card input {
@@ -390,17 +387,6 @@
 }
 .play-card input:focus {
   border-color: var(--color-focus);
-}
-.play-card .bg-ink {
-  background: var(--color-ember);
-  font-weight: 760;
-}
-.play-card .bg-ink::after {
-  display: none;
-}
-.play-card .bg-ink:disabled {
-  background: rgb(255 255 255 / 0.12);
-  color: var(--color-muted);
 }
 @supports (corner-shape: superellipse(1.5)) {
   .play-card input {

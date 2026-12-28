@@ -60,8 +60,21 @@
   --dur-crossfade: 900ms;
   --dur-scene: 1400ms;
 }
-/* The height of a button, one for the whole site: a finger needs a little more than a mouse. A field and
-   the button of its form are 44px for both. */
+/* A button, one for the whole site and drawn alike for a mouse and a finger: the controls of the bar at the
+   top are the model. A finger gets more than it sees: --reach is the inset of an unseen ::before that
+   brings a control to 44px each way, and is nothing where the control is that large already.
+   A field and the buttons of its form share the height of the field. */
+:root {
+  --btn: 36px;
+  --btn-corner: calc(var(--btn) * 0.27);
+  --reach: min(0px, (100% - 44px) / 2);
+}
+@supports (corner-shape: superellipse(1.5)) {
+  :root {
+    --btn-corner: calc(var(--btn) * 0.36);
+  }
+}
+/* The height of words that are pressed and have no frame: it is all air, so it is a finger's own. */
 :root {
   --tap: 40px;
 }

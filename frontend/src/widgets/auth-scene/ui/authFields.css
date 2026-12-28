@@ -141,13 +141,9 @@
 .auth-result {
   overflow-wrap: anywhere;
 }
-.auth-result :is(button, a) {
-  text-transform: none;
-  letter-spacing: 0;
-}
-.auth-result :is(button, a).bg-ink {
-  background: var(--color-ember);
-  color: var(--color-ground);
+/* As high as the button of the form before it. */
+.auth-result .press {
+  min-height: var(--control);
 }
 .auth-fields [autocomplete='one-time-code'] {
   font-variant-numeric: tabular-nums;

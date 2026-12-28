@@ -15,7 +15,7 @@
   /* The air between the parts: it grows with the height the screen has to spare. */
   --air: calc(10 * var(--u));
   /* The main button is never wider, however much room its row has. */
-  --main: calc(12.5 * var(--t-l));
+  --main: calc(10.9 * var(--t-l));
 }
 .scene > *,
 :is(.scene-lead, .scene-rest) > * {
