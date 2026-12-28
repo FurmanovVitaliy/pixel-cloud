@@ -83,10 +83,10 @@ export function InfoPage() {
 
 const COUNT = { '--tabs': TABS.length } as CSSProperties
 
-// Columns lays every tab out at once, side by side: the titles stand still on one line, and each
-// column's text scrolls under its own. A column takes the gamepad's focus as a whole, so the d-pad
-// goes from column to column and the right stick scrolls the one in focus.
+// Each column remembers its focused control and scrolls independently under a fixed title.
 function Columns({ open }: { open: Open }) {
+  const { hash } = useLocation()
+  const active = TABS.find((t) => t.id === hash.slice(1))?.id ?? 'about'
   return (
     <div className="info info-columns" style={COUNT}>
       <h1 className="sr-only">About</h1>
@@ -96,9 +96,9 @@ function Columns({ open }: { open: Open }) {
             <h2>{words(t.title)}</h2>
           </header>
           <div
-            tabIndex={0}
-            // The gamepad's focus lands on About, as the tabs open on it.
-            data-pad-landing={t.id === 'about' || undefined}
+            data-pad-column
+            data-pad-zone
+            data-pad-landing={t.id === active || undefined}
             data-pad-scroll
             aria-label={t.title}
             className="info-scroll"

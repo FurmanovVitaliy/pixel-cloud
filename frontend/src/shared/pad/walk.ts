@@ -69,6 +69,17 @@ function beside(from: HTMLElement, dir: Dir, items: HTMLElement[]): HTMLElement 
   }
   // The page comes before the bar over it, even off the line.
   const page = from.closest('[data-page]')
+  // Independent scroll columns keep vertical movement local, even at their edges.
+  const pane = from.closest('[data-pad-column][data-pad-scroll]')
+  if (pane) {
+    if (dir === 'up' || dir === 'down') {
+      const rows = items.filter((el) => pane.contains(el))
+      return pick(rows) ?? pick(rows, true)
+    }
+    const panes = Array.from(page?.querySelectorAll<HTMLElement>('[data-pad-column][data-pad-scroll]') ?? [])
+    const adjacent = pick(panes, false, pane)
+    return adjacent && placeIn(adjacent)
+  }
   const near = items.filter((el) => el.closest('[data-page]') === page)
   if (dir === 'up' || dir === 'down') {
     // A link beside a field (such as password recovery) is reached sideways.

@@ -95,7 +95,10 @@ function scrolls(el: HTMLElement): boolean {
 // scroller is the box a scroll moves: the one that holds the focus, or else the one the page marks
 // (data-pad-scroll), wherever the focus is: on the bar, or on the tabs beside the text.
 function scroller(): HTMLElement | null {
-  for (let el = current(); el; el = el.parentElement) if (scrolls(el)) return el
+  for (let el = current(); el; el = el.parentElement) {
+    if (scrolls(el)) return el
+    if (el.matches('[data-pad-column][data-pad-scroll]')) return null
+  }
   const scope = openWindow() ?? document
   return Array.from(scope.querySelectorAll<HTMLElement>('[data-pad-scroll]')).find(scrolls) ?? null
 }

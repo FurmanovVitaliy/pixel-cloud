@@ -438,3 +438,31 @@ it('leaves a confirmation only through its own buttons or Back', () => {
   pad.press(RIGHT)
   expect(focused()).toBe('End')
 })
+
+it('keeps focus and scrolling inside the selected information column', () => {
+  start(
+    <main data-page="/details">
+      <section data-pad-column data-pad-scroll data-pad-zone data-at="0,0,100,100" style={{ overflowY: 'auto' }}>
+        <button data-at="0,0,80,10">First</button>
+        <button data-at="0,20,80,10">Second</button>
+      </section>
+      <section data-pad-column data-pad-scroll data-pad-zone data-at="120,0,100,100">
+        <button data-at="120,0,80,10">About</button>
+      </section>
+    </main>,
+  )
+  const faq = screen.getByText('First').parentElement!
+  Object.defineProperty(faq, 'scrollHeight', { value: 500 })
+  faq.scrollBy = vi.fn()
+  screen.getByText('First').focus()
+  pad.press(DOWN)
+  expect(focused()).toBe('Second')
+  pad.press(RIGHT)
+  pad.press(DOWN)
+  expect(focused()).toBe('About')
+  expect(faq.scrollBy).not.toHaveBeenCalled()
+  pad.press(14)
+  expect(focused()).toBe('Second')
+  pad.press(DOWN)
+  expect(faq.scrollBy).toHaveBeenCalled()
+})
