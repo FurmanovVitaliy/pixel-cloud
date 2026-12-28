@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25), first page, navigation, Split and game page — based on `6f00fb2` (2026-12-26), buttons — based on `48668cd` (2026-12-28), background light — based on `fc6c4ed` (2026-12-28)
+> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25), first page, navigation, Split and game page — based on `6f00fb2` (2026-12-26), buttons — based on `48668cd` (2026-12-28), background light — based on `fc6c4ed` (2026-12-28), account layout and session controls — `frontend/` tree `f3f57986f9c0` based on `c037e59` (2026-12-28)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -88,9 +88,19 @@ account password when needed.
 
 [AccountPage](../../frontend/src/pages/account/ui/AccountPage.tsx) combines the signed-in profile,
 play statistics, badges, connected services, device preferences and library shortcuts.
-The featured game opens its details. A new player can go straight to the library.
-[AccountPanel](../../frontend/src/pages/account/ui/AccountPanel.tsx) opens each task above
-the page and restores focus on dismissal. The Steam redirect opens its result here.
+[SessionsSection](../../frontend/src/pages/account/ui/SessionsSection.tsx) shows up to three
+active sign-ins, with this device first when identified, then the most recently active devices.
+View all opens the full list and the option to log out everywhere. Ending one session or
+logging out everywhere requires confirmation.
+[SteamAccount](../../frontend/src/pages/account/ui/SteamAccount.tsx) offers Link Steam or
+Manage and shows the result when Steam redirects back to the account.
+[AccountPanel](../../frontend/src/pages/account/ui/AccountPanel.tsx) opens these tasks above
+the page and restores focus on dismissal.
+
+[Your play](../../frontend/src/pages/account/ui/PlayerStats.tsx) links to the favourite and
+last played games, combining them when they match. A new player can go straight to the library.
+Selecting a PixelCloud badge shows its goal, progress or unlocked state and any reward.
+
 The account keeps a newly generated recovery file available across panel dismissals until
 the player finishes the download flow or leaves the page.
 

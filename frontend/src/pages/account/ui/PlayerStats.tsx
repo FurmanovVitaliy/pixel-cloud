@@ -1,9 +1,8 @@
 import { playDuration } from '@/entities/game'
-import { ChevronRight, Clock3, Server } from 'lucide-react'
+import { Clock3, Server } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { AccountPanel } from './AccountPanel'
-import { onTvApp } from '@/shared/lib/tvApp'
 import { sized } from '@/shared/api/games'
 import type { Badge, Game, PlayerStats } from '@/shared/api/types'
 import { pixelPaths } from '@/shared/lib/pixelPaths'
@@ -80,22 +79,11 @@ function BadgeItem({ badge }: { badge: Badge }) {
       <AccountPanel
         className="account-badge"
         title={name}
+        label={name + (earned ? ', unlocked' : ', ' + progress + ' / ' + goal)}
         trigger={
-          <>
-            <span className={earned ? 'earned' : 'locked'}>{emblem}</span>
-            <span className={earned ? 'text-balance' : 'sr-only'}>{name}</span>
-            {!earned && (
-              <>
-                <span className="tabular text-muted">
-                  {progress} / {goal}
-                  {reward > 0 && <span className="badge-value"> · +{reward}</span>}
-                </span>
-                <span className="badge-progress">
-                  <i style={{ width: Math.min(100, (100 * progress) / Math.max(1, goal)) + '%' }} />
-                </span>
-              </>
-            )}
-          </>
+          <span className={earned ? 'earned' : 'locked'} title={name}>
+            {emblem}
+          </span>
         }
       >
         <div className="my-4 grid place-items-center gap-4 text-center">
@@ -111,62 +99,70 @@ function BadgeItem({ badge }: { badge: Badge }) {
   )
 }
 
-function FeaturedGame({ stats, games }: { stats: PlayerStats; games: Game[] }) {
-  const { last } = stats
-  const recent = games.find((g) => g.id === last?.gameId)
-  const favorite = games.find((g) => g.id === stats.favoriteGameId)
-  const game = favorite ?? recent
-  const art = game?.screenshots?.[0]
+function GameLink({ game, label, last }: { game: Game; label: string; last?: PlayerStats['last'] }) {
   return (
-    <Link to={game ? '/game/' + game.id : '/library'} className="account-game" data-pad-landing>
-      {art && (
-        <img
-          className="game-scene"
-          // Behind the words and mostly masked: the small copy looks the same.
-          src={sized(art, 'screenshot_med')}
-          alt=""
-          onError={(e) => {
-            e.currentTarget.hidden = true
-          }}
-        />
-      )}
-      {game?.posterUrl && (
+    <Link to={'/game/' + game.id} className="account-game">
+      {game.posterUrl && (
         <img
           className="game-poster"
-          src={sized(game.posterUrl, 'cover_big')}
+          src={sized(game.posterUrl, 'cover_small')}
           alt=""
           onError={(e) => {
             e.currentTarget.hidden = true
           }}
         />
       )}
-      <span className="relative min-w-0 flex-1">
-        <span className="text-[13px] font-semibold text-muted">
-          {favorite ? 'Favourite game' : game ? 'Last played' : 'Library'}
-        </span>
-        <strong title={game?.name} className="line-clamp-2 [overflow-wrap:anywhere]">
-          {game?.name ?? 'Choose a game'}
+      <span className="min-w-0">
+        <span className="block text-[13px] text-muted">{label}</span>
+        <strong className="block truncate" title={game.name}>
+          {game.name}
         </strong>
-        {last ? (
-          <span className="block truncate text-[13px] text-muted" title={last.endedAt.toLocaleString()}>
-            Last session{last.gameId !== game?.id && ' · ' + (recent?.name ?? 'Another game')} ·{' '}
+        {last && (
+          <span className="block text-[13px] text-muted" title={last.endedAt.toLocaleString()}>
             {playDuration(last.playedMs, true)}
           </span>
-        ) : !stats.sessions && !game ? (
-          <span className="text-[13px] text-muted">Play to unlock your first badge.</span>
-        ) : null}
+        )}
       </span>
-      <ChevronRight aria-hidden size={20} className="relative shrink-0 text-ember" />
     </Link>
   )
 }
 
-export function PlaySection({ stats, games, loading }: { stats?: PlayerStats; games: Game[]; loading?: boolean }) {
-  const awards = stats?.badges ?? []
-  const earned = awards.filter((b) => b.earned).length
+function PlayGames({ stats, games }: { stats: PlayerStats; games: Game[] }) {
+  const { last } = stats
+  const recent = games.find((g) => g.id === last?.gameId)
+  const favorite = games.find((g) => g.id === stats.favoriteGameId)
+  const same = favorite && favorite === recent
   return (
-    <section className="min-w-0">
-      <div className="flex items-baseline justify-between gap-3">
+    <div className="account-games">
+      {favorite && (
+        <GameLink
+          game={favorite}
+          label={same ? 'Favourite · Last played' : 'Favourite game'}
+          last={same ? last : null}
+        />
+      )}
+      {recent && !same && <GameLink game={recent} label="Last played" last={last} />}
+      {!favorite && !recent && (
+        <Link to="/library" className="account-game">
+          <span>
+            <strong>Choose a game</strong>
+            {!stats.sessions && <span className="block text-[13px] text-muted">Play to unlock your first badge.</span>}
+          </span>
+        </Link>
+      )}
+      {last && !recent && (
+        <span className="self-center text-[13px] text-muted" title={last.endedAt.toLocaleString()}>
+          Last session · {playDuration(last.playedMs, true)}
+        </span>
+      )}
+    </div>
+  )
+}
+
+export function PlaySection({ stats, games, loading }: { stats?: PlayerStats; games: Game[]; loading?: boolean }) {
+  return (
+    <section className="account-play">
+      <div className="account-head">
         <h2>Your play</h2>
         {stats && stats.guests > 0 && (
           <span className="text-[13px] text-muted">
@@ -174,31 +170,37 @@ export function PlaySection({ stats, games, loading }: { stats?: PlayerStats; ga
           </span>
         )}
       </div>
-      {stats && (!loading || !stats.sessions) ? (
-        <FeaturedGame stats={stats} games={games} />
-      ) : (
-        <div role="status" aria-label="Loading play stats" className="account-game skeleton" />
-      )}
-      <div className="account-shelf">
-        <div className="flex items-center justify-between">
-          <h3>Badges</h3>
-          {awards.length > 0 && (
-            <span className="tabular flex items-center gap-2 text-[14px] font-semibold text-muted">
-              <span className="flex gap-1" aria-hidden>
-                {awards.map((b, i) => (
-                  <i key={b.id} className={`size-1.5 ${i < earned ? 'bg-ember' : 'bg-line-hover'}`} />
-                ))}
-              </span>
-              {earned} / {awards.length}
-            </span>
-          )}
-        </div>
-        <ul className="account-badges" data-tv={onTvApp() || undefined}>
-          {stats
-            ? awards.map((b) => <BadgeItem key={b.id} badge={b} />)
-            : Object.keys(badges).map((id) => <li key={id} className="skeleton rounded-xl" />)}
-        </ul>
+      <div className="account-list account-summary">
+        {stats && (!loading || !stats.sessions) ? (
+          <PlayGames stats={stats} games={games} />
+        ) : (
+          <div role="status" aria-label="Loading play stats" className="skeleton min-h-12 flex-1 rounded-xl" />
+        )}
+        <BadgeShelf stats={stats} />
       </div>
     </section>
+  )
+}
+
+function BadgeShelf({ stats }: { stats?: PlayerStats }) {
+  const awards = stats ? [...stats.badges].sort((a, b) => Number(b.earned) - Number(a.earned)) : []
+  const earned = awards.filter((b) => b.earned).length
+  if (stats && !awards.length) return null
+  return (
+    <div className="account-shelf">
+      <div className="account-badge-count">
+        <h3 className="text-[13px] text-muted">PixelCloud badges</h3>
+        {stats && (
+          <strong className="tabular">
+            {earned} / {awards.length}
+          </strong>
+        )}
+      </div>
+      <ul className="account-badges">
+        {stats
+          ? awards.map((b) => <BadgeItem key={b.id} badge={b} />)
+          : Object.keys(badges).map((id) => <li key={id} className="skeleton rounded-xl" />)}
+      </ul>
+    </div>
   )
 }

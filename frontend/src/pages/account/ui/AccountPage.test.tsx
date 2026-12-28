@@ -3,11 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { authApi } from '@/shared/api/auth'
+import { thisDevice } from '@/shared/lib/thisDevice'
 import { preference } from '@/shared/lib/interfacePrefs'
 import { AccountPage } from './AccountPage'
 
 const never = vi.hoisted(() => () => new Promise<never>(() => {}))
 const keys = vi.hoisted(() => ({
+  keysActions: { forget: vi.fn() },
   changePassword: vi.fn(),
   makeRecovery: vi.fn(),
   usePlayerKeys: () => ({ status: 'open' }),
@@ -20,10 +22,13 @@ vi.mock('@/entities/viewer/model/useMe', () => ({
 vi.mock('@/features/auth/model/useLogout', () => ({ useLogout: () => ({ mutate: vi.fn(), isPending: false }) }))
 vi.mock('@/shared/api/auth', () => ({
   authApi: {
+    revokeSession: vi.fn(),
     sessions: async () => [
       { sessionId: 'a', device: 'This PC', status: 'SESSION_ACTIVE', lastActivity: '' },
-      { sessionId: 'b', device: 'Second PC', status: 'SESSION_ACTIVE', lastActivity: '' },
+      { sessionId: 'b', device: 'Second PC', status: 'SESSION_ACTIVE', lastActivity: '2021-06-04' },
       { sessionId: 'c', device: 'Old PC', status: 'SESSION_REVOKED', lastActivity: '' },
+      { sessionId: 'd', device: 'TV', status: 'SESSION_ACTIVE', lastActivity: '2021-06-02' },
+      { sessionId: 'e', device: 'Tablet', status: 'SESSION_ACTIVE', lastActivity: '2021-06-03' },
     ],
   },
 }))
@@ -69,8 +74,8 @@ it('keeps Log out named on small screens and shows no admin tools to players', (
 
 it('counts active sessions, focuses Cancel on confirmation and returns focus on Escape', async () => {
   show()
-  const opener = screen.getByRole('button', { name: /Active sessions/ })
-  await waitFor(() => expect(opener.textContent).toContain('2 devices'))
+  await screen.findByRole('heading', { name: 'Active sessions 4' })
+  const opener = screen.getByRole('button', { name: 'View all active sessions' })
   fireEvent.click(opener)
   expect(screen.queryByText('Old PC')).toBeNull()
   fireEvent.click(screen.getByText('Log out everywhere'))
@@ -78,6 +83,54 @@ it('counts active sessions, focuses Cancel on confirmation and returns focus on 
   expect(document.activeElement).toBe(cancel)
   fireEvent.keyDown(cancel, { key: 'Escape' })
   await waitFor(() => expect(document.activeElement).toBe(opener))
+})
+
+it('shows this device first and the two most recent others directly on the page', async () => {
+  thisDevice.set('a')
+  show()
+  await screen.findByText('This device')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  const rows = screen.getAllByRole('listitem').filter((el) => el.classList.contains('account-device'))
+  expect(rows.map((li) => li.querySelector('p')?.textContent)).toEqual(['This PC', 'Second PC', 'Tablet'])
+  expect(screen.queryByRole('button', { name: 'End session on This PC' })).toBeNull()
+  expect(screen.queryByText('TV')).toBeNull()
+  fireEvent.click(screen.getByText('View all'))
+  expect(screen.getByText('TV')).toBeTruthy()
+  expect(screen.queryByText('Old PC')).toBeNull()
+})
+
+it('asks before ending a single session and leaves it alone on Cancel', async () => {
+  thisDevice.set('a')
+  show()
+  const opener = await screen.findByRole('button', { name: 'End session on Second PC' })
+  fireEvent.click(opener)
+  expect(screen.getByRole('dialog').textContent).toContain('Second PC')
+  fireEvent.click(screen.getByText('Cancel'))
+  await waitFor(() => expect(document.activeElement).toBe(opener))
+  expect(authApi.revokeSession).not.toHaveBeenCalled()
+  expect(keys.keysActions.forget).not.toHaveBeenCalled()
+})
+
+it('ignores a double click, then ends only the selected session and refreshes the list', async () => {
+  thisDevice.set('a')
+  const sessions = vi.spyOn(authApi, 'sessions')
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: 'End session on Second PC' }))
+  const confirm = screen.getByRole('button', { name: 'End session' })
+  fireEvent.click(confirm)
+  expect(keys.keysActions.forget).not.toHaveBeenCalled()
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 500)
+  fireEvent.click(confirm)
+  clock.mockRestore()
+  await waitFor(() => expect(sessions).toHaveBeenCalledTimes(2))
+  expect(keys.keysActions.forget).toHaveBeenCalledWith('b')
+  expect(authApi.revokeSession).toHaveBeenCalledExactlyOnceWith('b')
+})
+
+it('opens Steam from the page before leaving for sign-in', () => {
+  show()
+  fireEvent.click(screen.getByRole('button', { name: 'Link Steam' }))
+  expect(screen.getByRole('dialog').textContent).toContain('Continue to Steam')
 })
 
 it('stores gamepad feedback and how the library looks, and leaves its view and order to its toolbar', () => {

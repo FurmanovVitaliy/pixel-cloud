@@ -42,7 +42,24 @@ it('identifies the last game separately when it differs from the favourite', () 
       <PlaySection games={games} stats={{ ...stats, sessions: 3, favoriteGameId: 'a', last }} />
     </MemoryRouter>,
   )
+  const favorite = screen.getByRole('link', { name: /Favourite game/ })
+  const recent = screen.getByRole('link', { name: /Last played/ })
+  expect(favorite.getAttribute('href')).toBe('/game/a')
+  expect(recent.getAttribute('href')).toBe('/game/b')
+  expect(recent.textContent).toContain('Another title')
+  expect(recent.textContent).toContain('1 h 49 min')
+})
+
+it('uses one cover and link when the favourite is also the most recent game', () => {
+  const games = [{ id: 'a', name: 'Favourite', posterUrl: '/cover.jpg' }] as Game[]
+  const last = { gameId: 'a', playedMs: 60000, endedAt: new Date() }
+  render(
+    <MemoryRouter>
+      <PlaySection games={games} stats={{ ...stats, sessions: 1, favoriteGameId: 'a', last }} />
+    </MemoryRouter>,
+  )
   const link = screen.getByRole('link')
   expect(link.getAttribute('href')).toBe('/game/a')
-  expect(link.textContent).toContain('Last session · Another title · 1 h 49 min')
+  expect(link.querySelectorAll('img')).toHaveLength(1)
+  expect(link.textContent).toContain('1 min')
 })

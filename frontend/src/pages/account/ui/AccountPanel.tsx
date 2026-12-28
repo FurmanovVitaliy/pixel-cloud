@@ -1,6 +1,5 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
 import { Panel as AccountPanel, type PanelProps } from '@/shared/ui/Panel'
 export { AccountPanel }
 
@@ -18,14 +17,6 @@ function Row({ icon: Icon, label, value }: RowProps) {
       {value && <span className="text-[13px] font-medium text-muted">{value}</span>}
       <ChevronRight aria-hidden size={16} className="shrink-0 text-faint" />
     </>
-  )
-}
-
-export function AccountLink({ to, ...row }: RowProps & { to: string }) {
-  return (
-    <Link to={to} className="account-row">
-      <Row {...row} />
-    </Link>
   )
 }
 

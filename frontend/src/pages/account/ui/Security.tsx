@@ -1,10 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { LockKeyhole, MonitorSmartphone, KeyRound } from 'lucide-react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { LockKeyhole, KeyRound } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { changePassword, makeRecovery, usePlayerKeys } from '@/entities/keys'
-import type { useLogout } from '@/features/auth'
 import { OpenSaves, RecoveryDownload } from '@/features/saves'
-import { AHEAD_MS } from '@/shared/api/cache'
 import { ApiError } from '@/shared/api/client'
 import { sessionsQuery } from '@/shared/api/queries'
 import { PASSWORD_HINT, passwordError, repeatError } from '@/shared/lib/credentials'
@@ -13,12 +11,9 @@ import { useDebounced } from '@/shared/lib/useDebounced'
 import { Alert } from '@/shared/ui'
 import { AuthAction, AuthField } from '@/widgets/auth-scene'
 import { AccountRow } from './AccountPanel'
-import { SessionsSection } from './SessionsSection'
 
-export function Security({ email, logout }: { email: string; logout: ReturnType<typeof useLogout> }) {
+export function Security({ email }: { email: string }) {
   const keys = usePlayerKeys(email)
-  const sessions = useQuery({ ...sessionsQuery, staleTime: AHEAD_MS })
-  const count = sessions.data?.filter((s) => s.status === 'SESSION_ACTIVE').length
   const recovery = keys.state?.devices.some((d) => d.kind === 'recovery')
   // Keep the one-time file available when the player puts the panel away before downloading.
   const [code, setCode] = useState('')
@@ -31,16 +26,9 @@ export function Security({ email, logout }: { email: string; logout: ReturnType<
     </p>
   ) : null
   return (
-    <section>
+    <section className="account-security">
       <h2>Security &amp; saves</h2>
       <div className="account-list">
-        <AccountRow
-          icon={MonitorSmartphone}
-          label="Active sessions"
-          value={count === undefined ? undefined : count === 1 ? '1 device' : count + ' devices'}
-        >
-          <SessionsSection logout={logout} sessions={sessions} />
-        </AccountRow>
         <AccountRow icon={LockKeyhole} label="Password & encrypted saves" value={locked ? 'Locked' : null}>
           {unavailable ?? <PasswordForm email={email} />}
         </AccountRow>

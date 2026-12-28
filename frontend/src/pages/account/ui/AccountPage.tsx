@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Gamepad2, LogOut, Monitor, Shield, Tv } from 'lucide-react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { LogOut, Monitor, Shield, Tv } from 'lucide-react'
+import { useNavigate } from 'react-router'
 import { useStats } from '@/entities/game'
 import { useMe } from '@/entities/viewer'
 import { useLogout } from '@/features/auth'
@@ -14,6 +14,7 @@ import { StationDownload, TvApp } from './Downloads'
 import { PlaySection, StatsStrip } from './PlayerStats'
 import { Preferences } from './Preferences'
 import { Security } from './Security'
+import { SessionsSection } from './SessionsSection'
 import { SteamAccount } from './SteamAccount'
 import './account.css'
 
@@ -23,7 +24,6 @@ export function AccountPage() {
   const logout = useLogout()
   const stats = useStats()
   const catalog = useQuery({ ...catalogQuery, staleTime: AHEAD_MS })
-  const [params, setParams] = useSearchParams()
   if (!user) return null
   const admin = user.role === 'ADMIN'
   return (
@@ -61,53 +61,38 @@ export function AccountPage() {
           </button>
         </header>
         <div className="account-columns">
-          <div>
-            {stats.isError ? (
-              <button className="account-row" onClick={() => void stats.refetch()}>
-                Play stats unavailable. Try again
-              </button>
-            ) : (
-              <PlaySection stats={stats.data} games={catalog.data?.games ?? []} loading={catalog.isPending} />
-            )}
-            <Security email={user.email} logout={logout} />
-          </div>
-          <div>
-            <section>
-              <h2>Connections &amp; setup</h2>
+          <SessionsSection logout={logout} />
+          <SteamAccount steamId={user.steamId} />
+          <section className="account-setup">
+            <h2>Connections &amp; setup</h2>
+            <div className="account-list">
+              <AccountRow icon={Monitor} label="Share your PC" value="Get the station" keep>
+                <StationDownload />
+              </AccountRow>
+              <AccountRow icon={Tv} label="Android TV" value="Pair TV">
+                <TvApp />
+              </AccountRow>
+              {admin && (
+                <AccountRow icon={Shield} label="Admin tools" keep>
+                  <AdminTools />
+                </AccountRow>
+              )}
+            </div>
+          </section>
+          <Security email={user.email} />
+          <Preferences />
+          {stats.isError ? (
+            <section className="account-play">
+              <h2>Your play</h2>
               <div className="account-list">
-                <AccountRow
-                  icon={Gamepad2}
-                  label="Steam"
-                  value={user.steamId ? 'Linked' : 'Link account'}
-                  initial={params.has('steam')}
-                  onDismiss={() => {
-                    if (params.has('steam'))
-                      setParams(
-                        (p) => {
-                          p.delete('steam')
-                          return p
-                        },
-                        { replace: true },
-                      )
-                  }}
-                >
-                  <SteamAccount steamId={user.steamId} />
-                </AccountRow>
-                <AccountRow icon={Monitor} label="Share your PC" value="Get the station" keep>
-                  <StationDownload />
-                </AccountRow>
-                <AccountRow icon={Tv} label="Android TV" value="Pair TV">
-                  <TvApp />
-                </AccountRow>
-                {admin && (
-                  <AccountRow icon={Shield} label="Admin tools" keep>
-                    <AdminTools />
-                  </AccountRow>
-                )}
+                <button className="account-row" onClick={() => void stats.refetch()}>
+                  Play stats unavailable. Try again
+                </button>
               </div>
             </section>
-            <Preferences count={catalog.data?.games.length} />
-          </div>
+          ) : (
+            <PlaySection stats={stats.data} games={catalog.data?.games ?? []} loading={catalog.isPending} />
+          )}
         </div>
       </div>
     </>

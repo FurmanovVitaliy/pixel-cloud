@@ -1,34 +1,6 @@
-import { LayoutGrid, Check, Grid2x2, Vibrate, Volume2 } from 'lucide-react'
+import { Vibrate, Volume2 } from 'lucide-react'
 import { LibrarySettings } from '@/features/library-settings'
 import { usePreference } from '@/shared/lib/interfacePrefs'
-import { AccountLink, AccountRow } from './AccountPanel'
-
-function Options<T extends string>({
-  choices,
-  value,
-  select,
-}: {
-  choices: { key: T; label: string }[]
-  value: string
-  select: (option: T) => void
-}) {
-  return (
-    <div className="mt-4 grid gap-2">
-      {choices.map(({ key, label }) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={key === value}
-          onClick={() => select(key)}
-          className="account-row"
-        >
-          {label}
-          {key === value && <Check size={18} aria-hidden className="ml-auto text-focus" />}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 function Feedback({ sound = false }: { sound?: boolean }) {
   const [value, set] = usePreference(sound ? 'sounds' : 'haptics')
@@ -50,37 +22,15 @@ function Feedback({ sound = false }: { sound?: boolean }) {
   )
 }
 
-export function Preferences({ count }: { count?: number }) {
-  const [grid, setGrid] = usePreference('grid')
+export function Preferences() {
   return (
-    <>
-      <section>
-        <h2>Preferences</h2>
-        <div className="account-list">
-          <Feedback sound />
-          <Feedback />
-          <AccountRow icon={Grid2x2} label="Background grid" value={grid}>
-            <p>Reactive follows your mouse. Touchscreens and reduced motion keep the grid still.</p>
-            <Options
-              value={grid}
-              select={setGrid}
-              choices={['Reactive', 'Calm', 'Off'].map((key) => ({ key, label: key }))}
-            />
-          </AccountRow>
-        </div>
-      </section>
-      <section>
-        <h2>Library</h2>
-        <div className="account-list">
-          <LibrarySettings row />
-          <AccountLink
-            icon={LayoutGrid}
-            label="Open library"
-            to="/library"
-            value={count == null ? undefined : count === 1 ? '1 game' : count + ' games'}
-          />
-        </div>
-      </section>
-    </>
+    <section className="account-preferences">
+      <h2>Preferences</h2>
+      <div className="account-list">
+        <Feedback sound />
+        <Feedback />
+        <LibrarySettings row />
+      </div>
+    </section>
   )
 }
