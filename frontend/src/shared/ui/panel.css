@@ -122,9 +122,11 @@
   .account-panel {
     animation: account-enter 0.32s var(--ease-out-expo);
   }
+  /* Its own keyframes: under the name of the entrance the browser takes it for that one, long over,
+     and the window is gone at once. */
   .account-shade[data-leaving] {
     pointer-events: none;
-    animation: account-fade 0.16s reverse both;
+    animation: fade-out 0.16s linear both;
   }
   @keyframes account-enter {
     from {
