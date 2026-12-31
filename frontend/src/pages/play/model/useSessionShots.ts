@@ -5,20 +5,26 @@ const FIRST_MS = 30_000
 const EVERY_MS = 60_000
 const WIDTH = 1280
 
-// The frame on the screen as a small JPEG, or null while it is black: loading, or nothing yet.
+function drawn(from: CanvasImageSource, width: number, height: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  ctx?.drawImage(from, 0, 0, width, height)
+  return { canvas, ctx }
+}
+
+// The frame on the screen as a small JPEG, or null while it is black: loading, or nothing yet. The video is
+// drawn once and the check looks at that drawing: as a stream ends the browser turns the video black, and
+// that can happen between two drawings of it.
 function frameOf(video: HTMLVideoElement): string | null {
   if (!video.videoWidth) return null
-  const canvas = document.createElement('canvas')
-  const draw = (w: number) => {
-    canvas.width = Math.min(w, video.videoWidth)
-    canvas.height = Math.round((canvas.width * video.videoHeight) / video.videoWidth)
-    const ctx = canvas.getContext('2d')
-    ctx?.drawImage(video, 0, 0, canvas.width, canvas.height)
-    return ctx
-  }
-  const small = draw(32)?.getImageData(0, 0, canvas.width, canvas.height).data
+  const tall = video.videoHeight / video.videoWidth
+  const width = Math.min(WIDTH, video.videoWidth)
+  const { canvas } = drawn(video, width, Math.round(width * tall))
+  const [w, h] = [32, Math.max(1, Math.round(32 * tall))]
+  const small = drawn(canvas, w, h).ctx?.getImageData(0, 0, w, h).data
   if (!small?.some((v, i) => i % 4 < 3 && v > 40)) return null
-  draw(WIDTH)
   return canvas.toDataURL('image/jpeg', 0.8)
 }
 
