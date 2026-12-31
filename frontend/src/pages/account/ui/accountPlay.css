@@ -144,13 +144,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .account-badge img {
-    transition: transform var(--dur-4) var(--ease-out-expo);
-  }
-  .account-badge:is(:focus-visible, :hover) img,
-  [data-input='gamepad'] .account-badge[data-pad-focus] img {
-    transform: translateY(-3px);
-  }
   .account-badge-emblem img {
     animation: collect-badge 450ms var(--ease-out-expo);
   }
