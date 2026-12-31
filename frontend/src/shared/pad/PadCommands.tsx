@@ -24,7 +24,7 @@ function read(): Command[] {
   const modal = openWindow()
   if (modal?.hasAttribute('data-pad-keyboard')) return []
   const el = current()
-  const back = modal ? (modal.dataset.padBack ?? 'Close') : window.history.state?.idx > 0 ? 'Back' : undefined
+  const back = modal ? (modal.dataset.padBack ?? 'Close') : undefined
   return order.flatMap((key) => {
     const fallback = key === 'a' ? action(el) : key === 'b' ? back : undefined
     const label = commandFor(key, fallback, modal)

@@ -121,11 +121,10 @@ it('starts inside the account while devices are still loading', () => {
   expect(focused()).toBe('Manage Steam')
 })
 
-it('does not press the next action or go back twice on a held A or B', () => {
+it('does not press the next action or close the next window on a held A or B', () => {
   const play = vi.fn()
-  const back = vi.spyOn(window.history, 'back').mockImplementation(() => {})
-  window.history.replaceState({ idx: 2 }, '', '/library')
-  start(
+  const escape = vi.fn()
+  const { rerender } = start(
     <>
       <button onClick={() => screen.getByText('Play').focus()}>Cover</button>
       <button onClick={play}>Play</button>
@@ -135,8 +134,13 @@ it('does not press the next action or go back twice on a held A or B', () => {
   pad.press(A, 1100)
   expect(focused()).toBe('Play')
   expect(play).not.toHaveBeenCalled()
+  rerender(
+    <section aria-modal="true" onKeyDown={(e) => e.key === 'Escape' && escape()}>
+      <button>Close</button>
+    </section>,
+  )
   pad.press(B, 1100)
-  expect(back).toHaveBeenCalledTimes(1)
+  expect(escape).toHaveBeenCalledTimes(1)
 })
 
 it('plays one movement sound per navigation or typing shortcut', () => {
@@ -212,8 +216,9 @@ it('does not press on in the page with a button that closed the window', () => {
   expect(under).toHaveBeenCalledTimes(1)
 })
 
-it('closes a window with B as Escape does, and goes back where nothing is open', () => {
+it('closes a window with B as Escape does, and does nothing where none is open', () => {
   const escape = vi.fn()
+  const played = vi.spyOn(feedback, 'cue')
   const back = vi.spyOn(window.history, 'back').mockImplementation(() => {})
   window.history.replaceState({ idx: 2 }, '', '/game/1')
   const { rerender } = start(
@@ -224,9 +229,17 @@ it('closes a window with B as Escape does, and goes back where nothing is open',
   pad.press(B)
   expect(escape).toHaveBeenCalledTimes(1)
   expect(back).not.toHaveBeenCalled()
-  rerender(<button>Play</button>)
+  played.mockClear()
+  rerender(
+    <>
+      <button>Play</button>
+      <PadCommands />
+    </>,
+  )
   pad.press(B)
-  expect(back).toHaveBeenCalledTimes(1)
+  expect(back).not.toHaveBeenCalled()
+  expect(played).not.toHaveBeenCalled()
+  expect(screen.queryByText('Back')).toBeNull()
 })
 
 it('passes over the controls a button of the pad works', () => {

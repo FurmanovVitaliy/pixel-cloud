@@ -7,8 +7,8 @@ import { controls, current, focusOn, openWindow, scrollOn, start } from './page'
 import { isDir, type PadButton } from './reader'
 import { nearest, type Dir } from './spatial'
 
-// What the buttons do everywhere: the d-pad moves the focus, A presses, B goes one step back, Home closes
-// the TV app. Every other button works only where a page binds it (usePad).
+// What the buttons do everywhere: the d-pad moves the focus, A presses, B closes the open window, Home
+// closes the TV app. Every other button works only where a page binds it (usePad).
 
 let pad: Gamepad | null = null
 
@@ -24,7 +24,7 @@ export function cue(kind: Cue) {
 export function everywhere(button: PadButton) {
   if (isDir(button)) move(button)
   else if (button === 'a') press()
-  else if (button === 'b') back()
+  else if (button === 'b') close()
   // In the game Home is Steam's menu.
   else if (button === 'home' && onTvApp() && !window.location.pathname.startsWith('/session/')) exitTvApp()
 }
@@ -158,17 +158,13 @@ function press() {
   }
 }
 
-function back() {
-  cue('back')
-  // A window closes the way it does on Escape.
+// A window closes the way it does on Escape. With none open B does nothing: a step back in history is drawn at
+// once, with no motion. A page that has a way back binds B to it (usePad).
+function close() {
   const open = openWindow()
-  if (open) {
-    const at = current()
-    const target = at && open.contains(at) ? at : open
-    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
-    return
-  }
-  // react-router numbers its history entries: 0 is where the player came in.
-  const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
-  if (idx > 0) window.history.back()
+  if (!open) return
+  cue('back')
+  const at = current()
+  const target = at && open.contains(at) ? at : open
+  target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
 }

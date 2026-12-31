@@ -48,7 +48,7 @@ export function Scene({ game, mode, steam }: GameAccess) {
       b: () => {
         if (playing) return setPlaying(false)
         // The link itself and not a step back in history: React draws that one at once, and the page would
-        // vanish instead of sliding away. It takes the game's place, so the next B does not open it again.
+        // vanish instead of sliding away. It takes the game's place, so a step back does not open it again.
         way.current?.setAttribute('data-pressed', '')
         void navigate(library, { replace: true })
       },
