@@ -79,7 +79,7 @@ function BadgeItem({ badge }: { badge: Badge }) {
         }
       >
         <div className="my-4 grid place-items-center gap-4 text-center">
-          <div className="[&>img]:size-24">{emblem}</div>
+          <div className="account-badge-emblem [&>img]:size-24">{emblem}</div>
           <p>{detail}</p>
           <strong className={earned ? 'text-ember' : 'text-muted'}>
             {earned ? 'Unlocked' : `${progress} / ${goal}`}

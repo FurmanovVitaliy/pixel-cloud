@@ -151,7 +151,7 @@
   [data-input='gamepad'] .account-badge[data-pad-focus] img {
     transform: translateY(-3px);
   }
-  .account-panel img {
+  .account-badge-emblem img {
     animation: collect-badge 450ms var(--ease-out-expo);
   }
   @keyframes collect-badge {
