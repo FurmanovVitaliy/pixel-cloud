@@ -78,7 +78,7 @@ export function SceneActions({
   const pins = usePins(user?.username)
   const pinned = pins.set.has(game.id)
   const actions = useRef<HTMLDivElement>(null)
-  usePad(actions, { x: () => pins.toggle(game.id) }, { hints: { x: pinned ? 'Unpin' : 'Pin' } })
+  usePad(actions, { r3: () => pins.toggle(game.id) }, { hints: { r3: pinned ? 'Unpin' : 'Pin' } })
   const pin = (pinned ? 'Unpin ' : 'Pin ') + game.name
   const watch = trailer?.on ? 'Close the trailer' : 'Watch the trailer'
   const note = live?.label ?? WHY[state]

@@ -4,7 +4,7 @@ import { typable } from './keyboard'
 import { current, openWindow } from './page'
 import { PadHint } from './PadHint'
 
-const order = ['a', 'x', 'y', 'lt', 'r3', 'start', 'b'] as const
+const order = ['a', 'x', 'y', 'lb', 'lt', 'r3', 'start', 'b'] as const
 type Command = { key: (typeof order)[number]; label: string }
 
 function action(el: HTMLElement | null) {
@@ -73,6 +73,7 @@ export function PadCommands() {
       {commands.map(({ key, label }) => (
         <span key={key}>
           <PadHint label={key.toUpperCase()} />
+          {key === 'lb' && <PadHint label="RB" />}
           {key === 'lt' && <PadHint label="RT" />}
           {label}
         </span>

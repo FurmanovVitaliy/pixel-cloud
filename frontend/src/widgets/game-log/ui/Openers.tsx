@@ -1,7 +1,8 @@
 import { ChevronRight, NotebookPen, Trophy } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import type { useAchievements } from '@/entities/game'
 import { shelfOf, useJournal } from '@/entities/journal'
+import { usePad } from '@/shared/pad/bindings'
 import { Panel } from '@/shared/ui/Panel'
 import { Swap } from '@/shared/ui/Swap'
 import { useLast } from '../model/useLast'
@@ -35,8 +36,15 @@ export function Openers({
   const last = useLast(told)
   // While Steam is asked about the next game the tile keeps its place.
   const data = told ?? (achievements.isLoading ? last : undefined)
+  const root = useRef<HTMLDivElement>(null)
+  const press = (opener: string) => () => root.current?.querySelector<HTMLElement>(opener)?.click()
+  usePad(
+    root,
+    { x: told && press('.ach-told > button'), y: press(':scope > button') },
+    { hints: { x: 'Achievements', y: 'Journal' } },
+  )
   return (
-    <div className="openers" data-look={look}>
+    <div ref={root} className="openers" data-look={look}>
       {data && (
         <span className="ach-told" data-asking={!told || undefined} inert={!told}>
           <AllAchievements
@@ -69,6 +77,7 @@ export function Openers({
         title="Journal"
         label="Open the journal"
         className="opener"
+        padSkip
         trigger={
           <>
             <NotebookPen aria-hidden />

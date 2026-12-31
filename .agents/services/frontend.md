@@ -3,7 +3,7 @@
 > Purpose: explain what the browser client (`frontend`) and Android TV client (`tv-native`) own, how they talk to the control plane and stations, and where their code lives.
 > Scope: `frontend/` and `tv-native/`; server-side APIs belong in `gateway.md` and `../contracts/`.
 > Status: CURRENT
-> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25), first page, navigation, Split and game page — based on `6f00fb2` (2026-12-26), buttons — based on `48668cd` (2026-12-28), background light — based on `fc6c4ed` (2026-12-28), account layout and session controls — `frontend/` tree `f3f57986f9c0` based on `c037e59` (2026-12-28), controller navigation and sounds — `frontend/` tree `ac4c36193e63` based on `a8652df` (2026-12-28), ultrawide About navigation — working tree based on `d2a1b30` (2026-12-28), what B does — based on `67d6416` (2026-12-31)
+> Verified against: `d394cdd` (2026-12-10), page chunks and prefetch — `b518c09` (2026-12-11), touch gamepad — `a5dfbff` (2026-12-16), code layout — `3e46d6e`, account and navigation — `5f19d3a`, library and shared settings — `frontend/` tree `e5ed8683ac03` based on `676c34a` (2026-12-23), game session and state screens — based on `6e0ea5e` (2026-12-24), logos and cost of effects — based on `0556de2` (2026-12-25), first page, navigation, Split and game page — based on `6f00fb2` (2026-12-26), buttons — based on `48668cd` (2026-12-28), background light — based on `fc6c4ed` (2026-12-28), account layout and session controls — `frontend/` tree `f3f57986f9c0` based on `c037e59` (2026-12-28), controller navigation and sounds — `frontend/` tree `ac4c36193e63` based on `a8652df` (2026-12-28), ultrawide About navigation — working tree based on `d2a1b30` (2026-12-28), what B does and the buttons of the game page — based on `67d6416` (2026-12-31)
 > Primary code paths:
 >   - `frontend/src/**`
 >   - `tv-native/**`
@@ -283,7 +283,9 @@ Up and down move within that column. The right stick scrolls only that column.
 - In the library, X changes the view and Y opens filters. Tilt the right stick horizontally
   to turn the Reel. Press the right stick (R3) to pin or unpin the selected game.
   In Split, the gamepad skips the details pane. A on a playable cover starts or resumes
-  the game directly. On a game page X pins or unpins the game.
+  the game directly. On a game page R3 pins or unpins the game too, X opens its achievements
+  and Y its journal; the D-pad passes over what these buttons work. In the window of achievements
+  LB and RB turn the filter, LT and RT the order.
 - The account starts at Link Steam for an unlinked player or Active sessions for a linked
   player. A device is highlighted as one row. Session confirmations start on Cancel.
 - [Focus memory](../../frontend/src/shared/pad/focusKeeper.ts) restores a control by stable

@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { ApiError } from '@/shared/api/client'
+import { gamesApi } from '@/shared/api/games'
+import { PadCommands } from '@/shared/pad/PadCommands'
 import { pressPad } from '@/shared/test/pressPad'
 import { GamePage } from './GamePage'
 
@@ -162,4 +164,64 @@ it('goes to the library on B as its link does, with the search the player left',
   expect(link.hasAttribute('data-pressed')).toBe(true)
   expect(await screen.findByText('All games')).toBeTruthy()
   expect(moves.at(-1)).toBe('REPLACE /library?q=val')
+})
+
+it('pins on R3 as the library does and opens the achievements on X and the journal on Y', async () => {
+  vi.mocked(gamesApi.achievements).mockResolvedValueOnce({ total: 53, unlocked: 2, items: [] })
+  get.mockResolvedValue({
+    game: { ...game, steamAppId: 892970 },
+    mode: 'MODE_STEAM',
+    steam: { ...steam, ownedGameIds: ['g1'], achievementsSupported: true },
+  })
+  open()
+  await screen.findByRole('button', { name: 'View all achievements' })
+  const window = () => screen.queryByRole('dialog')?.getAttribute('aria-label')
+  const play = screen.getByRole('link', { name: 'Play now' })
+  play.focus()
+
+  pressPad('r3')
+  expect(screen.getByRole('button', { name: 'Unpin Valheim' })).toBeTruthy()
+  expect(window()).toBeUndefined()
+
+  for (const [button, title] of [
+    ['x', 'Valheim: achievements'],
+    ['y', 'Journal'],
+  ] as const) {
+    pressPad(button)
+    expect(window()).toBe(title)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await vi.waitFor(() => expect(window()).toBeUndefined())
+    expect(document.activeElement).toBe(play)
+  }
+})
+
+it('turns the filter of the achievements on LB and RB and their order on LT and RT, and says so', async () => {
+  document.documentElement.dataset.input = 'gamepad'
+  vi.mocked(gamesApi.achievements).mockResolvedValueOnce({ total: 53, unlocked: 2, items: [] })
+  get.mockResolvedValue({
+    game: { ...game, steamAppId: 892970 },
+    mode: 'MODE_STEAM',
+    steam: { ...steam, ownedGameIds: ['g1'], achievementsSupported: true },
+  })
+  render(<PadCommands />)
+  open()
+  fireEvent.click(await screen.findByRole('button', { name: 'View all achievements' }))
+  const picked = () =>
+    ['Show', 'Order'].map((name) =>
+      screen.getByRole('group', { name }).querySelector('[aria-pressed=true]')?.textContent?.trim(),
+    )
+  expect(picked()).toEqual(['All 53', 'Recent first'])
+  pressPad('rb')
+  expect(picked()).toEqual(['Unlocked 2', 'Recent first'])
+  pressPad('lb')
+  pressPad('lb')
+  expect(picked()).toEqual(['Locked 51', 'Recent first'])
+  pressPad('rt')
+  expect(picked()).toEqual(['Locked 51', 'Rarest first'])
+  pressPad('lt')
+  expect(picked()).toEqual(['Locked 51', 'Recent first'])
+
+  const bar = () => Array.from(document.querySelectorAll('.pad-commands > span'), (el) => el.textContent)
+  await vi.waitFor(() => expect(bar()).toEqual(expect.arrayContaining(['LBRBFilter', 'LTRTSort', 'BClose'])))
+  delete document.documentElement.dataset.input
 })
