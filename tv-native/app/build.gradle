@@ -73,7 +73,7 @@ dependencies {
     implementation "org.bouncycastle:bcprov-jdk18on:1.87"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0"
     // QR on the sign-in screen. core encodes; the picture is drawn here.
-    implementation "com.google.zxing:core:3.5.4"
+    implementation "com.google.zxing:core:3.6.0"
     testImplementation "junit:junit:4.13.2"
     testImplementation "org.json:json:20261213"
 }
